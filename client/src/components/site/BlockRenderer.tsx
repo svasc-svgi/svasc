@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import type { Block } from "@/data/site";
 import { Reveal } from "./Reveal";
 import { Calendar, Tag, Eye, X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -1278,89 +1278,267 @@ export function BlockRenderer({
         )}
 
         {/* ── MEMBERS table ────────────────────────────────────────── */}
-        {block.kind === "members" && (
-          <>
-            <SectionHead title={block.title} index={index} />
-            {/* Header image banner */}
-            <div
-              style={{
-                position: "relative",
-                height: "100px",
-                borderRadius: "4px 4px 0 0",
-                overflow: "hidden",
-                marginBottom: "-1px",
-              }}
-            >
-              <img
-                src={resolveImg((block as any).image, service)}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 30%" }}
-              />
+        {block.kind === "members" && (() => {
+          const hasContact = block.items.some((m) => m.phone || m.email);
+          const hasCategories = block.items.some((m) => m.category && m.category.trim().length > 0);
+          const groupedMembers: { category: string; members: { member: typeof block.items[number]; seq: number }[] }[] = [];
+
+          if (hasCategories) {
+            const catIndexMap = new Map<string, number>();
+            block.items.forEach((m, seq) => {
+              const cat = (m.category || "Committee Members").trim();
+              if (!catIndexMap.has(cat)) {
+                catIndexMap.set(cat, groupedMembers.length);
+                groupedMembers.push({ category: cat, members: [] });
+              }
+              groupedMembers[catIndexMap.get(cat)!].members.push({ member: m, seq });
+            });
+          }
+
+          return (
+            <>
+              <SectionHead title={block.title} index={index} />
+              {block.subtitle ? (
+                <div
+                  style={{
+                    marginTop: "-20px",
+                    marginBottom: "28px",
+                    padding: "12px 18px",
+                    borderLeft: "4px solid var(--gold)",
+                    background: "color-mix(in oklab, var(--gold) 12%, var(--cream))",
+                    borderRadius: "4px",
+                    color: "var(--ink)",
+                    fontSize: "15px",
+                    fontWeight: 600,
+                  }}
+                >
+                  {block.subtitle}
+                </div>
+              ) : null}
+
+              {/* Header image banner */}
               <div
                 style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: "linear-gradient(to right, color-mix(in oklab, var(--ink) 80%, transparent), color-mix(in oklab, var(--ink) 55%, transparent))",
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "0 24px",
+                  position: "relative",
+                  height: "100px",
+                  borderRadius: "4px 4px 0 0",
+                  overflow: "hidden",
+                  marginBottom: "-1px",
                 }}
               >
-                <div>
-                  <p style={{ ...smallLabel, color: "var(--gold)" }}>Committee</p>
-                  <p style={{ color: "white", fontSize: "20px", fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 700, marginTop: "4px" }}>
-                    {block.title}
-                  </p>
+                <img
+                  src={resolveImg((block as any).image, service)}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 30%" }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "linear-gradient(to right, color-mix(in oklab, var(--ink) 80%, transparent), color-mix(in oklab, var(--ink) 55%, transparent))",
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "0 24px",
+                  }}
+                >
+                  <div>
+                    <p style={{ ...smallLabel, color: "var(--gold)" }}>Committee</p>
+                    <p style={{ color: "white", fontSize: "20px", fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 700, marginTop: "4px" }}>
+                      {block.title}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="overflow-x-auto rounded-sm border border-border bg-card" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
-              <table style={{ width: "100%", minWidth: "640px", textAlign: "left", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{ background: "var(--gradient-gold)", color: "var(--ink)" }}>
-                    {["#", "Name", "Designation", "Contact"].map((h) => (
-                      <th key={h} style={{ ...tableHeadText, padding: "14px 20px" }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {block.items.map((m, i) => (
-                    <tr
-                      key={i}
-                      style={{ borderTop: "1px solid var(--border)", transition: "background 0.2s" }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--cream)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "")}
-                    >
-                      <td style={{ ...tableText, padding: "14px 20px", color: "var(--gold-deep)", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
-                        {String(i + 1).padStart(2, "0")}
-                      </td>
-                      <td style={{ ...tableText, padding: "14px 20px", fontWeight: 600 }}>
-                        {m.name}
-                        {m.extra ? (
-                          <span style={{ display: "block", fontSize: "12px", color: "var(--ink-soft)", fontWeight: 400, marginTop: "2px" }}>{m.extra}</span>
-                        ) : null}
-                      </td>
-                      <td style={{ ...tableText, padding: "14px 20px", color: "var(--ink-soft)" }}>{m.role}</td>
-                      <td style={{ ...tableText, padding: "14px 20px", color: "var(--ink-soft)" }}>
-                        {m.phone ? (
-                          <a href={`tel:${m.phone}`} style={{ display: "block", color: "var(--ink-soft)" }}>{m.phone}</a>
-                        ) : null}
-                        {m.email ? (
-                          <a href={`mailto:${m.email}`} style={{ display: "block", wordBreak: "break-all", color: "var(--gold-deep)", fontSize: "13px" }}>
-                            {m.email}
-                          </a>
-                        ) : null}
-                      </td>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto rounded-sm border border-border bg-card" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
+                <table style={{ width: "100%", minWidth: "560px", textAlign: "left", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ background: "var(--gradient-gold)", color: "var(--ink)" }}>
+                      {(hasContact ? ["#", "Name", "Designation", "Contact"] : ["#", "Name", "Designation"]).map((h) => (
+                        <th key={h} style={{ ...tableHeadText, padding: "14px 20px" }}>{h}</th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
+                  </thead>
+                  <tbody>
+                    {hasCategories ? (
+                      groupedMembers.map((group, gIdx) => (
+                        <Fragment key={`group-${group.category}-${gIdx}`}>
+                          <tr
+                            style={{
+                              background: "color-mix(in oklab, var(--gold) 14%, var(--cream))",
+                              borderTop: "1px solid var(--border)",
+                            }}
+                          >
+                            <td
+                              colSpan={hasContact ? 4 : 3}
+                              style={{
+                                padding: "12px 20px",
+                                fontFamily: "'Playfair Display', Georgia, serif",
+                                fontSize: "16px",
+                                fontWeight: 700,
+                                color: "var(--ink)",
+                              }}
+                            >
+                              {gIdx + 1}. {group.category}
+                            </td>
+                          </tr>
+                          {group.members.map(({ member: m, seq }) => (
+                            <tr
+                              key={`row-${seq}`}
+                              style={{ borderTop: "1px solid var(--border)", transition: "background 0.2s" }}
+                              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--cream)")}
+                              onMouseLeave={(e) => (e.currentTarget.style.background = "")}
+                            >
+                              <td style={{ ...tableText, padding: "14px 20px", color: "var(--gold-deep)", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
+                                {String(seq + 1).padStart(2, "0")}
+                              </td>
+                              <td style={{ ...tableText, padding: "14px 20px", fontWeight: 600 }}>
+                                {m.name}
+                                {m.extra ? (
+                                  <span style={{ display: "block", fontSize: "12px", color: "var(--ink-soft)", fontWeight: 400, marginTop: "2px" }}>{m.extra}</span>
+                                ) : null}
+                              </td>
+                              <td style={{ ...tableText, padding: "14px 20px", color: "var(--ink-soft)" }}>{m.role}</td>
+                              {hasContact ? (
+                                <td style={{ ...tableText, padding: "14px 20px", color: "var(--ink-soft)" }}>
+                                  {m.phone ? (
+                                    <a href={`tel:${m.phone}`} style={{ display: "block", color: "var(--ink-soft)" }}>{m.phone}</a>
+                                  ) : null}
+                                  {m.email ? (
+                                    <a href={`mailto:${m.email}`} style={{ display: "block", wordBreak: "break-all", color: "var(--gold-deep)", fontSize: "13px" }}>
+                                      {m.email}
+                                    </a>
+                                  ) : null}
+                                </td>
+                              ) : null}
+                            </tr>
+                          ))}
+                        </Fragment>
+                      ))
+                    ) : (
+                      block.items.map((m, i) => (
+                        <tr
+                          key={i}
+                          style={{ borderTop: "1px solid var(--border)", transition: "background 0.2s" }}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = "var(--cream)")}
+                          onMouseLeave={(e) => (e.currentTarget.style.background = "")}
+                        >
+                          <td style={{ ...tableText, padding: "14px 20px", color: "var(--gold-deep)", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
+                            {String(i + 1).padStart(2, "0")}
+                          </td>
+                          <td style={{ ...tableText, padding: "14px 20px", fontWeight: 600 }}>
+                            {m.name}
+                            {m.extra ? (
+                              <span style={{ display: "block", fontSize: "12px", color: "var(--ink-soft)", fontWeight: 400, marginTop: "2px" }}>{m.extra}</span>
+                            ) : null}
+                          </td>
+                          <td style={{ ...tableText, padding: "14px 20px", color: "var(--ink-soft)" }}>{m.role}</td>
+                          {hasContact ? (
+                            <td style={{ ...tableText, padding: "14px 20px", color: "var(--ink-soft)" }}>
+                              {m.phone ? (
+                                <a href={`tel:${m.phone}`} style={{ display: "block", color: "var(--ink-soft)" }}>{m.phone}</a>
+                              ) : null}
+                              {m.email ? (
+                                <a href={`mailto:${m.email}`} style={{ display: "block", wordBreak: "break-all", color: "var(--gold-deep)", fontSize: "13px" }}>
+                                  {m.email}
+                                </a>
+                              ) : null}
+                            </td>
+                          ) : null}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card List (no horizontal clipping) */}
+              <div className="block md:hidden rounded-sm border border-border bg-card" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
+                {hasCategories ? (
+                  groupedMembers.map((group, gIdx) => (
+                    <div key={`mgroup-${group.category}-${gIdx}`} style={{ borderTop: gIdx === 0 ? "none" : "1px solid var(--border)" }}>
+                      <div
+                        style={{
+                          padding: "12px 16px",
+                          background: "color-mix(in oklab, var(--gold) 16%, var(--cream))",
+                          fontFamily: "'Playfair Display', Georgia, serif",
+                          fontSize: "15px",
+                          fontWeight: 700,
+                          color: "var(--ink)",
+                          borderBottom: "1px solid var(--border)",
+                        }}
+                      >
+                        {gIdx + 1}. {group.category}
+                      </div>
+                      {group.members.map(({ member: m, seq }) => (
+                        <div
+                          key={`mrow-${seq}`}
+                          style={{
+                            padding: "14px 16px",
+                            borderTop: "1px solid var(--border)",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "4px",
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--gold-deep)", fontVariantNumeric: "tabular-nums" }}>
+                              {String(seq + 1).padStart(2, "0")}
+                            </span>
+                            <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--ink)" }}>{m.name}</span>
+                          </div>
+                          {m.extra ? (
+                            <span style={{ fontSize: "12px", color: "var(--ink-soft)", paddingLeft: "26px" }}>{m.extra}</span>
+                          ) : null}
+                          <div style={{ fontSize: "14px", color: "var(--ink-soft)", paddingLeft: "26px", lineHeight: 1.5 }}>
+                            {m.role}
+                          </div>
+                          {(m.phone || m.email) ? (
+                            <div style={{ fontSize: "13px", paddingLeft: "26px", marginTop: "2px" }}>
+                              {m.phone ? <a href={`tel:${m.phone}`} style={{ display: "block", color: "var(--ink-soft)" }}>{m.phone}</a> : null}
+                              {m.email ? <a href={`mailto:${m.email}`} style={{ display: "block", wordBreak: "break-all", color: "var(--gold-deep)" }}>{m.email}</a> : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  ))
+                ) : (
+                  block.items.map((m, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        padding: "14px 16px",
+                        borderTop: i === 0 ? "none" : "1px solid var(--border)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "4px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
+                        <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--gold-deep)", fontVariantNumeric: "tabular-nums" }}>
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--ink)" }}>{m.name}</span>
+                      </div>
+                      {m.extra ? <span style={{ fontSize: "12px", color: "var(--ink-soft)", paddingLeft: "26px" }}>{m.extra}</span> : null}
+                      <div style={{ fontSize: "14px", color: "var(--ink-soft)", paddingLeft: "26px", lineHeight: 1.5 }}>{m.role}</div>
+                      {(m.phone || m.email) ? (
+                        <div style={{ fontSize: "13px", paddingLeft: "26px", marginTop: "2px" }}>
+                          {m.phone ? <a href={`tel:${m.phone}`} style={{ display: "block", color: "var(--ink-soft)" }}>{m.phone}</a> : null}
+                          {m.email ? <a href={`mailto:${m.email}`} style={{ display: "block", wordBreak: "break-all", color: "var(--gold-deep)" }}>{m.email}</a> : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          );
+        })()}
 
         {/* ── GALLERY ──────────────────────────────────────────────── */}
         {block.kind === "gallery" && (

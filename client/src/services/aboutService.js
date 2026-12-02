@@ -58,3 +58,12 @@ export const deleteTeacherAward = async (id) => {
 export const getAboutPageHero = async () => {
   return await apiClient.get('/page-heros/about');
 };
+
+// 4. VISION & MISSION SERVICES
+export const getVisionMission = async () => {
+  return await apiClient.get(`/about/vision-mission?t=${new Date().getTime()}`);
+};
+
+export const updateVisionMission = async (data) => {
+  return await apiClient.put('/about/vision-mission', data);
+};

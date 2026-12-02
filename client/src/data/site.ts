@@ -5,6 +5,7 @@ import traImg from "@/assets/tra.jpg";
 export type Member = {
   name: string;
   role: string;
+  category?: string;
   phone?: string;
   email?: string;
   extra?: string;
@@ -23,7 +24,7 @@ export type Block =
   | { kind: "list"; title: string; items: string[]; image?: any }
   | { kind: "numbered"; title: string; items: string[]; image?: any }
   | { kind: "cards"; title: string; items: { title: string; body: string; image?: any }[] }
-  | { kind: "members"; title: string; items: Member[] }
+  | { kind: "members"; title: string; subtitle?: string; items: Member[] }
   | { kind: "plan"; title: string; items: { when: string; label: string; body: string }[] }
   | { kind: "gallery"; title: string; subtitle?: string; items: GalleryItem[] };
 
@@ -45,7 +46,7 @@ export const COLLEGE = {
   short: "SVASC",
   place: "Erode, Tamil Nadu",
   email: "principal@svasc.org",
-  phone: "+91 96009 66086",
+  phone: "+91 9150868666, +91 9865066242",
 };
 
 export const pages: PageDef[] = [
@@ -608,22 +609,26 @@ export const pages: PageDef[] = [
       },
       {
         kind: "members",
-        title: "IQAC Committee 2026–2027",
+        title: "IQAC Committee Members",
+        subtitle: "IQAC reconstituted with effect from 04.06.2026.",
         items: [
-          { name: "Dr. Chi. Nanjappa", role: "Coordinator" },
-          { name: "Dr. V. Sureshkumar", role: "Criteria I Manager" },
-          { name: "Mr. P. Arokyaraj", role: "Criteria II Manager" },
-          { name: "Dr. P. Krishnakumari", role: "Criteria III Manager" },
-          { name: "Dr. M. S. Gomathi", role: "Criteria IV Manager" },
-          { name: "Dr. P. Rajasekar", role: "Criteria V Manager" },
-          { name: "Dr. V. Siva Guru Vignesh", role: "Criteria VI Manager" },
-          { name: "Mrs. B. Kanchanadevi", role: "Criteria VII Manager" },
-          { name: "Dr. R. Senthilrani", role: "Criteria VIII Manager" },
-          { name: "Dr. S. Manju", role: "Criteria IX Manager" },
-          { name: "Dr. A. Savitha", role: "Criteria IX Manager" },
-          { name: "Mrs. K. S. Malathi", role: "Criteria X Manager" },
-          { name: "Mrs. T. Ayeesha Sumaiya", role: "Criteria X Manager" },
-          { name: "Mr. K. Manikandan", role: "Staff Volunteer" },
+          { category: "Chairperson", name: "Dr. R. Ramkumar", role: "Principal" },
+          { category: "Teacher Representatives", name: "Dr. Chi. Nanjappa", role: "Vice-Principal & Head, PG & Research Department of Commerce" },
+          { category: "Teacher Representatives", name: "Dr. R. Senthilrani", role: "Assistant Professor & Head, Department of Tamil" },
+          { category: "Teacher Representatives", name: "Dr. V. Siva Guru Vignesh", role: "Assistant Professor & Head, Department of English" },
+          { category: "Teacher Representatives", name: "Dr. A. Savitha", role: "Assistant Professor & Head, Department of Commerce" },
+          { category: "Management Representative", name: "Thiru. K. C. Karupanan", role: "Secretary, SVGI" },
+          { category: "Senior Administrative Officers", name: "Mr. G. Gowtham", role: "Chief Executive Officer" },
+          { category: "Senior Administrative Officers", name: "Mr. M. Mahesh Kumar", role: "Senior Administrative Officer" },
+          { category: "Senior Administrative Officers", name: "Mr. M. P. Balamurugan", role: "Administrative Officer" },
+          { category: "Nominees from Local Society, Students and Alumni", name: "Dr. P. J. Anoop, BDS", role: "Local Society – NGO, Nammagobi Foundation, Gobichettipalayam" },
+          { category: "Nominees from Local Society, Students and Alumni", name: "S. Abishek Raja (2521F0547)", role: "Student – II BA English" },
+          { category: "Nominees from Local Society, Students and Alumni", name: "Mr. M. Sujith", role: "Alumni – Software Engineer, Questudio Soft & Digital Studio, Coimbatore" },
+          { category: "Nominees from Employers / Industrialists / Stakeholders", name: "Mr. Kannan Shanker", role: "CEO, Waves Digital Media, Salem" },
+          { category: "Nominees from Employers / Industrialists / Stakeholders", name: "Mr. R. Arun", role: "Associate Director, Cognizant Technology Solutions, Coimbatore" },
+          { category: "Nominees from Employers / Industrialists / Stakeholders", name: "Mr. S. Suresh", role: "Lawyer, Erode" },
+          { category: "IQAC Coordinator", name: "Dr. S. Manju", role: "Assistant Professor & Head, Department of Microbiology" },
+          { category: "IQAC Assistant Coordinator", name: "Dr. M. S. Gomathi", role: "Assistant Professor & Head, Department of Commerce (CA)" },
         ],
       },
     ],

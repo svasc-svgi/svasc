@@ -11,6 +11,14 @@ const HomeBlog = require('../models/home/blog.model');
 const Blog = require('../models/blogs.model');
 const LatestBlog = require('../models/latest-blog.model');
 const TeacherAward = require('../models/about/teacher-award.model');
+const VisionMission = require('../models/about/vision-mission.model');
+const { DEFAULT_VISION_MISSION } = require('../services/about/vision-mission.service');
+const {
+    IQAC_COMMITTEE_TITLE,
+    IQAC_RECONSTITUTION_NOTE,
+    IQAC_MEMBERS,
+    IQAC_DEFAULT_CARD,
+} = require('../data/iqacCommittee');
 
 const stripDegreeDots = (str) => {
     if (typeof str !== 'string') return str;
@@ -226,6 +234,70 @@ const runStartupSanitization = async () => {
 
         // 8. Remove retired faculty award years (2010, 2017, 2018)
         await TeacherAward.deleteMany({ year: { $in: [2010, 2017, 2018] } });
+
+        // 9. Sync reconstituted IQAC committee members & note (04.06.2026)
+        let iqacCardFound = false;
+        const allActivitiesForIqac = await Activities.find().lean();
+        for (const act of allActivitiesForIqac) {
+            if (!Array.isArray(act.cards)) continue;
+            let changed = false;
+            const nextCards = act.cards.map((card) => {
+                const titleStr = card.title || '';
+                const linkStr = card.link || '';
+                const isIqacCard = /iqac|internal quality assurance/i.test(titleStr) || /iqac/i.test(linkStr);
+                if (!isIqacCard) return card;
+
+                iqacCardFound = true;
+                const existingMembers = Array.isArray(card.members) ? card.members : [];
+                const hasLegacyCriteria = existingMembers.some((m) => /^Criteria\s+[IVX]+\s+Manager$/i.test((m.designation || '').trim()));
+                const lacksCategory = existingMembers.length === 0 || !existingMembers.some((m) => m.category && m.category.trim().length > 0);
+                const lacksReconstNote = (card.membersSubtitle || '').indexOf('04.06.2026') === -1;
+
+                if (hasLegacyCriteria || lacksCategory || lacksReconstNote || !card.showMembers) {
+                    changed = true;
+                    return {
+                        ...card,
+                        showMembers: true,
+                        memberFormat: 'table',
+                        membersTitle: IQAC_COMMITTEE_TITLE,
+                        membersSubtitle: IQAC_RECONSTITUTION_NOTE,
+                        coordinator: 'Dr. S. Manju',
+                        members: IQAC_MEMBERS,
+                    };
+                }
+                return card;
+            });
+
+            if (changed) {
+                await Activities.updateOne({ _id: act._id }, { $set: { cards: nextCards } });
+            }
+        }
+
+        if (!iqacCardFound) {
+            const committeeDoc = await Activities.findOne({ category: /committee/i }).lean();
+            if (committeeDoc) {
+                await Activities.updateOne(
+                    { _id: committeeDoc._id },
+                    { $push: { cards: IQAC_DEFAULT_CARD } }
+                );
+            } else {
+                await Activities.create({
+                    category: 'College Committee',
+                    categoryMode: 'structured',
+                    bannerImage: '/cell.JPG',
+                    intro: 'Institutional governance bodies ensuring academic quality, campus safety and transparent stakeholder support.',
+                    cards: [IQAC_DEFAULT_CARD],
+                    order: allActivitiesForIqac.length,
+                });
+            }
+        }
+
+        // 10. Ensure Vision & Mission document exists cleanly
+        await VisionMission.findOneAndUpdate(
+            { key: 'vision-mission' },
+            { $setOnInsert: { key: 'vision-mission', ...DEFAULT_VISION_MISSION } },
+            { upsert: true }
+        );
     } catch (err) {
         console.warn('Startup text sanitization warning:', err.message);
     }

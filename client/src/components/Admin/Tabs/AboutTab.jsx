@@ -12,6 +12,8 @@ import {
   createTeacherAward,
   updateTeacherAward,
   deleteTeacherAward,
+  getVisionMission,
+  updateVisionMission,
 } from '../../../services/aboutService';
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
@@ -21,12 +23,16 @@ const AboutTab = () => {
   const [teacherAwards, setTeacherAwards] = useState([]);
   const [certProgress, setCertProgress] = useState(0);
   const [isUploadingCert, setIsUploadingCert] = useState(false);
+  const [visionForm, setVisionForm] = useState({ visionTitle: 'Our Aspiration', vision: '', mission: '' });
+  const [savingVision, setSavingVision] = useState(false);
+  const [visionStatus, setVisionStatus] = useState({ text: '', type: '' });
 
   const loadData = async () => {
     try {
-      const [certRes, awardsRes] = await Promise.allSettled([
+      const [certRes, awardsRes, vmRes] = await Promise.allSettled([
         getCertifications(),
-        getAllTeacherAwards()
+        getAllTeacherAwards(),
+        getVisionMission(),
       ]);
       if (certRes.status === 'fulfilled') {
         const val = certRes.value;
@@ -36,12 +42,37 @@ const AboutTab = () => {
         const val = awardsRes.value;
         setTeacherAwards(val?.data ?? (Array.isArray(val) ? val : []));
       }
+      if (vmRes.status === 'fulfilled') {
+        const val = vmRes.value?.data ?? vmRes.value;
+        if (val) {
+          setVisionForm({
+            visionTitle: val.visionTitle || 'Our Aspiration',
+            vision: val.vision || '',
+            mission: val.mission || '',
+          });
+        }
+      }
     } catch (e) {
       console.error(e);
     }
   };
 
   useEffect(() => { loadData(); }, []);
+
+  const handleSaveVisionMission = async (e) => {
+    e.preventDefault();
+    setSavingVision(true);
+    setVisionStatus({ text: '', type: '' });
+    try {
+      await updateVisionMission(visionForm);
+      setVisionStatus({ text: 'Vision & Mission updated successfully!', type: 'success' });
+      loadData();
+    } catch (err) {
+      setVisionStatus({ text: err.message || 'Failed to update Vision & Mission', type: 'error' });
+    } finally {
+      setSavingVision(false);
+    }
+  };
 
   const handleSaveCert = async (formData, id) => {
     let imageUrl = formData.image;
@@ -105,6 +136,70 @@ const AboutTab = () => {
   return (
     <div>
       <HeroForm pageKey="about" title="About Page Hero Section" />
+
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderRadius: '10px',
+        padding: '1.5rem',
+        marginBottom: '2rem',
+        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)'
+      }}>
+        <h3 style={{ margin: '0 0 1rem', fontSize: '1.15rem', fontWeight: 700, color: '#0a1264' }}>
+          Vision &amp; Mission Statement
+        </h3>
+        <form onSubmit={handleSaveVisionMission}>
+          <FormInput
+            label="Vision Heading"
+            value={visionForm.visionTitle}
+            onChange={(e) => setVisionForm({ ...visionForm, visionTitle: e.target.value })}
+            required
+          />
+          <FormInput
+            label="Vision Statement"
+            type="textarea"
+            value={visionForm.vision}
+            onChange={(e) => setVisionForm({ ...visionForm, vision: e.target.value })}
+            required
+          />
+          <FormInput
+            label="Mission Statement"
+            type="textarea"
+            value={visionForm.mission}
+            onChange={(e) => setVisionForm({ ...visionForm, mission: e.target.value })}
+            required
+          />
+          {visionStatus.text && (
+            <div style={{
+              marginBottom: '0.75rem',
+              padding: '0.6rem 0.9rem',
+              borderRadius: '6px',
+              fontSize: '0.9rem',
+              fontWeight: 600,
+              background: visionStatus.type === 'success' ? '#dcfce7' : '#fee2e2',
+              color: visionStatus.type === 'success' ? '#166534' : '#991b1b',
+            }}>
+              {visionStatus.text}
+            </div>
+          )}
+          <button
+            type="submit"
+            disabled={savingVision}
+            style={{
+              background: '#0a1264',
+              color: '#ffffff',
+              border: 'none',
+              padding: '0.65rem 1.4rem',
+              borderRadius: '6px',
+              fontWeight: 600,
+              cursor: savingVision ? 'not-allowed' : 'pointer',
+              opacity: savingVision ? 0.7 : 1,
+            }}
+          >
+            {savingVision ? 'Saving...' : 'Save Vision & Mission'}
+          </button>
+        </form>
+      </div>
 
       <CrudManager
         title="Awards & Certifications"

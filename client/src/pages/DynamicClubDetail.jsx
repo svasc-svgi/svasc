@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { CellPage } from '@/components/site/CellPage';
 import { getActivityById, getActivities } from '@/services/activityService';
+import { pages as staticPages } from '@/data/site';
 import defaultHeroImg from '@/assets/DJI_0595.JPG';
 
 const cleanCommaBeforeAnd = (str) => (typeof str === 'string' ? str.replace(/,\s+and\b/gi, ' and') : str);
@@ -14,10 +15,16 @@ export default function DynamicClubDetail() {
       const cached = localStorage.getItem(`svasc_cached_club_${cleanSlug}`);
       if (cached) {
         const parsed = JSON.parse(cached);
+        if (cleanSlug === 'iqac' || cleanSlug === 'internal-quality-assurance-cell') {
+          const membersBlock = (parsed?.blocks || []).find((b) => b.kind === 'members');
+          if (!membersBlock || !membersBlock.subtitle) {
+            return null;
+          }
+        }
         if (parsed && parsed.intro) parsed.intro = cleanCommaBeforeAnd(parsed.intro);
         return parsed;
       }
-    } catch (e) {}
+    } catch (e) { }
     return null;
   });
   const [loading, setLoading] = useState(!pageData);
@@ -62,9 +69,9 @@ export default function DynamicClubDetail() {
                 const cardWords = (c.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
                 const linkSlug = (c.link || '').toLowerCase().replace(/^\//, '').replace(/[^a-z0-9]+/g, '-');
                 return cardSlug === normSlug ||
-                       linkSlug === normSlug ||
-                       (cleanWords.length > 3 && cardWords.includes(cleanWords)) ||
-                       (cardWords.length > 3 && cleanWords.includes(cardWords));
+                  linkSlug === normSlug ||
+                  (cleanWords.length > 3 && cardWords.includes(cleanWords)) ||
+                  (cardWords.length > 3 && cleanWords.includes(cardWords));
               });
 
               if (card) {
@@ -109,9 +116,9 @@ export default function DynamicClubDetail() {
               const cardWords = (c.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
               const linkSlug = (c.link || '').toLowerCase().replace(/^\//, '').replace(/[^a-z0-9]+/g, '-');
               return cardSlug === normSlug ||
-                     linkSlug === normSlug ||
-                     (cleanWords.length > 3 && cardWords.includes(cleanWords)) ||
-                     (cardWords.length > 3 && cleanWords.includes(cardWords));
+                linkSlug === normSlug ||
+                (cleanWords.length > 3 && cardWords.includes(cleanWords)) ||
+                (cardWords.length > 3 && cleanWords.includes(cardWords));
             });
           }
 
@@ -165,6 +172,7 @@ export default function DynamicClubDetail() {
               membersList = matchedCard.members.map(m => ({
                 name: m.name,
                 role: m.designation,
+                category: m.category || '',
                 email: m.email || '',
                 phone: m.phone || ''
               }));
@@ -190,11 +198,22 @@ export default function DynamicClubDetail() {
               }
             }
 
-            if (membersList.length > 0) {
+            const isIqac = normSlug === 'iqac' || normSlug === 'internal-quality-assurance-cell';
+            const hasLegacyIqac = isIqac && membersList.some((m) => /^Criteria\s+[IVX]+\s+Manager$/i.test((m.role || '').trim()));
+            const iqacFallbackBlock = isIqac
+              ? staticPages.find((p) => p.slug === '/iqac')?.blocks?.find((b) => b.kind === 'members')
+              : null;
+            const resolvedMembers = hasLegacyIqac && iqacFallbackBlock ? iqacFallbackBlock.items : membersList;
+            const membersSubtitle = matchedCard.membersSubtitle || (isIqac ? 'IQAC reconstituted with effect from 04.06.2026.' : '');
+
+            if (resolvedMembers.length > 0) {
               blocks.push({
                 kind: 'members',
-                title: 'Committee Members & Coordinators',
-                items: membersList
+                title: hasLegacyIqac
+                  ? (iqacFallbackBlock?.title || 'IQAC Committee Members')
+                  : (matchedCard.membersTitle || (isIqac ? 'IQAC Committee Members' : 'Committee Members & Coordinators')),
+                subtitle: membersSubtitle,
+                items: resolvedMembers
               });
             }
 
@@ -247,11 +266,11 @@ export default function DynamicClubDetail() {
               const candidate = (card.rawDescription || card.description || '').trim();
               if (candidate) {
                 const lower = candidate.toLowerCase();
-                const isCombinedPayload = candidate.includes('<h3') || 
-                                          candidate.includes('modalDescContent') || 
-                                          candidate.includes('table-wrapper') ||
-                                          lower.includes('vision') || 
-                                          lower.includes('responsibilit');
+                const isCombinedPayload = candidate.includes('<h3') ||
+                  candidate.includes('modalDescContent') ||
+                  candidate.includes('table-wrapper') ||
+                  lower.includes('vision') ||
+                  lower.includes('responsibilit');
                 if (!isCombinedPayload) {
                   const stripped = candidate.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
                   if (stripped && stripped.length < 350) return cleanCommaBeforeAnd(stripped);
@@ -340,17 +359,23 @@ export default function DynamicClubDetail() {
               setPageData(formatted);
               try {
                 localStorage.setItem(`svasc_cached_club_${cleanSlug}`, JSON.stringify(formatted));
-              } catch (e) {}
+              } catch (e) { }
             }
             return;
           }
         }
 
-        // If no data found from API
-        if (isMounted) setPageData(null);
+        // Fallback to static bundled data if API has no record
+        const staticFallback = (staticPages || []).find(
+          (p) => (p.slug || '').toLowerCase().replace(/^\//, '') === cleanSlug
+        );
+        if (isMounted) setPageData(staticFallback || null);
       } catch (error) {
         console.error('Error fetching activity details from API:', error);
-        if (isMounted) setPageData(null);
+        const staticFallback = (staticPages || []).find(
+          (p) => (p.slug || '').toLowerCase().replace(/^\//, '') === cleanSlug
+        );
+        if (isMounted) setPageData(staticFallback || null);
       } finally {
         if (isMounted) setLoading(false);
       }

@@ -12,7 +12,7 @@ export const COLLEGE = {
   short: "SVASC",
   place: "Erode, Tamil Nadu",
   email: "principal@svasc.org",
-  phone: "+91 96009 66086",
+  phone: "+91 9150868666, +91 9865066242",
 };
 
 export default {

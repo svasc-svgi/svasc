@@ -16,6 +16,36 @@ const findUploadedFile = (req, fieldname) => {
     return null;
 };
 
+const normalizeMembers = (members) =>
+    Array.isArray(members)
+        ? members.map((m) => ({
+            name: m.name || '',
+            designation: m.designation || '',
+            category: m.category || '',
+            phone: m.phone || '',
+            email: m.email || '',
+        }))
+        : [];
+
+const buildCardPayload = (c, imageUrl, existingCard) => ({
+    title: c.title || '',
+    description: c.description || c.rawDescription || '',
+    intro: c.intro !== undefined ? c.intro : (existingCard?.intro || ''),
+    image: imageUrl,
+    vision: c.vision || '',
+    mission: c.mission || '',
+    objectives: c.objectives || '',
+    showRoles: !!c.showRoles,
+    roles: c.roles || [],
+    showMembers: !!c.showMembers,
+    memberFormat: c.memberFormat || 'table',
+    membersTitle: c.membersTitle !== undefined ? c.membersTitle : (existingCard?.membersTitle || ''),
+    membersSubtitle: c.membersSubtitle !== undefined ? c.membersSubtitle : (existingCard?.membersSubtitle || ''),
+    coordinator: c.coordinator || '',
+    memberList: c.memberList || '',
+    members: normalizeMembers(c.members),
+});
+
 const getAllActivities = async (req, res) => {
     try {
         const activities = await ActivitiesService.getAllActivities();
@@ -83,22 +113,7 @@ const createActivity = async (req, res) => {
                     cardImg = uploadResult.secure_url;
                 }
 
-                cards.push({
-                    title: c.title || '',
-                    description: c.description || c.rawDescription || '',
-                    intro: c.intro || '',
-                    image: cardImg,
-                    vision: c.vision || '',
-                    mission: c.mission || '',
-                    objectives: c.objectives || '',
-                    showRoles: !!c.showRoles,
-                    roles: c.roles || [],
-                    showMembers: !!c.showMembers,
-                    memberFormat: c.memberFormat || 'table',
-                    coordinator: c.coordinator || '',
-                    memberList: c.memberList || '',
-                    members: c.members || []
-                });
+                cards.push(buildCardPayload(c, cardImg));
             }
         } else if (req.files) {
             // Backward compatibility with raw cardImages array
@@ -208,22 +223,7 @@ const updateActivity = async (req, res) => {
                     }
                 }
 
-                updatedCards.push({
-                    title: c.title || '',
-                    description: c.description || c.rawDescription || '',
-                    intro: c.intro !== undefined ? c.intro : ((oldActivity.cards && oldActivity.cards[i]) ? oldActivity.cards[i].intro : ''),
-                    image: cardImg,
-                    vision: c.vision || '',
-                    mission: c.mission || '',
-                    objectives: c.objectives || '',
-                    showRoles: !!c.showRoles,
-                    roles: c.roles || [],
-                    showMembers: !!c.showMembers,
-                    memberFormat: c.memberFormat || 'table',
-                    coordinator: c.coordinator || '',
-                    memberList: c.memberList || '',
-                    members: c.members || []
-                });
+                updatedCards.push(buildCardPayload(c, cardImg, oldActivity.cards && oldActivity.cards[i]));
             }
 
             updateData.cards = updatedCards;

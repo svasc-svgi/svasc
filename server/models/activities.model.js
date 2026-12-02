@@ -1,8 +1,9 @@
-﻿const mongoose = require('mongoose');
+const mongoose = require('mongoose');
 
 const memberSchema = new mongoose.Schema({
     name: { type: String, trim: true },
     designation: { type: String, trim: true },
+    category: { type: String, trim: true, default: '' },
     phone: { type: String, trim: true, default: '' },   // Optional
     email: { type: String, trim: true, default: '' }    // Optional
 }, { _id: false });
@@ -38,6 +39,8 @@ const activityCardSchema = new mongoose.Schema({
     roles: { type: [roleSchema], default: [] },
     showMembers: { type: Boolean, default: false },
     memberFormat: { type: String, enum: ['table', 'list'], default: 'table' },
+    membersTitle: { type: String, default: '' },
+    membersSubtitle: { type: String, default: '' },
     coordinator: { type: String, default: '' },
     memberList: { type: String, default: '' },
     members: { type: [memberSchema], default: [] }

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const certificationController = require('../controllers/about/certification.controller');
 const teacherAwardController = require('../controllers/about/teacher-award.controller');
+const visionMissionController = require('../controllers/about/vision-mission.controller');
 const upload = require('../middlewares/uploadMiddleware');
 
 // Certification Routes
@@ -16,5 +17,9 @@ router.get('/teacher-awards/grouped', teacherAwardController.getGroupedAwards);
 router.post('/teacher-awards', teacherAwardController.createAward);
 router.put('/teacher-awards/:id', teacherAwardController.updateAward);
 router.delete('/teacher-awards/:id', teacherAwardController.deleteAward);
+
+// Vision & Mission Routes
+router.get('/vision-mission', visionMissionController.getVisionMission);
+router.put('/vision-mission', visionMissionController.updateVisionMission);
 
 module.exports = router;

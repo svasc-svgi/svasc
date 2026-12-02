@@ -86,6 +86,8 @@ const convertPageToCard = (page) => {
   let objectives = [];
   let roles = [];
   let members = [];
+  let membersTitle = '';
+  let membersSubtitle = '';
 
   (page.blocks || []).forEach((b) => {
     const titleLower = (b.title || '').toLowerCase();
@@ -124,11 +126,14 @@ const convertPageToCard = (page) => {
       titleLower.includes('committee') ||
       b.kind === 'members'
     ) {
+      if (b.title) membersTitle = b.title;
+      if (b.subtitle) membersSubtitle = b.subtitle;
       if (b.items && Array.isArray(b.items)) {
         b.items.forEach((m) => {
           members.push({
             name: m.name || '',
             designation: m.role || m.extra || 'Member',
+            category: m.category || '',
             phone: m.phone || '',
             email: m.email || ''
           });
@@ -154,6 +159,8 @@ const convertPageToCard = (page) => {
     roles: roles,
     showMembers: members.length > 0,
     memberFormat: 'table',
+    membersTitle: membersTitle || '',
+    membersSubtitle: membersSubtitle || '',
     members: members
   };
 };

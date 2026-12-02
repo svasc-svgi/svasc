@@ -1,14 +1,44 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './Vision.module.css';
+import { getVisionMission } from '../services/aboutService';
 import exam4Img from '../assets/exam4.jpg';
 import heroCampusImg from '../assets/home5.jpg';
 import drawing from '../assets/drawing.jpg'
 import teaching from '../assets/teaching.jpg'
 import lab3 from '../assets/lab3.jpg'
 
+const DEFAULT_VISION_TITLE = 'Our Aspiration';
+const DEFAULT_VISION =
+    'Shree Venkateshwara Arts and Science (Co-Education) College envisions emerging as a centre of academic excellence by providing inclusive, high-quality and value-based education. The institution is committed to empowering rural youth with knowledge, skills and sound values, enabling them to grow into responsible citizens who contribute meaningfully to the development of society.';
+const DEFAULT_MISSION =
+    'The mission of the college is to make higher education accessible to every aspiring rural student and to support their holistic skill development. The institution strives to foster employability, entrepreneurship and research-oriented thinking among its learners, preparing them to meet the demands of a dynamic professional world. It works to bridge the rural–urban educational divide through technology-enabled teaching and learning, and to provide a socially and environmentally conscious setting for students. Above all, the college is dedicated to creating a learner-centred environment that nurtures and promotes academic excellence.';
+
 const Vision = () => {
     const contentRef = useRef(null);
     const blocksRef = useRef([]);
+    const [visionData, setVisionData] = useState({
+        visionTitle: DEFAULT_VISION_TITLE,
+        vision: DEFAULT_VISION,
+        mission: DEFAULT_MISSION,
+    });
+
+    useEffect(() => {
+        let isMounted = true;
+        getVisionMission()
+            .then((res) => {
+                if (!isMounted) return;
+                const d = res?.data ?? res;
+                if (d && d.vision && d.mission) {
+                    setVisionData({
+                        visionTitle: d.visionTitle || DEFAULT_VISION_TITLE,
+                        vision: d.vision,
+                        mission: d.mission,
+                    });
+                }
+            })
+            .catch(() => {});
+        return () => { isMounted = false; };
+    }, []);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -73,9 +103,9 @@ const Vision = () => {
                 <section className={`${styles.visionBlock} ${styles.sectionIntro}`} ref={addToBlocks}>
                     <div className={`${styles.itemParallaxContent} ${styles.flexContainer}`}>
                         <div className={styles.centeredContent}>
-                            <h2 className={`${styles.headSmall} ${styles.headCentered}`}>Our Aspiration</h2>
+                            <h2 className={`${styles.headSmall} ${styles.headCentered}`}>{visionData.visionTitle}</h2>
                             <p className={styles.copy}>
-                                To emerge as a premier institution of higher learning dedicated to academic excellence, innovative research and holistic student development. We strive to inspire creativity, nurture intellectual curiosity and promote cultural appreciation by providing a dynamic learning environment where students can explore their potential, express their ideas and excel in their chosen fields. Our ultimate goal is to shape responsible, ethical and visionary leaders who contribute meaningfully to society and the global community.
+                                {visionData.vision}
                             </p>
                         </div>
                     </div>
@@ -90,14 +120,20 @@ const Vision = () => {
                         <div className={styles.centeredContent}>
                             <h1 className={`${styles.headLarge} ${styles.headCentered}`} style={{ fontSize: '7vw' }}>MISSION</h1>
                             <div className={`${styles.copy} ${styles.missionText}`} style={{ color: 'white', background: 'rgba(0,0,0,0.5)', padding: '30px', borderRadius: '12px', maxWidth: '700px' }}>
-                                <ul style={{ listStyleType: 'none', padding: 0, textAlign: 'left', margin: 0 }}>
-                                    <li style={{ marginBottom: '15px', fontSize: '1.25rem', display: 'flex', alignItems: 'flex-start' }}><span style={{ color: '#ffc100', marginRight: '10px' }}>✦</span> To impart quality education through a rigorous and industry-aligned curriculum that fosters critical thinking and problem-solving skills.</li>
-                                    <li style={{ marginBottom: '15px', fontSize: '1.25rem', display: 'flex', alignItems: 'flex-start' }}><span style={{ color: '#ffc100', marginRight: '10px' }}>✦</span> To create a vibrant platform for students to discover, develop and showcase their talents in academics, arts, sports and extracurricular activities.</li>
-                                    <li style={{ marginBottom: '15px', fontSize: '1.25rem', display: 'flex', alignItems: 'flex-start' }}><span style={{ color: '#ffc100', marginRight: '10px' }}>✦</span> To promote a culture of research, innovation and continuous learning among students and faculty members.</li>
-                                    <li style={{ marginBottom: '15px', fontSize: '1.25rem', display: 'flex', alignItems: 'flex-start' }}><span style={{ color: '#ffc100', marginRight: '10px' }}>✦</span> To instill strong ethical values, social responsibility and a commitment to inclusive growth and environmental sustainability.</li>
-                                    <li style={{ marginBottom: '15px', fontSize: '1.25rem', display: 'flex', alignItems: 'flex-start' }}><span style={{ color: '#ffc100', marginRight: '10px' }}>✦</span> To facilitate industry-academia partnerships providing students with global exposure, practical training and excellent placement opportunities.</li>
-                                    <li style={{ marginBottom: 0, fontSize: '1.25rem', display: 'flex', alignItems: 'flex-start' }}><span style={{ color: '#ffc100', marginRight: '10px' }}>✦</span> To foster teamwork, leadership and effective communication skills, empowering students to navigate a rapidly changing world with confidence.</li>
-                                </ul>
+                                {visionData.mission.split('\n').filter(Boolean).map((para, idx, arr) => (
+                                    <p
+                                        key={idx}
+                                        style={{
+                                            margin: idx === arr.length - 1 ? 0 : '0 0 12px 0',
+                                            fontSize: '1.35rem',
+                                            lineHeight: '1.8',
+                                            textAlign: 'justify',
+                                            color: 'white',
+                                        }}
+                                    >
+                                        {para}
+                                    </p>
+                                ))}
                             </div>
                         </div>
                     </div>

@@ -118,7 +118,10 @@ export const compileCardHTML = (card) => {
 
   if (card.showMembers) {
     html += `  <div class="team-details">\n`;
-    html += `    <h3 style="color:var(--gold);">Committee Members</h3>\n`;
+    html += `    <h3 style="color:var(--gold);">${(card.membersTitle || 'Committee Members').trim()}</h3>\n`;
+    if (card.membersSubtitle && card.membersSubtitle.trim()) {
+      html += `    <p><em>${card.membersSubtitle.trim()}</em></p>\n`;
+    }
 
     if (card.memberFormat === 'list') {
       if (card.coordinator && card.coordinator.trim()) {
@@ -136,9 +139,10 @@ export const compileCardHTML = (card) => {
       }
     } else {
       if (card.members && card.members.length > 0) {
+        const hasCat = card.members.some((m) => m.category && m.category.trim());
         html += `    <div class="table-wrapper">\n`;
         html += `      <table class="eco-club-table">\n`;
-        html += `        <thead>\n          <tr><th>S.NO</th><th>NAME</th><th>DESIGNATION</th><th>PHONE NUMBER</th><th>MAIL ID</th></tr>\n        </thead>\n`;
+        html += `        <thead>\n          <tr><th>S.NO</th>${hasCat ? '<th>CATEGORY</th>' : ''}<th>NAME</th><th>DESIGNATION</th><th>PHONE NUMBER</th><th>MAIL ID</th></tr>\n        </thead>\n`;
         html += `        <tbody>\n`;
         card.members.forEach((m, idx) => {
           if (m.name || m.designation) {
@@ -146,6 +150,7 @@ export const compileCardHTML = (card) => {
             const emailCell = m.email && m.email.trim() ? `<a href="mailto:${m.email.trim()}">${m.email.trim()}</a>` : '-';
             html += `          <tr>
             <td>${idx + 1}</td>
+            ${hasCat ? `<td>${m.category || ''}</td>` : ''}
             <td>${m.name || ''}</td>
             <td>${m.designation || ''}</td>
             <td>${phoneCell}</td>
@@ -209,6 +214,8 @@ const buildActivityFormData = (formData) => {
       roles: card.roles || [],
       showMembers: !!card.showMembers,
       memberFormat: card.memberFormat || 'table',
+      membersTitle: card.membersTitle || '',
+      membersSubtitle: card.membersSubtitle || '',
       coordinator: card.coordinator || '',
       memberList: card.memberList || '',
       members: card.members || []
@@ -233,9 +240,11 @@ const CardBuilder = ({ cards, setCards }) => {
       roles: [{ role: '', responsibility: '' }], 
       showMembers: false,
       memberFormat: 'table',
+      membersTitle: '',
+      membersSubtitle: '',
       coordinator: '',
       memberList: '',
-      members: [{ name: '', designation: '', phone: '', email: '' }], 
+      members: [{ category: '', name: '', designation: '', phone: '', email: '' }], 
       description: '', 
       image: null 
     }
@@ -271,7 +280,7 @@ const CardBuilder = ({ cards, setCards }) => {
   const addMemberRow = (cardIdx) => {
     const updated = [...cards];
     const members = updated[cardIdx].members || [];
-    updated[cardIdx].members = [...members, { name: '', designation: '', phone: '', email: '' }];
+    updated[cardIdx].members = [...members, { category: '', name: '', designation: '', phone: '', email: '' }];
     setCards(updated);
   };
   const updateMemberRow = (cardIdx, mIdx, field, val) => {
@@ -439,6 +448,18 @@ const CardBuilder = ({ cards, setCards }) => {
 
                 {card.showMembers && (
                   <div style={{ marginTop: '0.75rem', paddingLeft: '1rem', borderLeft: '2px solid #d97706' }}>
+                    <FormInput
+                      label="Committee Section Title (Optional)"
+                      value={card.membersTitle || ''}
+                      onChange={(e) => updateCard(idx, 'membersTitle', e.target.value)}
+                      placeholder="e.g. IQAC Committee Members"
+                    />
+                    <FormInput
+                      label="Committee Note / Reconstitution Line (Optional)"
+                      value={card.membersSubtitle || ''}
+                      onChange={(e) => updateCard(idx, 'membersSubtitle', e.target.value)}
+                      placeholder="e.g. IQAC reconstituted with effect from 04.06.2026."
+                    />
                     <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.75rem', alignItems: 'center' }}>
                       <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#374151' }}>Member Display Format:</span>
                       <label style={{ fontSize: '0.85rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -491,7 +512,14 @@ const CardBuilder = ({ cards, setCards }) => {
                         </div>
 
                         {(card.members || []).map((m, mIdx) => (
-                          <div key={mIdx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1.2fr auto', gap: '0.4rem', marginBottom: '0.5rem', alignItems: 'center' }}>
+                          <div key={mIdx} style={{ display: 'grid', gridTemplateColumns: '1fr 1.1fr 1.2fr 0.8fr 0.9fr auto', gap: '0.4rem', marginBottom: '0.5rem', alignItems: 'center' }}>
+                            <input
+                              type="text"
+                              placeholder="Category (e.g. Chairperson)"
+                              value={m.category || ''}
+                              onChange={(e) => updateMemberRow(idx, mIdx, 'category', e.target.value)}
+                              style={{ padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '0.82rem' }}
+                            />
                             <input
                               type="text"
                               placeholder="Name (e.g. Mrs. K.S. MALATHI)"

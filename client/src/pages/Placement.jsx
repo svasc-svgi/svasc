@@ -452,8 +452,11 @@ const PlacementCell = () => {
                                         <a href="mailto:principal@svasc.org">principal@svasc.org</a>
                                     </div>
                                     <div className={styles.contactItem}>
-                                        <Phone size={18} />
-                                        <span>+91 9600966086</span>
+                                        <Phone size={18} style={{ flexShrink: 0 }} />
+                                        <span>
+                                            +91 9150868666<br />
+                                            +91 9865066242
+                                        </span>
                                     </div>
                                     <div className={styles.contactItem}>
                                         <MapPin size={18} />
