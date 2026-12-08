@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400" role="img" aria-label="Chief Executive Officer Portrait Placeholder">
+  <rect width="300" height="400" fill="#f8fafc" />
+  <rect x="8" y="8" width="284" height="384" fill="none" stroke="#e2e8f0" stroke-width="2" />
+  <rect x="8" y="340" width="284" height="52" fill="#003366" />
+  <line x1="8" y1="340" x2="292" y2="340" stroke="#ffb200" stroke-width="4" />
+  <circle cx="150" cy="148" r="56" fill="#003366" fill-opacity="0.14" stroke="#003366" stroke-width="2" />
+  <circle cx="150" cy="134" r="24" fill="#003366" />
+  <path d="M102 198 C108 170 192 170 198 198" fill="#003366" />
+  <text x="150" y="254" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="3" fill="#003366">
+    SVASC LEADERSHIP
+  </text>
+  <line x1="110" y1="270" x2="190" y2="270" stroke="#ffb200" stroke-width="2" />
+  <text x="150" y="372" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="2" fill="#ffffff">
+    CHIEF EXECUTIVE OFFICER
+  </text>
+</svg>

@@ -80,6 +80,24 @@
   color: #c7d2df;
 }
 
+.footerStats {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 13.5px;
+  color: #c7d2df;
+}
+
+.footerStats strong {
+  color: #f5b400;
+}
+
+.footerDivider {
+  color: rgba(255, 255, 255, 0.4);
+}
+
 @media (max-width: 768px) {
   .footerTop {
     grid-template-columns: 1fr;

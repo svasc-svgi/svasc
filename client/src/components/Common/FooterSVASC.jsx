@@ -1,7 +1,10 @@
 import React from "react";
 import styles from "./FooterSvasc.module.css";
+import { useSiteStats } from "../../hooks/useSiteStats";
 
 export default function Footer() {
+  const { lastUpdatedText, totalVisitorsText } = useSiteStats();
+
   return (
     <footer className={styles.footer}>
       <div className={styles.footerTop}>
@@ -41,6 +44,11 @@ export default function Footer() {
 
       <div className={styles.footerBottom}>
         © 2025 <strong>SVASC</strong> | Developed by <strong>Procols</strong>
+        <div className={styles.footerStats}>
+          <span>Last Updated: <strong>{lastUpdatedText}</strong></span>
+          <span className={styles.footerDivider} aria-hidden="true">|</span>
+          <span>Total Visitors: <strong>{totalVisitorsText}</strong></span>
+        </div>
       </div>
     </footer>
   );

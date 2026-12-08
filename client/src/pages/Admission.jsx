@@ -355,7 +355,7 @@ const Admission = () => {
                             className={styles.heroText}
                         >
                             <h1 className={styles.heroTitle}>
-                                Admission 2025-26 Open at
+                                Admission 2026–27 Open at
                                 <span className={styles.heroTitleHighlight}>
                                     SVASC
                                 </span>
@@ -386,7 +386,7 @@ const Admission = () => {
                             <div className={styles.formHeader}>
                                 <div className={styles.formTitleRow}>
                                     <GraduationCap className={styles.formTitleIcon} strokeWidth={1.5} />
-                                    <h2 className={styles.formHeading}>Apply for Admission 2025-26</h2>
+                                    <h2 className={styles.formHeading}>Apply for Admission 2026–27</h2>
                                 </div>
                                 <p className={styles.formSubheading}>Get instant admission details, course information & scholarship eligibility</p>
                             </div>

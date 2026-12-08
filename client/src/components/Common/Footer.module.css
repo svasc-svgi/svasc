@@ -385,11 +385,29 @@
     margin-left: 25px;
 }
 
-.footerMenu li a {
+.footerMenu li a,
+.statsText {
     font-size: 15px;
     color: #ecf0f1;
     font-weight: 400;
     text-decoration: none;
+}
+
+.statsText {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+}
+
+.statsText strong {
+    color: #FFD700;
+    font-weight: 600;
+}
+
+.statsDivider {
+    color: rgba(255, 255, 255, 0.45);
 }
 
 .footerMenu li a:hover {

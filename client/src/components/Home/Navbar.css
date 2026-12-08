@@ -26,7 +26,7 @@
 .header-spacer {
     display: block;
     width: 100%;
-    height: 96px; /* Desktop fallback before dynamic measurement */
+    height: 106px; /* Desktop fallback before dynamic measurement */
     flex-shrink: 0;
 }
 
@@ -92,14 +92,16 @@
 /* LEFT */
 .header .left {
     display: flex;
-    align-items: start;
-
+    align-items: center;
+    gap: 12px;
 }
 
 .header .left img {
-    height: 64px;
+    height: 82px;
     width: auto;
     display: block;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 .header .college-text {
@@ -316,7 +318,7 @@
 /* TABLET & MOBILE (<= 1024px) - UNIFIED CLEAN DRAWER MENU */
 @media (max-width: 1024px) {
     .header-spacer {
-        height: 72px;
+        height: 86px;
     }
 
     .header-wrap {
@@ -332,12 +334,13 @@
 
     /* Logo and college text */
     .header .left {
-        gap: 10px;
+        gap: 12px;
         align-items: center;
     }
 
     .header .left img {
-        height: 50px;
+        height: 64px;
+        width: auto;
     }
 
     .header .college-text h1 {
@@ -551,7 +554,7 @@
 /* MOBILE (< 768px) */
 @media (max-width: 768px) {
     .header-spacer {
-        height: 64px;
+        height: 76px;
     }
 
     .header-wrap {
@@ -559,7 +562,8 @@
     }
 
     .header .left img {
-        height: 44px;
+        height: 56px;
+        width: auto;
     }
 
     .header .college-text h1 {
@@ -583,7 +587,7 @@
 /* VERY SMALL MOBILE (< 480px) */
 @media (max-width: 480px) {
     .header-spacer {
-        height: 56px;
+        height: 66px;
     }
 
     .header-wrap {
@@ -596,7 +600,8 @@
     }
 
     .header .left img {
-        height: 38px;
+        height: 48px;
+        width: auto;
     }
 
     .header .college-text h1 {
@@ -637,10 +642,12 @@
         max-width: 1600px;
         margin: 0 auto;
         padding: 10px 28px;
+        gap: 28px;
     }
 
     .header .left img {
-        height: 60px;
+        height: 82px;
+        width: auto;
     }
 
     .header .college-text h1 {
@@ -653,5 +660,22 @@
 
     .header .college-text span {
         font-size: 10.5px;
+    }
+}
+
+/* LAPTOP (1025px - 1279px) */
+@media (min-width: 1025px) and (max-width: 1279px) {
+    .header-wrap {
+        padding: 10px 20px;
+        gap: 18px;
+    }
+
+    .header .left {
+        gap: 10px;
+    }
+
+    .header .left img {
+        height: 74px;
+        width: auto;
     }
 }

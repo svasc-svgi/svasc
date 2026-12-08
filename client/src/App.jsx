@@ -24,6 +24,7 @@ const Timeline = lazy(() => import('./pages/Timeline'));
 const PrincipalMessage = lazy(() => import('./components/Leadership/PrincipalMessage'));
 const SecretaryMessage = lazy(() => import('./components/Leadership/SecretaryMessage'));
 const ChairmanMessage = lazy(() => import('./components/Leadership/ChairmanMessage'));
+const CEOMessage = lazy(() => import('./components/Leadership/CEOMessage'));
 const AwardsGallery = lazy(() => import('./pages/AwardsGallery'));
 const NewsLetter = lazy(() => import('./pages/NewsLetter'));
 const WhySvasc = lazy(() => import('./pages/WhySvasc'));
@@ -82,6 +83,7 @@ function App() {
               <Route path="/principal" element={<PrincipalMessage />} />
               <Route path="/secretary" element={<SecretaryMessage />} />
               <Route path="/chairman" element={<ChairmanMessage />} />
+              <Route path="/ceo" element={<CEOMessage />} />
               <Route path="/awards" element={<AwardsGallery />} />
               <Route path="/news" element={<NewsLetter />} />
               <Route path="/newsletter" element={<NewsLetter />} />

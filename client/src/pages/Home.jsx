@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect } from 'react'
+import { recordHomeVisitOnce } from '../services/statsService';
 import HeroSlider from '../components/Home/HeroSlider';
 import Marquee from '../components/Home/Marquee';
 import Accreditation from '../components/Home/Accreditation';
@@ -14,6 +15,10 @@ import SvascEvents from '../components/Home/SvascEvents';
 import AlumniSlider from '../components/Home/AlumniSlider';
 
 const Home = () => {
+  useEffect(() => {
+    recordHomeVisitOnce();
+  }, []);
+
   return (
     <div>
       <div className="home-components-wrapper" style={{ overflowX: 'hidden', width: '100%', position: 'relative' }}>

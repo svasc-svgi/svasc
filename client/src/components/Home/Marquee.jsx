@@ -1,7 +1,10 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Marquee.css';
 
 const Marquee = () => {
+    const navigate = useNavigate();
+
     const handlePointerOver = (e) => {
         const target = e.target;
         if (target.classList.contains('marquee')) {
@@ -32,12 +35,13 @@ const Marquee = () => {
         <div className="marquee-section">
             <div className="row-container">
                 <div className="marquee-row">
-                    <div className="text-content">Apply Now For 2026 Admission</div>
+                    <div className="text-content">Apply Now for 2027 Admission</div>
                     <button
+                        type="button"
                         className="marquee"
                         onPointerOver={handlePointerOver}
                         onAnimationIteration={handleAnimationIteration}
-                        onClick={(e) => handleClick(e.target.textContent)}
+                        onClick={() => navigate('/admission')}
                     >
                         Limited Seats
                     </button>

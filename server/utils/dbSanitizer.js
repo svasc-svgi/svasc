@@ -13,6 +13,7 @@ const LatestBlog = require('../models/latest-blog.model');
 const TeacherAward = require('../models/about/teacher-award.model');
 const VisionMission = require('../models/about/vision-mission.model');
 const { DEFAULT_VISION_MISSION } = require('../services/about/vision-mission.service');
+const { syncContentVersion } = require('../services/site-stats.service');
 const {
     IQAC_COMMITTEE_TITLE,
     IQAC_RECONSTITUTION_NOTE,
@@ -298,6 +299,9 @@ const runStartupSanitization = async () => {
             { $setOnInsert: { key: 'vision-mission', ...DEFAULT_VISION_MISSION } },
             { upsert: true }
         );
+
+        // 11. Sync content release timestamp when a new release is deployed
+        await syncContentVersion();
     } catch (err) {
         console.warn('Startup text sanitization warning:', err.message);
     }

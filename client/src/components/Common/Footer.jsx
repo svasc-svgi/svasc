@@ -12,8 +12,10 @@ import {
 import { Link } from 'react-router-dom';
 import styles from './Footer.module.css';
 import Logo from '../Home/SVCAS-Logo.jpg';
+import { useSiteStats } from '../../hooks/useSiteStats';
 
 const Footer = () => {
+    const { lastUpdatedText, totalVisitorsText } = useSiteStats();
     return (
         <>
             <footer className={styles.footerSection}>
@@ -171,7 +173,13 @@ const Footer = () => {
                         </div>
                         <div className={styles.footerMenu}>
                             <ul>
-                                <li><a href="#">Last Update Jan 2026</a></li>
+                                <li>
+                                    <span className={styles.statsText}>
+                                        Last Updated: <strong>{lastUpdatedText}</strong>
+                                        <span className={styles.statsDivider} aria-hidden="true">|</span>
+                                        Total Visitors: <strong>{totalVisitorsText}</strong>
+                                    </span>
+                                </li>
                             </ul>
                         </div>
                     </div>

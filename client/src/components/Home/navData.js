@@ -20,6 +20,7 @@ export const navData = {
                 { label: 'Milestones', path: '/milestones' },
                 { label: 'Chairman Message', path: '/chairman' },
                 { label: 'Secretary Message', path: '/secretary' },
+                { label: 'CEO Message', path: '/ceo' },
                 { label: 'Principal Message', path: '/principal' },
                 { label: 'NewsLetter', path: '/news' },
                 { label: 'INTERNAL GRIEVANCES COMMITTEE', path: '/internal-grievances-committee' },

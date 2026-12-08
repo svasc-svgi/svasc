@@ -8,6 +8,7 @@ const compression = require('compression');
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
 // ─── GZIP Compression (compress all responses >1kb) ─────────────────────────
@@ -61,11 +62,11 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
 
 // ─── API Response Cache-Control Headers (short TTL for dynamic content) ──────
 app.use('/api', (req, res, next) => {
-    if (req.method === 'GET') {
+    if (req.method === 'GET' && !req.path.startsWith('/visitors')) {
         // Allow browsers & CDN to cache GET API responses for 60s, stale-while-revalidate for 300s
         res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     } else {
-        // Mutations must never be cached
+        // Mutations & visitor counters must never be cached
         res.setHeader('Cache-Control', 'no-store');
     }
     next();
