@@ -244,7 +244,7 @@
     left: 50%;
     transform: translateX(-50%) translateY(10px);
     background: #ffffff;
-    min-width: 200px;
+    min-width: 260px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
     border-radius: 12px;
     padding: 12px 0;
@@ -276,6 +276,7 @@
     text-decoration: none;
     font-size: 14px;
     font-weight: 500;
+    white-space: nowrap;
     transition: all 0.2s;
 }
 
@@ -641,8 +642,13 @@
         width: 100%;
         max-width: 1600px;
         margin: 0 auto;
-        padding: 10px 28px;
-        gap: 28px;
+        padding: 10px 14px 10px 20px;
+        gap: clamp(22px, 2.2vw, 44px);
+    }
+
+    .header-wrap > a,
+    .header .left {
+        flex-shrink: 0;
     }
 
     .header .left img {
@@ -661,13 +667,57 @@
     .header .college-text span {
         font-size: 10.5px;
     }
+
+    .header .right {
+        flex: 1 1 auto;
+        min-width: 0;
+        align-items: flex-end;
+    }
+
+    .header .top-nav {
+        gap: clamp(12px, 1.3vw, 22px);
+        flex-wrap: nowrap;
+    }
+
+    .header .top-nav a {
+        font-size: clamp(13px, 0.96vw, 15px);
+        white-space: nowrap;
+    }
+
+    .header .top-pill {
+        padding: 7px 14px;
+    }
+
+    .header .bottom-nav {
+        gap: clamp(10px, 1.15vw, 18px);
+        justify-content: flex-end;
+        flex-wrap: nowrap;
+    }
+
+    .header .bottom-nav .nav-link {
+        font-size: clamp(13px, 0.96vw, 15px);
+        white-space: nowrap;
+    }
+
+    .header .cta {
+        margin-left: clamp(6px, 0.9vw, 18px);
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    .header .btn-outline,
+    .header .btn-fill {
+        padding: 7px 14px;
+        font-size: clamp(12.5px, 0.9vw, 14px);
+        white-space: nowrap;
+    }
 }
 
 /* LAPTOP (1025px - 1279px) */
 @media (min-width: 1025px) and (max-width: 1279px) {
     .header-wrap {
-        padding: 10px 20px;
-        gap: 18px;
+        padding: 10px 12px 10px 16px;
+        gap: 16px;
     }
 
     .header .left {
@@ -677,5 +727,63 @@
     .header .left img {
         height: 74px;
         width: auto;
+    }
+
+    .header .top-nav {
+        gap: 9px;
+    }
+
+    .header .top-nav a {
+        font-size: 12px;
+    }
+
+    .header .top-pill {
+        padding: 5px 10px;
+    }
+
+    .header .bottom-nav {
+        gap: 9px;
+    }
+
+    .header .bottom-nav .nav-link {
+        font-size: 12px;
+    }
+
+    .header .cta {
+        margin-left: 6px;
+        gap: 7px;
+    }
+
+    .header .btn-outline,
+    .header .btn-fill {
+        padding: 6px 10px;
+        font-size: 11.5px;
+    }
+}
+
+/* COMPACT LAPTOP (1025px - 1150px) */
+@media (min-width: 1025px) and (max-width: 1150px) {
+    .header .top-nav {
+        gap: 7px;
+    }
+
+    .header .top-nav a,
+    .header .bottom-nav .nav-link {
+        font-size: 11.2px;
+    }
+
+    .header .bottom-nav {
+        gap: 7px;
+    }
+
+    .header .cta {
+        margin-left: 4px;
+        gap: 6px;
+    }
+
+    .header .btn-outline,
+    .header .btn-fill {
+        padding: 5px 9px;
+        font-size: 11px;
     }
 }

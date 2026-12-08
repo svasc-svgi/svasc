@@ -10,7 +10,7 @@ const CEOMessage = () => {
         <>
             <Hero
                 title="CEO's Message"
-                description="Strategic vision, innovation and institutional excellence from Mr. G. Gowtham, Chief Executive Officer of SVASC."
+                description="Strategic vision, innovation and institutional excellence from Mr. G. Gowtham, Chief Executive Officer of SVGI."
                 video={svascVideo}
             />
             <Leadership
