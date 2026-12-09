@@ -5,7 +5,7 @@ const VisitorInteraction = require('../models/chatbot/visitorInteraction.model')
 const ProgramService = require('./programs.service');
 const AdmissionService = require('./admission.service');
 const { retrieveRelevantChunks } = require('./knowledge/rag.service');
-const { detectLanguage } = require('./ai/prompt.service');
+const { detectLanguage, isAdmissionQuery } = require('./ai/prompt.service');
 const { generateGroundedReply } = require('./ai/provider.service');
 const {
     sanitizePlainText,
@@ -244,12 +244,19 @@ const handleChatMessage = async ({
         retrievalQuery = `${lastTopic} ${cleanMsg}`;
     }
 
+    const admissionIntent = isAdmissionQuery(cleanMsg);
     const retrievalTopK = /\b(course|courses|program|programs|programme|programmes|ug|pg|phd|ph\.d)\b/i.test(cleanMsg) ? 10 : 8;
     const chunks = await retrieveRelevantChunks(retrievalQuery, { topK: retrievalTopK });
     const verifiedPrograms = await getVerifiedPrograms();
 
     // Build deduplicated citation pills from top retrieved chunks
     const citationMap = new Map();
+    if (admissionIntent) {
+        citationMap.set('/admission', {
+            title: 'SVASC Direct Admission 2026–27',
+            url: '/admission'
+        });
+    }
     for (const c of chunks.slice(0, 4)) {
         if (!citationMap.has(c.sourceUrl)) {
             citationMap.set(c.sourceUrl, {
@@ -290,6 +297,7 @@ const handleChatMessage = async ({
         language,
         provider: aiReply.provider,
         cached: Boolean(aiReply.cached),
+        suggestDirectAdmission: admissionIntent,
         createdAt: new Date()
     };
 

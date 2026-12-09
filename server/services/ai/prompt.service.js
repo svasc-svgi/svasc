@@ -3,6 +3,10 @@ const { stripSvgMentions } = require('../../utils/svascSanitizer');
 const TAMIL_SCRIPT_RE = /[\u0B80-\u0BFF]/;
 const TANGLISH_WORDS_RE = /\b(enna|epdi|eppadi|iruku|irukku|irukka|irukaa|sollunga|sollu|venum|pannanum|pannalam|kedaikuma|kidaikuma|evlo|enga|poga|padippu|padipu|padikka|kattanam|vanakkam|nandri|nalla|unga|enga college|bus poguma|fees evlo)\b/i;
 
+const ADMISSION_INTENT_RE = /(\b(admission|admissions|admit|admitted|apply|applying|applied|application|enroll|enrol|enrolment|enrollment|join|joining|register|registration|direct\s*admission|entrance|seat|seats|cutoff|eligibility|how\s+to\s+get\s+in|how\s+to\s+enter|chancellor|procedure|process|join\s+panna)\b|சேர்க்கை|அட்மிஷன்|விண்ணப்ப|சேர|இணைய)/i;
+
+const isAdmissionQuery = (text) => ADMISSION_INTENT_RE.test(String(text || ''));
+
 const detectLanguage = (text) => {
     const str = String(text || '').trim();
     if (!str) return 'en';
@@ -28,11 +32,12 @@ const buildSystemPrompt = (language = 'en') => {
         'STRICT RULES:',
         '1. Represent ONLY SVASC (Shree Venkateshwara Arts and Science (Co-Education) College). Never mention SVGI.',
         '2. Ground every factual claim strictly in the provided SVASC KNOWLEDGE CONTEXT and recent conversation history.',
-        '3. COMPLETENESS RULE: Whenever a user asks about UG programmes, PG programmes, Ph.D programmes, all courses, bus routes, library facilities, or committee members, ALWAYS include EVERY SINGLE matching item from the context clearly organized by School or category. Never skip items or summarize a course list with "etc.".',
-        '4. NEVER invent or guess fee amounts, cut-off marks, seat numbers, hostel fees, salary figures, scholarship percentages, or unverified rules. If a specific detail is not present in the context, state honestly that it is not published on the website and direct the student to contact the Admissions Office (+91 9150868666 / +91 9865066242, principal@svasc.org) or start Direct Admission right in this chat.',
-        '5. Address multi-part questions cleanly with headings and bullet points, and maintain continuity across follow-up questions.',
-        '6. When referencing SVASC pages, keep route links exact (/programms, /admission, /library, /transport, /hostel, /placement, /laboratory).',
-        `7. LANGUAGE REQUIREMENT: ${getLanguageGuidance(language)}`
+        '3. ADMISSION INTENT RULE: Whenever a user asks about admission, applying, joining, eligibility, seats, or the admission procedure in any way, ALWAYS answer from verified SVASC college data emphasizing that **Admissions 2026–27 are open via Direct Admission** across UG, PG, and Ph.D programmes, share official campus & helpline details (+91 9150868666 / +91 9865066242, principal@svasc.org, /admission), and guide them to click Direct Admission right in this chat.',
+        '4. COMPLETENESS RULE: Whenever a user asks about UG programmes, PG programmes, Ph.D programmes, all courses, bus routes, library facilities, or committee members, ALWAYS include EVERY SINGLE matching item from the context clearly organized by School or category. Never skip items or summarize a course list with "etc.".',
+        '5. NEVER invent or guess fee amounts, exact cut-off marks, seat numbers, hostel fees, salary figures, scholarship percentages, or unverified rules. If a specific figure is not present in the context, state honestly that it is not published on the website and direct the student to contact +91 9150868666 / +91 9865066242 (principal@svasc.org) or start Direct Admission in this chat.',
+        '6. Address multi-part questions cleanly with headings and bullet points, and maintain continuity across follow-up questions.',
+        '7. When referencing SVASC pages, keep route links exact (/programms, /admission, /library, /transport, /hostel, /placement, /laboratory).',
+        `8. LANGUAGE REQUIREMENT: ${getLanguageGuidance(language)}`
     ].join('\n');
 };
 
@@ -94,7 +99,6 @@ const formatProgramsCatalogText = ({ query, language, verifiedPrograms }) => {
         lines.push('');
         lines.push(`**${level} (${list.length})**`);
 
-        // Group cleanly by school/department preserving full list order
         const bySchool = new Map();
         for (const item of list) {
             const dept = item.department || 'General';
@@ -124,12 +128,76 @@ const formatProgramsCatalogText = ({ query, language, verifiedPrograms }) => {
     return lines.join('\n');
 };
 
+const formatDirectAdmissionGuide = ({ language = 'en', verifiedPrograms = null }) => {
+    const ugCount = verifiedPrograms?.grouped?.['UG Programmes']?.length || 17;
+    const pgCount = verifiedPrograms?.grouped?.['PG Programmes']?.length || 4;
+    const phdCount = verifiedPrograms?.grouped?.['Ph.D']?.length || 5;
+
+    if (language === 'ta') {
+        return [
+            '**SVASC நேரடி மாணவர் சேர்க்கை (Direct Admission 2026–27) — அதிகாரப்பூர்வ தகவல்கள்**',
+            '',
+            '• **கல்லூரி:** ஸ்ரீ வெங்கடேஸ்வரா கலை மற்றும் அறிவியல் (இருபாலர்) கல்லூரி (SVASC), ஒட்டக்குதிரை, கோபிச்செட்டிபாளையம், ஈரோடு – 638 455.',
+            '• **அங்கீகாரம்:** பாரதியார் பல்கலைக்கழகம் (கோயம்புத்தூர்) இணைவு பெற்றது & UGC பிரிவு 2(f) அங்கீகாரம் பெற்றது.',
+            `• **சேர்க்கை நிலை:** 2026–27 கல்வியாண்டிற்கான **நேரடி சேர்க்கை (Direct Admission Open)** தற்போது நடைபெற்று வருகிறது (${ugCount} UG, ${pgCount} PG மற்றும் ${phdCount} Ph.D பாடப்பிரிவுகள்).`,
+            '• **சிறப்பம்சங்கள்:** 159 பல்கலைக்கழகத் தரவரிசையாளர்கள், 100% வேலைவாய்ப்பு வழிகாட்டல், உதவித்தொகை (Scholarship) மற்றும் 13 வழித்தடங்களில் இலவச பேருந்து வசதி.',
+            '',
+            '**நேரடி சேர்க்கைக்கு விண்ணப்பிக்கும் முறை:**',
+            '1. இதே உரையாடலில் கீழே உள்ள **Apply Now — Direct Admission** பொத்தானை அழுத்தி 5 எளிய படிகளில் விண்ணப்பிக்கவும் (உடனடி Reference ID `SVASC-XXXXXX` கிடைக்கும்).',
+            '2. அல்லது இணையதளத்தின் சேர்க்கை பக்கம் (/admission) வழியாக விண்ணப்பிக்கலாம்.',
+            '3. **சேர்க்கை அலுவலக உதவி:** **+91 9150868666**, **+91 9865066242** | மின்னஞ்சல்: **principal@svasc.org**.'
+        ].join('\n');
+    }
+
+    if (language === 'tanglish') {
+        return [
+            '**SVASC Direct Admission 2026–27 — Verified College Details**',
+            '',
+            '• **College:** Shree Venkateshwara Arts and Science (Co-Education) College (SVASC), Othakuthirai, Gobichettipalayam, Erode – 638 455.',
+            '• **Affiliation:** Affiliated to Bharathiar University, Coimbatore & Recognized u/s 2(f) of the UGC Act, 1956.',
+            `• **Admission Mode:** **Direct Admission Open (2026–27)** for all **${ugCount} UG, ${pgCount} PG & ${phdCount} Ph.D** programmes.`,
+            '• **Key Highlights:** 159 Rank Holders, 100% Placement support, Scholarship assistance, and Free Bus Transport across 13 routes.',
+            '',
+            '**Direct Admission Epdi Apply Pannanum:**',
+            '1. Indha chat-la keela irukura **Apply Now — Direct Admission** button click panni instant-aa submit pannunga (`SVASC-XXXXXX` Reference ID udane kidaikum).',
+            '2. Illana `/admission` page-la online form fill pannalam.',
+            '3. **Admissions Helpline:** **+91 9150868666**, **+91 9865066242** | Email: **principal@svasc.org**.'
+        ].join('\n');
+    }
+
+    return [
+        '**SVASC Admissions 2026–27 — Direct Admission Open (Verified College Data)**',
+        '',
+        '• **Institution:** Shree Venkateshwara Arts and Science (Co-Education) College (SVASC), Erode – Gobi Main Road, Othakuthirai, Gobichettipalayam, Erode Dt – 638 455.',
+        '• **Affiliation:** Affiliated to Bharathiar University, Coimbatore & Recognized u/s 2(f) of the UGC Act, 1956.',
+        `• **Admission Type:** **Direct Admission Open** across **${ugCount} UG**, **${pgCount} PG**, and **${phdCount} Ph.D** programmes (qualification criteria vary by UG, PG, and Research level).`,
+        '• **Highlights:** 159 Rank Holders, 100% Placement support, Scholarship availability, and Free Bus Transport covering 13 major routes.',
+        '',
+        '**How to Apply via Direct Admission:**',
+        '1. **Instant Chat Enquiry:** Click **Apply Now — Direct Admission** below to submit your Name, Mobile (+91), Preferred Course & Qualification and get an immediate `SVASC-XXXXXX` Reference ID.',
+        '2. **Online Admission Portal:** Fill out the official application form on the Admissions page (`/admission`).',
+        '3. **Admissions Helpline:** Call **+91 9150868666** or **+91 9865066242** | Email: **principal@svasc.org**.'
+    ].join('\n');
+};
+
 /**
  * Grounded non-generative fallback reply compiled cleanly from verified SVASC records & retrieved chunks.
- * Guarantees complete lists and zero hallucination when external LLM keys are unconfigured or rate-limited.
+ * Guarantees complete lists, Direct Admission guidance for admission queries, and zero hallucination.
  */
 const composeGroundedFallbackReply = ({ query, chunks = [], language = 'en', verifiedPrograms = null }) => {
+    const admissionIntent = isAdmissionQuery(query);
     const structuredCourseReply = formatProgramsCatalogText({ query, language, verifiedPrograms });
+
+    if (admissionIntent) {
+        const directAdmissionGuide = formatDirectAdmissionGuide({ language, verifiedPrograms });
+        const parts = [directAdmissionGuide];
+        if (structuredCourseReply) {
+            parts.push('');
+            parts.push(structuredCourseReply);
+        }
+        return parts.join('\n');
+    }
+
     if (structuredCourseReply) {
         return structuredCourseReply;
     }
@@ -171,7 +239,6 @@ const composeGroundedFallbackReply = ({ query, chunks = [], language = 'en', ver
         en: 'Here are the verified details from **SVASC**:'
     };
 
-    // Keep highest-scored unique source pages and do not slice mid-list
     const selected = [];
     const seenUrls = new Set();
     for (const chunk of chunks) {
@@ -207,9 +274,11 @@ const composeGroundedFallbackReply = ({ query, chunks = [], language = 'en', ver
 };
 
 module.exports = {
+    isAdmissionQuery,
     detectLanguage,
     buildSystemPrompt,
     buildContextPrompt,
     formatProgramsCatalogText,
+    formatDirectAdmissionGuide,
     composeGroundedFallbackReply
 };

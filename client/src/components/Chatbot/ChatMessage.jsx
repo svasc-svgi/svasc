@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, GraduationCap } from 'lucide-react';
 import styles from './ChatbotWidget.module.css';
 
 /**
@@ -28,7 +28,7 @@ const formatTime = (value) => {
   }
 };
 
-const ChatMessage = ({ message, onNavigate }) => {
+const ChatMessage = ({ message, onNavigate, onOpenDirectAdmission }) => {
   const isUser = message.role === 'user';
   const lines = String(message.text || '').split(/\n+/).filter(Boolean);
 
@@ -56,6 +56,20 @@ const ChatMessage = ({ message, onNavigate }) => {
             </p>
           );
         })}
+
+        {!isUser && message.suggestDirectAdmission && onOpenDirectAdmission && (
+          <div style={{ marginTop: '10px' }}>
+            <button
+              type="button"
+              onClick={onOpenDirectAdmission}
+              className={styles.goldBtn}
+              style={{ width: '100%', justifyContent: 'center', fontSize: '12.5px', padding: '8px 12px' }}
+            >
+              <GraduationCap size={15} />
+              <span>Apply Now — Direct Admission</span>
+            </button>
+          </div>
+        )}
 
         {!isUser && Array.isArray(message.citations) && message.citations.length > 0 && (
           <div className={styles.citationRow}>

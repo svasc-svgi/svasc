@@ -37,8 +37,8 @@ const QUERY_EXPANSIONS = [
         terms: 'ug pg phd programmes courses departments bsc bca bcom bba ba msc ma mcom research school'
     },
     {
-        pattern: /(\b(admission|apply|join|enroll|enrol|seat|fees|fee|scholarship|eligib\w*|kattanam|evlo)\b|சேர்க்கை|அட்மிஷன்|கட்டணம்|விண்ணப்பம்)/i,
-        terms: 'admission 2026-27 direct admission apply eligibility qualification scholarship'
+        pattern: /(\b(admission|admissions|admit|apply|applying|join|joining|enroll|enrol|register|seat|seats|fees|fee|scholarship|eligib\w*|entrance|cutoff|procedure|process|kattanam|evlo)\b|சேர்க்கை|அட்மிஷன்|விண்ணப்ப|சேர|கட்டணம்)/i,
+        terms: 'direct admission 2026-27 open apply eligibility qualification scholarship othakuthirai gobichettipalayam bharathiar university helpline +91 9150868666 principal@svasc.org'
     },
     {
         pattern: /(\b(placement|job|jobs|recruit\w*|salary|package|career|velai)\b|வேலைவாய்ப்பு|பிளேஸ்மென்ட்|கம்பெனி)/i,
@@ -291,8 +291,10 @@ const ensureKnowledgeLoaded = async () => {
 
     if (mongoose.connection.readyState === 1) {
         const stored = await CollegeKnowledgeBase.find({ status: 'active' }).lean();
-        const hasCatalogV2 = stored?.some((c) => c.sourceUrl === '/programms?type=ug');
-        if (stored && stored.length > 0 && hasCatalogV2) {
+        const hasDirectAdmissionDoc = stored?.some(
+            (c) => c.pageTitle === 'SVASC Direct Admission 2026–27 Process & Official Data'
+        );
+        if (stored && stored.length > 0 && hasDirectAdmissionDoc) {
             memoryChunks = stored;
             const meta = await KnowledgeIndexMeta.findOne({ key: 'svasc_knowledge_meta' }).lean();
             if (meta) {
@@ -330,6 +332,7 @@ const retrieveRelevantChunks = async (queryText, { topK = 8 } = {}) => {
     const wantsPg = /\b(pg|postgraduate|post-graduate|m\.sc|msc|m\.com|mcom|m\.a)\b/i.test(queryText || '');
     const wantsPhd = /\b(phd|ph\.d|doctoral|doctorate|research)\b/i.test(queryText || '');
     const wantsGenericCourses = wantsAllCourses && !wantsUg && !wantsPg && !wantsPhd;
+    const wantsAdmission = /(\b(admission|admissions|admit|apply|applying|enroll|enrol|join|joining|register|direct\s*admission|entrance|seat|seats|cutoff|procedure|process)\b|சேர்க்கை|அட்மிஷன்|விண்ணப்ப|சேர)/i.test(queryText || '');
 
     // Optional query vector when any stored chunks contain embeddings
     let queryEmbedding = null;
@@ -404,6 +407,7 @@ const retrieveRelevantChunks = async (queryText, { topK = 8 } = {}) => {
         if (chunk.pageTitle === 'SVASC Bus Transport Routes (13 Routes)' && /(\b(bus|transport|route|routes)\b|பஸ்|பேருந்து)/i.test(qLower)) intentBoost += 12;
         if (chunk.pageTitle === 'SVASC Library Portal Key Facts & Timings' && /(\b(library|books|volumes|timing|nuulagam|noolagam)\b|நூலகம்|புத்தகம்)/i.test(qLower)) intentBoost += 12;
         if (chunk.pageTitle === 'SVASC Official Contact & Location' && /(\b(contact|phone|mobile|email|address|location|enga)\b|தொடர்பு|முகவரி)/i.test(qLower)) intentBoost += 12;
+        if (chunk.pageTitle === 'SVASC Direct Admission 2026–27 Process & Official Data' && wantsAdmission) intentBoost += 15;
 
         const baseScore = vectorScore > 0
             ? (vectorScore * 0.55) + (lexicalScore * 0.45)

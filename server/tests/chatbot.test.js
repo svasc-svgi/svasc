@@ -98,6 +98,25 @@ test('Multilingual RAG retrieves relevant chunks across English, Tamil, and Tang
             `Expected complete UG reply to contain "${prog.title}"`
         );
     }
+
+    // Any phrasing about admission returns verified Direct Admission college data + CTA flag
+    const admissionQueries = [
+        'how can i get admission in SVASC?',
+        'is there entrance exam or direct admission?',
+        'college join panna enna pannanum?',
+        'கல்லூரியில் சேர்க்கை எப்படி?'
+    ];
+    for (let i = 0; i < admissionQueries.length; i++) {
+        const res = await ChatbotService.handleChatMessage({
+            sessionId: `admission_test_${i}`,
+            visitorId: `vis_adm_${i}`,
+            message: admissionQueries[i]
+        });
+        assert.equal(res.reply.suggestDirectAdmission, true, `Expected suggestDirectAdmission for: ${admissionQueries[i]}`);
+        assert.match(res.reply.text, /Direct Admission/i);
+        assert.match(res.reply.text, /9150868666/);
+        assert.ok(res.reply.citations.some((c) => c.url === '/admission'));
+    }
 });
 
 // ---------------------------------------------------------------------------

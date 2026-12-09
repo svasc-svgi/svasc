@@ -289,7 +289,11 @@ const ChatbotWidget = () => {
             />
 
             {messages.map((msg, idx) => (
-              <ChatMessage key={idx} message={msg} />
+              <ChatMessage
+                key={idx}
+                message={msg}
+                onOpenDirectAdmission={() => setShowEnquiryFlow(true)}
+              />
             ))}
 
             {botTyping && <TypingIndicator />}

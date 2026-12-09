@@ -347,6 +347,14 @@ const getVerifiedInstitutionalDocuments = (livePrograms = []) => {
             ].join(' ')
         },
         {
+            pageTitle: 'SVASC Direct Admission 2026–27 Process & Official Data',
+            sourceUrl: '/admission',
+            section: 'Admissions',
+            sourceType: 'page',
+            noSplit: true,
+            text: 'SVASC Admissions 2026–27: Shree Venkateshwara Arts and Science (Co-Education) College (SVASC), Othakuthirai, Gobichettipalayam, Erode (Affiliated to Bharathiar University, UGC 2(f) recognized) offers Direct Admission Open for all UG, PG, and Ph.D programmes. Highlights include Direct Admission Open, 159 Rank Holders, 100% Placement support, Scholarship Available, and Free Bus Transport across 13 routes. Students can apply directly via the Pro Admi chat Direct Admission enquiry flow (receiving an instant SVASC-XXXXXX Reference ID), through the online Admissions Portal (/admission), or by contacting the Admissions Office at +91 9150868666, +91 9865066242, or principal@svasc.org.'
+        },
+        {
             pageTitle: 'SVASC Library Portal Key Facts & Timings',
             sourceUrl: '/library',
             section: 'Facilities',
