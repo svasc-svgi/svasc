@@ -67,12 +67,19 @@ apiClient.interceptors.response.use(
     }
 
     if (error.response && error.response.status === 401) {
-      localStorage.clear();
-      window.location.href = '/';
+      const requestUrl = error.config?.url || '';
+      if (!requestUrl.includes('/admin/auth/login')) {
+        localStorage.removeItem('token');
+        if (!window.location.pathname.startsWith('/admin')) {
+          window.location.href = '/';
+        }
+      }
     }
     const errorMsg =
       error.response?.data?.message || error.message || 'Something went wrong';
-    return Promise.reject(new Error(errorMsg));
+    const err = new Error(errorMsg);
+    err.status = error.response?.status;
+    return Promise.reject(err);
   }
 );
 

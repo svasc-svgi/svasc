@@ -1,0 +1,519 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const mongoose = require('mongoose');
+const { stripSvgMentions } = require('../../utils/svascSanitizer');
+const { DEFAULT_PROGRAMS_SEED } = require('../programs.service');
+const { DEFAULT_VISION_MISSION } = require('../about/vision-mission.service');
+const {
+    IQAC_COMMITTEE_TITLE,
+    IQAC_RECONSTITUTION_NOTE,
+    IQAC_MEMBERS
+} = require('../../data/iqacCommittee');
+
+const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
+const CLIENT_SRC = path.join(REPO_ROOT, 'client', 'src');
+
+const hashContent = (text) => crypto.createHash('sha256').update(text).digest('hex');
+
+const decodeEntities = (str) => {
+    return String(str || '')
+        .replace(/&amp;/g, '&')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&ndash;|&#8211;/g, '–')
+        .replace(/&mdash;|&#8212;/g, '—')
+        .replace(/&rsquo;|&lsquo;/g, "'")
+        .replace(/&rdquo;|&ldquo;/g, '"')
+        .replace(/\\u2013/g, '–')
+        .replace(/\\u2014/g, '—')
+        .replace(/\\u2018|\\u2019/g, "'")
+        .replace(/\\n/g, ' ');
+};
+
+/**
+ * Extracts clean, human-readable text segments from React/JS source files
+ * without executing client-side bundles or exposing asset/CSS code.
+ */
+const extractReadableTextFromSource = (sourceText) => {
+    let text = String(sourceText || '');
+    // Drop imports and CSS module references
+    text = text
+        .replace(/import\s+[\s\S]*?from\s+['"][^'"]+['"];?/g, ' ')
+        .replace(/import\s+['"][^'"]+['"];?/g, ' ')
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/^\s*\/\/.*$/gm, ' ');
+
+    // Remove inline SVG paths/elements & style/class/handler attributes
+    text = text
+        .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+        .replace(/style=\{\{[\s\S]*?\}\}/g, ' ')
+        .replace(/className=\{[^}]+\}/g, ' ')
+        .replace(/className=["'][^"']*["']/g, ' ')
+        // Unwrap inline JSX formatting tags so paragraphs with <span>/<b>/<br> stay intact
+        .replace(/<\/?(?:span|b|strong|em|i|small|u|br|sup|sub)\b[^>]*>/gi, ' ');
+
+    // Pull string literals > 18 chars inside data/object properties and JSX visible text
+    const segments = [];
+    const seen = new Set();
+    const pushSegment = (raw) => {
+        const cleaned = stripSvgMentions(
+            decodeEntities(raw)
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\{[^}]{1,80}\}/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+        );
+        if (cleaned.length < 18) return;
+        // Skip code-like expressions
+        if (/^(const |let |var |return |export |function |async |await |axios\.|import )/.test(cleaned)) return;
+        if (/^https?:\/\/(images\.unsplash|script\.google)/.test(cleaned)) return;
+        if (/\.(jpg|jpeg|png|svg|mp4|css)$/i.test(cleaned)) return;
+        if (seen.has(cleaned)) return;
+        seen.add(cleaned);
+        segments.push(cleaned);
+    };
+
+    // Match JSX text nodes > ... <
+    const jsxMatches = text.matchAll(/>([^<>{}][^<>{}]{14,600})</g);
+    for (const m of jsxMatches) {
+        pushSegment(m[1]);
+    }
+
+    // Match quoted descriptive strings
+    const strMatches = text.matchAll(/(["'])((?:\\.|(?!\1).){22,1200})\1/g);
+    for (const m of strMatches) {
+        const candidate = m[2];
+        if (!/[a-zA-Z]{3}/.test(candidate)) continue;
+        if (/^(\/assets\/|\/library_images\/|\/comapanies\/|#|linear-gradient|inset\(|rgba\(|rgb\(|M\d+|@media|max-w-|grid-cols|flex )/.test(candidate)) continue;
+        if (/^[\w-]+$/.test(candidate)) continue; // single slug
+        pushSegment(candidate);
+    }
+
+    return segments.join(' ');
+};
+
+/**
+ * Splits long text into clean semantic chunks on sentence/paragraph boundaries.
+ */
+const chunkText = (text, { maxChars = 750, overlapSentences = 1 } = {}) => {
+    const clean = stripSvgMentions(String(text || '').replace(/\s+/g, ' ').trim());
+    if (!clean) return [];
+    if (clean.length <= maxChars) return [clean];
+
+    const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const chunks = [];
+    let current = [];
+    let currentLen = 0;
+
+    for (const sentence of sentences) {
+        if (sentence.length > maxChars) {
+            if (current.length > 0) {
+                chunks.push(current.join(' ').trim());
+                current = [];
+                currentLen = 0;
+            }
+            for (let i = 0; i < sentence.length; i += maxChars) {
+                chunks.push(sentence.slice(i, i + maxChars).trim());
+            }
+            continue;
+        }
+
+        if (currentLen + sentence.length + 1 > maxChars && current.length > 0) {
+            chunks.push(current.join(' ').trim());
+            const carried = overlapSentences > 0 ? current.slice(-overlapSentences) : [];
+            current = [...carried, sentence];
+            currentLen = current.join(' ').length;
+        } else {
+            current.push(sentence);
+            currentLen += sentence.length + 1;
+        }
+    }
+
+    if (current.length > 0) {
+        chunks.push(current.join(' ').trim());
+    }
+
+    return chunks;
+};
+
+const STATIC_PAGE_SPECS = [
+    { file: 'components/Home/CollegeAboutSection.jsx', pageTitle: 'About SVASC Home Overview', sourceUrl: '/', section: 'About' },
+    { file: 'pages/AboutSVASC.jsx', pageTitle: 'About SVASC', sourceUrl: '/about', section: 'About' },
+    { file: 'pages/WhySvasc.jsx', pageTitle: 'Why Choose SVASC', sourceUrl: '/why-svasc', section: 'About' },
+    { file: 'pages/Vision.jsx', pageTitle: 'Vision and Mission', sourceUrl: '/vision-mission', section: 'About' },
+    { file: 'pages/Timeline.jsx', pageTitle: 'Historical Milestones', sourceUrl: '/milestones', section: 'Milestones' },
+    { file: 'components/Leadership/ChairmanMessage.jsx', pageTitle: 'Chairman Message', sourceUrl: '/chairman', section: 'Leadership' },
+    { file: 'components/Leadership/SecretaryMessage.jsx', pageTitle: 'Secretary Message', sourceUrl: '/secretary', section: 'Leadership' },
+    { file: 'components/Leadership/CEOMessage.jsx', pageTitle: 'CEO Message', sourceUrl: '/ceo', section: 'Leadership' },
+    { file: 'components/Leadership/PrincipalMessage.jsx', pageTitle: 'Principal Message', sourceUrl: '/principal', section: 'Leadership' },
+    { file: 'components/Facilities/LibraryPortal.jsx', pageTitle: 'SVASC Library Portal', sourceUrl: '/library', section: 'Facilities' },
+    { file: 'components/Facilities/Transport.jsx', pageTitle: 'Free Bus Transport', sourceUrl: '/transport', section: 'Facilities' },
+    { file: 'components/Facilities/Hostel.jsx', pageTitle: 'On-Campus Hostel', sourceUrl: '/hostel', section: 'Facilities' },
+    { file: 'components/Facilities/Laboratory.jsx', pageTitle: 'Laboratories', sourceUrl: '/laboratory', section: 'Facilities' },
+    { file: 'components/Facilities/SmartClass.jsx', pageTitle: 'Smart Wall Classrooms', sourceUrl: '/smart-class', section: 'Facilities' },
+    { file: 'components/Facilities/Cafeteria.jsx', pageTitle: 'SVASC Cafeteria', sourceUrl: '/cafeteria', section: 'Facilities' },
+    { file: 'components/Facilities/LMS.jsx', pageTitle: 'Learning Management System (CAMU)', sourceUrl: '/lms', section: 'Facilities' },
+    { file: 'pages/Placement.jsx', pageTitle: 'Training & Placement Cell', sourceUrl: '/placement', section: 'Placements' },
+    { file: 'pages/Statistics.jsx', pageTitle: 'Placement Statistics', sourceUrl: '/statistics', section: 'Placements' },
+    { file: 'pages/Exam.jsx', pageTitle: 'Examinations Portal', sourceUrl: '/exam', section: 'Academics' },
+    { file: 'pages/Sports.jsx', pageTitle: 'Department of Physical Education & Sports', sourceUrl: '/sports', section: 'Campus Life' },
+    { file: 'pages/CampusLife.jsx', pageTitle: 'Campus Life at SVASC', sourceUrl: '/campus-life', section: 'Campus Life' },
+    { file: 'pages/Alumni.jsx', pageTitle: 'SVASC Alumni Network', sourceUrl: '/alumni', section: 'Alumni' },
+    { file: 'pages/Admission.jsx', pageTitle: 'Admissions 2026–27 at SVASC', sourceUrl: '/admission', section: 'Admissions' }
+];
+
+const parseProgramDetailsFile = () => {
+    const filePath = path.join(CLIENT_SRC, 'data', 'programDetailsData.js');
+    if (!fs.existsSync(filePath)) return [];
+
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const docs = [];
+    // Parse entries keyed by slug
+    const entryRegex = /"([a-z0-9-]+)":\s*\{\s*title:\s*"([^"]+)"([\s\S]*?)(?=\n\s*"[a-z0-9-]+":\s*\{|\n\};)/g;
+    let match;
+    while ((match = entryRegex.exec(raw)) !== null) {
+        const [, slug, title, body] = match;
+        const readable = extractReadableTextFromSource(body);
+        if (readable) {
+            docs.push({
+                pageTitle: `${title} - Department & Program Details`,
+                sourceUrl: `/program/${slug}`,
+                section: 'Programmes',
+                sourceType: 'file',
+                text: `${title}: ${readable}`
+            });
+        }
+    }
+    return docs;
+};
+
+const parseSiteTsActivities = () => {
+    const filePath = path.join(CLIENT_SRC, 'data', 'site.ts');
+    if (!fs.existsSync(filePath)) return [];
+
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const docs = [];
+    const blockRegex = /slug:\s*"([^"]+)",\s*nav:\s*"([^"]+)",\s*title:\s*"([^"]+)"([\s\S]*?)(?=\n\s*\{\s*slug:|^\];)/gm;
+    let match;
+    while ((match = blockRegex.exec(raw)) !== null) {
+        const [, slug, nav, title, body] = match;
+        const cleanSlug = slug.startsWith('/') ? slug : `/${slug}`;
+        const readable = extractReadableTextFromSource(body);
+        if (readable) {
+            docs.push({
+                pageTitle: `${title} (${nav})`,
+                sourceUrl: cleanSlug,
+                section: 'Clubs & Committees',
+                sourceType: 'file',
+                text: `${title} (${nav}): ${readable}`
+            });
+        }
+    }
+    return docs;
+};
+
+const parseFacultySummary = () => {
+    const filePath = path.join(CLIENT_SRC, 'data', 'facultyProfiles.js');
+    if (!fs.existsSync(filePath)) return [];
+
+    try {
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const byDept = new Map();
+        const objRegex = /\{\s*name:\s*["']([^"']+)["'][\s\S]*?designation:\s*["']([^"']+)["'][\s\S]*?department:\s*["']([^"']+)["']/g;
+        let match;
+        while ((match = objRegex.exec(raw)) !== null) {
+            const [, name, designation, dept] = match;
+            const list = byDept.get(dept) || [];
+            list.push(`${stripSvgMentions(name)} (${stripSvgMentions(designation)})`);
+            byDept.set(dept, list);
+        }
+
+        const docs = [];
+        for (const [dept, members] of byDept.entries()) {
+            docs.push({
+                pageTitle: `Faculty Directory - ${dept}`,
+                sourceUrl: '/programms',
+                section: 'Faculty',
+                sourceType: 'file',
+                text: `Department of ${dept} faculty members (${members.length} faculty): ${members.join('; ')}.`
+            });
+        }
+        return docs;
+    } catch {
+        return [];
+    }
+};
+
+const getVerifiedInstitutionalDocuments = () => {
+    const docs = [
+        {
+            pageTitle: 'SVASC Official Contact & Location',
+            sourceUrl: '/admission',
+            section: 'Contact & Admissions',
+            sourceType: 'page',
+            text: [
+                'College Name: Shree Venkateshwara Arts and Science (Co-Education) College (SVASC).',
+                'Location / Address: Erode – Gobi Main Road, Othakuthirai, K.Mettupalayam (Post) – 638 455, Gobichettipalayam, Erode District, Tamil Nadu.',
+                'Affiliation & Recognition: Affiliated to Bharathiar University, Coimbatore; Recognized u/s 2(f) of the UGC Act, 1956.',
+                'Official Contact Phone / Mobile Numbers: +91 9150868666 and +91 9865066242.',
+                'Official Email: principal@svasc.org.',
+                'Admissions 2026–27: Direct Admission is open for Undergraduate (UG), Postgraduate (PG), and Research (Ph.D) programmes. Free bus transport is available for students along 13 major routes.'
+            ].join(' ')
+        },
+        {
+            pageTitle: 'SVASC Vision and Mission',
+            sourceUrl: '/vision-mission',
+            section: 'About',
+            sourceType: 'database',
+            text: `Vision (${DEFAULT_VISION_MISSION.visionTitle}): ${DEFAULT_VISION_MISSION.vision} Mission: ${DEFAULT_VISION_MISSION.mission}`
+        },
+        {
+            pageTitle: IQAC_COMMITTEE_TITLE,
+            sourceUrl: '/iqac',
+            section: 'Governance & IQAC',
+            sourceType: 'database',
+            text: `${IQAC_COMMITTEE_TITLE}. ${IQAC_RECONSTITUTION_NOTE} Members: ${IQAC_MEMBERS.map((m) => `${m.sno}. ${stripSvgMentions(m.name)} — ${stripSvgMentions(m.designation)} (${stripSvgMentions(m.category)})`).join('; ')}.`
+        },
+        {
+            pageTitle: 'SVASC Bus Transport Routes (13 Routes)',
+            sourceUrl: '/transport',
+            section: 'Facilities',
+            sourceType: 'page',
+            text: 'SVASC offers free bus transport facilities covering major routes, nearby towns, and surrounding rural areas to ensure safe and punctual daily commuting. Official SVASC free bus routes include: Tiruppur, Annur, Avinashi, Sathy, Bannari, Erode, Chennimalai, Arachalur, Bhavani, Komarapalayam, Edappadi, Thiruchengode, and Anthiyur.'
+        }
+    ];
+
+    // Group verified program seed catalog cleanly by degree level
+    const byType = { 'UG Programmes': [], 'PG Programmes': [], 'Ph.D': [] };
+    for (const prog of DEFAULT_PROGRAMS_SEED) {
+        if (byType[prog.programType]) {
+            byType[prog.programType].push(`${prog.title} (${prog.school})`);
+        }
+    }
+    docs.push({
+        pageTitle: 'SVASC UG Programmes Offered',
+        sourceUrl: '/programms',
+        section: 'Programmes',
+        sourceType: 'database',
+        text: `Undergraduate (UG) Programmes offered at SVASC include: ${byType['UG Programmes'].join('; ')}.`
+    });
+    docs.push({
+        pageTitle: 'SVASC PG and Research (Ph.D) Programmes Offered',
+        sourceUrl: '/programms',
+        section: 'Programmes',
+        sourceType: 'database',
+        text: `Postgraduate (PG) Programmes offered at SVASC include: ${byType['PG Programmes'].join('; ')}. Doctoral (Ph.D) Research Programmes offered at SVASC include: ${byType['Ph.D'].join('; ')}.`
+    });
+
+    return docs;
+};
+
+/**
+ * Dynamically extracts live CMS / DB documents when Mongoose is connected.
+ */
+const extractLiveDatabaseDocuments = async () => {
+    if (mongoose.connection.readyState !== 1) return [];
+
+    const docs = [];
+    const tryLoad = async (modelPath, mapper) => {
+        try {
+            const Model = require(modelPath);
+            const rows = await Model.find().lean();
+            if (Array.isArray(rows) && rows.length > 0) {
+                docs.push(...mapper(rows));
+            }
+        } catch {
+            // Skip unavailable optional collections cleanly
+        }
+    };
+
+    await tryLoad('../../models/programs.model', (rows) => rows.map((p) => ({
+        pageTitle: `${p.title} (${p.programType})`,
+        sourceUrl: p.slug ? `/program/${p.slug}` : '/programms',
+        section: 'Programmes',
+        sourceType: 'database',
+        text: [
+            `${p.title} — ${p.programType}, ${p.school || ''}.`,
+            p.about || '',
+            p.vision ? `Vision: ${p.vision}` : '',
+            Array.isArray(p.objectives) && p.objectives.length ? `Objectives: ${p.objectives.join(' ')}` : '',
+            Array.isArray(p.facilities) && p.facilities.length ? `Facilities: ${p.facilities.join(', ')}` : ''
+        ].filter(Boolean).join(' ')
+    })));
+
+    await tryLoad('../../models/activities.model', (rows) => rows.map((a) => ({
+        pageTitle: a.title || a.nav || 'SVASC Activity',
+        sourceUrl: a.slug ? (a.slug.startsWith('/') ? a.slug : `/${a.slug}`) : '/activities',
+        section: 'Clubs & Committees',
+        sourceType: 'database',
+        text: [a.title, a.hero, a.intro, a.motto ? `Motto: ${a.motto}` : ''].filter(Boolean).join(' ')
+    })));
+
+    await tryLoad('../../models/home/svasc-events.model', (rows) => [{
+        pageTitle: 'SVASC Campus Events',
+        sourceUrl: '/events',
+        section: 'Events',
+        sourceType: 'database',
+        text: rows.map((e) => `${e.title || ''} (${e.date || ''}): ${e.description || ''}`).join(' | ')
+    }]);
+
+    await tryLoad('../../models/blogs.model', (rows) => rows.map((b) => ({
+        pageTitle: b.title || b.category || 'SVASC Blog',
+        sourceUrl: '/blogs',
+        section: 'Blogs',
+        sourceType: 'database',
+        text: [b.title, b.category, b.description || b.excerpt || ''].filter(Boolean).join(' ')
+    })));
+
+    await tryLoad('../../models/about/vision-mission.model', (rows) => rows.map((vm) => ({
+        pageTitle: 'SVASC Vision and Mission',
+        sourceUrl: '/vision-mission',
+        section: 'About',
+        sourceType: 'database',
+        text: `Vision (${vm.visionTitle || 'Our Aspiration'}): ${vm.vision || ''} Mission: ${vm.mission || ''}`
+    })));
+
+    return docs;
+};
+
+/**
+ * Optional SSRF-safe live URL crawler limited strictly to SITE_BASE_URL origin.
+ */
+const crawlConfiguredSiteUrls = async () => {
+    const baseUrl = (process.env.SITE_BASE_URL || '').trim().replace(/\/+$/, '');
+    if (process.env.CHATBOT_ENABLE_URL_CRAWL !== 'true' || !baseUrl) {
+        return [];
+    }
+
+    let parsedBase;
+    try {
+        parsedBase = new URL(baseUrl);
+    } catch {
+        return [];
+    }
+
+    const routes = [
+        '/', '/about', '/why-svasc', '/vision-mission', '/milestones',
+        '/programms', '/library', '/transport', '/hostel', '/laboratory',
+        '/smart-class', '/cafeteria', '/lms', '/placement', '/admission'
+    ];
+
+    const docs = [];
+    for (const route of routes) {
+        try {
+            const target = new URL(route, parsedBase);
+            if (target.origin !== parsedBase.origin) continue;
+            const res = await fetch(target.toString(), { signal: AbortSignal.timeout(5000) });
+            if (!res.ok) continue;
+            const html = await res.text();
+            const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+            const stripped = html
+                .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (stripped.length > 120) {
+                docs.push({
+                    pageTitle: stripSvgMentions(titleMatch ? titleMatch[1].trim() : `SVASC ${route}`),
+                    sourceUrl: route,
+                    section: 'Website Page',
+                    sourceType: 'url',
+                    text: stripped
+                });
+            }
+        } catch {
+            // Skip unreachable URL gracefully
+        }
+    }
+    return docs;
+};
+
+const extractKeywords = (title, section, text) => {
+    const words = `${title} ${section} ${text}`
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 3);
+    const freq = new Map();
+    for (const w of words) {
+        freq.set(w, (freq.get(w) || 0) + 1);
+    }
+    return [...freq.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 15)
+        .map(([w]) => w);
+};
+
+/**
+ * Gathers all SVASC documents from static sources, verified institutional records,
+ * live MongoDB CMS data, and optional configured site URLs, then chunks and hashes them.
+ */
+const buildKnowledgeChunks = async () => {
+    const rawDocs = [...getVerifiedInstitutionalDocuments()];
+
+    // Static page JSX extractors
+    for (const spec of STATIC_PAGE_SPECS) {
+        const fullPath = path.join(CLIENT_SRC, spec.file);
+        if (!fs.existsSync(fullPath)) continue;
+        try {
+            const content = fs.readFileSync(fullPath, 'utf8');
+            const extracted = extractReadableTextFromSource(content);
+            if (extracted.length > 40) {
+                rawDocs.push({
+                    pageTitle: spec.pageTitle,
+                    sourceUrl: spec.sourceUrl,
+                    section: spec.section,
+                    sourceType: 'page',
+                    text: extracted
+                });
+            }
+        } catch {
+            // Ignore unreadable file
+        }
+    }
+
+    rawDocs.push(...parseProgramDetailsFile());
+    rawDocs.push(...parseSiteTsActivities());
+    rawDocs.push(...parseFacultySummary());
+    rawDocs.push(...(await extractLiveDatabaseDocuments()));
+    rawDocs.push(...(await crawlConfiguredSiteUrls()));
+
+    const chunks = [];
+    const seenHashes = new Set();
+
+    for (const doc of rawDocs) {
+        const docChunks = chunkText(doc.text, { maxChars: 760, overlapSentences: 1 });
+        docChunks.forEach((chunkBody, idx) => {
+            const normalized = stripSvgMentions(chunkBody);
+            if (normalized.length < 30) return;
+
+            const contentHash = hashContent(`${doc.sourceUrl}|${doc.pageTitle}|${normalized}`);
+            if (seenHashes.has(contentHash)) return;
+            seenHashes.add(contentHash);
+
+            const chunkId = `${doc.sourceUrl.replace(/[^a-z0-9]/gi, '_')}_${contentHash.slice(0, 10)}_${idx}`;
+            chunks.push({
+                chunkId,
+                contentHash,
+                pageTitle: stripSvgMentions(doc.pageTitle),
+                sourceUrl: doc.sourceUrl,
+                section: doc.section,
+                content: normalized,
+                keywords: extractKeywords(doc.pageTitle, doc.section, normalized),
+                sourceType: doc.sourceType || 'page'
+            });
+        });
+    }
+
+    return {
+        totalSources: rawDocs.length,
+        chunks
+    };
+};
+
+module.exports = {
+    extractReadableTextFromSource,
+    chunkText,
+    buildKnowledgeChunks
+};

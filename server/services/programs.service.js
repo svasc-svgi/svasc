@@ -131,6 +131,7 @@ const deleteProgram = async (id) => {
 };
 
 module.exports = {
+    DEFAULT_PROGRAMS_SEED,
     createProgram,
     getAllPrograms,
     getGroupedPrograms,

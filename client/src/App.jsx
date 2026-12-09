@@ -1,8 +1,10 @@
-﻿import { lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
 import ErrorBoundary from './components/ErrorBoundary';
 import UserLayout from './pages/UserLayout';
+
+const ChatbotWidget = lazy(() => import('./components/Chatbot/ChatbotWidget'));
 
 // Lazy-load all pages — each becomes its own JS chunk, loaded only when visited
 const Home = lazy(() => import('./pages/Home'));
@@ -101,6 +103,7 @@ function App() {
             <Route path="/admission" element={<Admission />} />
             <Route path="/admin" element={<AdminDashboard />} />
           </Routes>
+          <ChatbotWidget />
         </Suspense>
       </ErrorBoundary>
     </Router>

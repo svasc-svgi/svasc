@@ -8,10 +8,12 @@ import {
   updateAdmissionStatus,
   deleteAdmission,
 } from '../services/admissionService';
+import { adminLogin } from '../services/chatbotService';
 
 // Lazy-load every tab — only the active tab code is downloaded
 const HomeTab = lazy(() => import('../components/Admin/Tabs/HomeTab'));
 const AdmissionsTab = lazy(() => import('../components/Admin/Tabs/AdmissionsTab'));
+const ChatbotAdminTab = lazy(() => import('../components/Admin/Tabs/ChatbotAdminTab'));
 const AlumniTab = lazy(() => import('../components/Admin/Tabs/AlumniTab'));
 const SportsTab = lazy(() => import('../components/Admin/Tabs/SportsTab'));
 const CampusLifeTab = lazy(() => import('../components/Admin/Tabs/CampusLifeTab'));
@@ -29,13 +31,14 @@ const WhySvascTab = lazy(() => import('../components/Admin/Tabs/WhySvascTab'));
 const ProgrammesTab = lazy(() => import('../components/Admin/Tabs/ProgrammesTab'));
 
 const TAB_LABELS = [
-  'Home', 'Admissions', 'Faculty & Staff', 'Programmes', 'Why SVASC', 'Alumni', 'Sports', 'Campus Life', 'Exams',
+  'Home', 'Admissions', 'Chatbot & Knowledge', 'Faculty & Staff', 'Programmes', 'Why SVASC', 'Alumni', 'Sports', 'Campus Life', 'Exams',
   'Activities', 'Blogs', 'Events', 'About SVASC', 'Newsletter',
   'Awards & Achievements', 'Library Activities', 'Library Awards',
 ];
 
 const STATIC_TAB_COMPONENTS = {
   'Home': <HomeTab />,
+  'Chatbot & Knowledge': <ChatbotAdminTab />,
   'Faculty & Staff': <StaffTab />,
   'Programmes': <ProgrammesTab />,
   'Why SVASC': <WhySvascTab />,
@@ -58,9 +61,10 @@ const TabLoader = () => (
 );
 
 const AdminDashboard = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('token')));
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('Home');
 
   const [admissions, setAdmissions] = useState([]);
@@ -93,6 +97,11 @@ const AdminDashboard = () => {
         prevLatestIdRef.current = null;
       }
     } catch (err) {
+      if (err?.status === 401) {
+        localStorage.removeItem('token');
+        setIsAuthenticated(false);
+        return;
+      }
       if (err?.message !== 'Deduplicated request') {
         console.warn('Could not load admission notifications:', err.message);
       }
@@ -171,13 +180,23 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (password === 'svasc@procols') {
-      setIsAuthenticated(true);
-      setPasswordError('');
-    } else {
-      setPasswordError('Incorrect security code. Please try again.');
+    setLoginLoading(true);
+    setPasswordError('');
+    try {
+      const res = await adminLogin(password);
+      if (res?.token) {
+        localStorage.setItem('token', res.token);
+        setIsAuthenticated(true);
+        setPassword('');
+      } else {
+        setPasswordError('Could not authenticate session.');
+      }
+    } catch (err) {
+      setPasswordError(err.message || 'Incorrect security code. Please try again.');
+    } finally {
+      setLoginLoading(false);
     }
   };
 
@@ -197,7 +216,9 @@ const AdminDashboard = () => {
             autoFocus
           />
           {passwordError && <p className={styles.errorMsg}>{passwordError}</p>}
-          <button type="submit" className={styles.loginButton}>Login</button>
+          <button type="submit" disabled={loginLoading} className={styles.loginButton}>
+            {loginLoading ? 'Verifying...' : 'Login'}
+          </button>
         </form>
       </div>
     );
@@ -226,7 +247,13 @@ const AdminDashboard = () => {
             </li>
           ))}
         </ul>
-        <div className={styles.logoutBtn} onClick={() => setIsAuthenticated(false)}>
+        <div
+          className={styles.logoutBtn}
+          onClick={() => {
+            localStorage.removeItem('token');
+            setIsAuthenticated(false);
+          }}
+        >
           Logout
         </div>
       </div>

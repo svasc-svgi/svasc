@@ -12,14 +12,19 @@ import {
   User,
   X,
   GraduationCap,
-  Clock
+  Clock,
+  Download
 } from 'lucide-react';
+import { downloadAdmissionsCsv } from '../../../services/chatbotService';
 import styles from '../CrudManager.module.css';
 
 const STATUS_COLORS = {
   New: { bg: '#fef3c7', text: '#b45309', border: '#fcd34d' },
   Contacted: { bg: '#dbeafe', text: '#1d4ed8', border: '#93c5fd' },
+  'Follow-up': { bg: '#ede9fe', text: '#6d28d9', border: '#c4b5fd' },
   Admitted: { bg: '#dcfce7', text: '#15803d', border: '#86efac' },
+  Converted: { bg: '#d1fae5', text: '#047857', border: '#6ee7b7' },
+  Closed: { bg: '#fee2e2', text: '#b91c1c', border: '#fca5a5' },
   Archived: { bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' },
 };
 
@@ -51,20 +56,49 @@ const AdmissionsTab = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [sourceFilter, setSourceFilter] = useState('All');
+  const [exporting, setExporting] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
 
   const filtered = admissions.filter((item) => {
     const matchesStatus = statusFilter === 'All' || item.status === statusFilter;
+    const itemSource = item.source || 'website';
+    const matchesSource = sourceFilter === 'All' || itemSource === sourceFilter;
     const q = searchTerm.trim().toLowerCase();
     const matchesSearch =
       !q ||
+      (item.enquiryId || '').toLowerCase().includes(q) ||
       (item.studentName || '').toLowerCase().includes(q) ||
       (item.phone || '').toLowerCase().includes(q) ||
       (item.email || '').toLowerCase().includes(q) ||
       (item.course || '').toLowerCase().includes(q) ||
       (item.city || '').toLowerCase().includes(q);
-    return matchesStatus && matchesSearch;
+    return matchesStatus && matchesSource && matchesSearch;
   });
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const blobData = await downloadAdmissionsCsv({
+        status: statusFilter !== 'All' ? statusFilter : undefined,
+        source: sourceFilter !== 'All' ? sourceFilter : undefined,
+        search: searchTerm.trim() || undefined,
+      });
+      const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `svasc-admissions-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message || 'Could not export CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleOpenDetail = async (item) => {
     setSelectedItem(item);
@@ -201,9 +235,39 @@ const AdmissionsTab = ({
               <option value="All">All Statuses</option>
               <option value="New">New</option>
               <option value="Contacted">Contacted</option>
+              <option value="Follow-up">Follow-up</option>
               <option value="Admitted">Admitted</option>
+              <option value="Converted">Converted</option>
+              <option value="Closed">Closed</option>
               <option value="Archived">Archived</option>
             </select>
+
+            <select
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              style={{
+                padding: '0.45rem 0.75rem',
+                border: '1px solid #d1d5db',
+                borderRadius: '6px',
+                fontSize: '0.88rem',
+                width: 'auto',
+              }}
+            >
+              <option value="All">All Sources</option>
+              <option value="chatbot">Chatbot Enquiries</option>
+              <option value="website">Website Form</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className={styles.addButton}
+              style={{ backgroundColor: '#15803d' }}
+              disabled={exporting}
+            >
+              <Download size={16} />
+              {exporting ? 'Exporting...' : 'Export CSV'}
+            </button>
 
             {unreadCount > 0 && (
               <button
@@ -274,8 +338,24 @@ const AdmissionsTab = ({
                     </td>
 
                     <td>
-                      <div style={{ color: '#0f172a', fontWeight: 600 }}>{item.studentName}</div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{item.email}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span style={{ color: '#0f172a', fontWeight: 600 }}>{item.studentName}</span>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            padding: '1px 6px',
+                            borderRadius: '9999px',
+                            background: (item.source === 'chatbot') ? '#e0f2fe' : '#f1f5f9',
+                            color: (item.source === 'chatbot') ? '#0369a1' : '#475569'
+                          }}
+                        >
+                          {item.source === 'chatbot' ? 'Chatbot' : 'Website'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                        {item.enquiryId ? `${item.enquiryId} • ` : ''}{item.email || '—'}
+                      </div>
                     </td>
 
                     <td style={{ whiteSpace: 'nowrap' }}>
@@ -312,7 +392,10 @@ const AdmissionsTab = ({
                       >
                         <option value="New">New</option>
                         <option value="Contacted">Contacted</option>
+                        <option value="Follow-up">Follow-up</option>
                         <option value="Admitted">Admitted</option>
+                        <option value="Converted">Converted</option>
+                        <option value="Closed">Closed</option>
                         <option value="Archived">Archived</option>
                       </select>
                     </td>
@@ -416,7 +499,7 @@ const AdmissionsTab = ({
             >
               <div>
                 <div style={{ fontSize: '0.72rem', color: '#f89e20', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>
-                  Admission Application Details
+                  Admission Application Details {selectedItem.enquiryId ? `• ${selectedItem.enquiryId}` : ''}
                 </div>
                 <h3 style={{ margin: '2px 0 0', fontSize: '1.2rem' }}>{selectedItem.studentName}</h3>
               </div>

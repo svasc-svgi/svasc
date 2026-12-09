@@ -93,11 +93,11 @@
 .header .left {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
 .header .left img {
-    height: 82px;
+    height: 90px;
     width: auto;
     display: block;
     object-fit: contain;
@@ -105,11 +105,11 @@
 }
 
 .header .college-text {
-    line-height: 1.6;
+    line-height: 1.55;
 }
 
 .header .college-text h1 {
-    font-size: 25px;
+    font-size: 26px;
     font-weight: 900;
     color: #f5b400;
     letter-spacing: 0.2px;
@@ -120,14 +120,14 @@
     font-size: 12px;
     font-weight: 600;
     color: #2f2f2f;
-    margin-left: 10px;
+    margin-left: 2px;
 }
 
 .header .college-text span {
     font-size: 13px;
     font-weight: 600;
     color: #2f2f2f;
-    margin-left: 10px;
+    margin-left: 2px;
 }
 
 .header .college-text .college-affiliation {
@@ -335,25 +335,27 @@
 
     /* Logo and college text */
     .header .left {
-        gap: 12px;
+        gap: 10px;
         align-items: center;
     }
 
     .header .left img {
-        height: 64px;
+        height: 70px;
         width: auto;
     }
 
     .header .college-text h1 {
-        font-size: 17px;
+        font-size: 18.5px;
     }
 
     .header .college-text h2 {
         font-size: 11px;
+        margin-left: 2px;
     }
 
     .header .college-text span {
         font-size: 10px;
+        margin-left: 2px;
     }
 
     /* Sliding Drawer */
@@ -562,21 +564,27 @@
         padding: 10px 14px;
     }
 
+    .header .left {
+        gap: 8px;
+    }
+
     .header .left img {
-        height: 56px;
+        height: 60px;
         width: auto;
     }
 
     .header .college-text h1 {
-        font-size: 15px;
+        font-size: 16px;
     }
 
     .header .college-text h2 {
         font-size: 10px;
+        margin-left: 2px;
     }
 
     .header .college-text span {
         font-size: 9px;
+        margin-left: 2px;
     }
 
     .header .right {
@@ -597,27 +605,27 @@
     }
 
     .header .left {
-        gap: 8px;
+        gap: 6px;
     }
 
     .header .left img {
-        height: 48px;
+        height: 52px;
         width: auto;
     }
 
     .header .college-text h1 {
-        font-size: 13px;
+        font-size: 14px;
         letter-spacing: 0;
     }
 
     .header .college-text h2 {
         font-size: 8.5px;
-        margin-left: 4px;
+        margin-left: 2px;
     }
 
     .header .college-text span {
         font-size: 8px;
-        margin-left: 4px;
+        margin-left: 2px;
     }
 
     .hamburger {
@@ -651,21 +659,27 @@
         flex-shrink: 0;
     }
 
+    .header .left {
+        gap: 10px;
+    }
+
     .header .left img {
-        height: 82px;
+        height: 90px;
         width: auto;
     }
 
     .header .college-text h1 {
-        font-size: 22px;
+        font-size: 24px;
     }
 
     .header .college-text h2 {
-        font-size: 11.5px;
+        font-size: 12px;
+        margin-left: 1px;
     }
 
     .header .college-text span {
         font-size: 10.5px;
+        margin-left: 1px;
     }
 
     .header .right {
@@ -716,17 +730,31 @@
 /* LAPTOP (1025px - 1279px) */
 @media (min-width: 1025px) and (max-width: 1279px) {
     .header-wrap {
-        padding: 10px 12px 10px 16px;
-        gap: 16px;
+        padding: 10px 12px 10px 14px;
+        gap: 14px;
     }
 
     .header .left {
-        gap: 10px;
+        gap: 8px;
     }
 
     .header .left img {
-        height: 74px;
+        height: 80px;
         width: auto;
+    }
+
+    .header .college-text h1 {
+        font-size: 21px;
+    }
+
+    .header .college-text h2 {
+        font-size: 11px;
+        margin-left: 1px;
+    }
+
+    .header .college-text span {
+        font-size: 9.8px;
+        margin-left: 1px;
     }
 
     .header .top-nav {
@@ -763,6 +791,14 @@
 
 /* COMPACT LAPTOP (1025px - 1150px) */
 @media (min-width: 1025px) and (max-width: 1150px) {
+    .header .left img {
+        height: 74px;
+    }
+
+    .header .college-text h1 {
+        font-size: 19px;
+    }
+
     .header .top-nav {
         gap: 7px;
     }

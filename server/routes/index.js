@@ -21,6 +21,8 @@ const uploadRoutes = require('./upload.route');
 const staffRoutes = require('./staff.route');
 const testimonialRoutes = require('./testimonial.route');
 const admissionRoutes = require('./admission.route');
+const chatbotRoutes = require('./chatbot.route');
+const adminChatbotRoutes = require('./adminChatbot.route');
 const siteStatsRoutes = require('./site-stats.route');
 const siteStatsService = require('../services/site-stats.service');
 
@@ -66,5 +68,7 @@ router.use('/campus-life', campusLifeRoutes);
 router.use('/page-heros', pageHeroRoutes);
 router.use('/library-activities', libraryActivityRoutes);
 router.use('/library-awards', libraryAwardRoutes);
+router.use('/chat', chatbotRoutes);
+router.use('/admin', adminChatbotRoutes);
 
 module.exports = router;

@@ -13,6 +13,7 @@ export const navData = {
             label: 'Explore SVASC',
             path: '#',
             dropdown: [
+                { label: 'Milestones', path: '/milestones' },
                 { label: 'Chairman Message', path: '/chairman' },
                 { label: 'Secretary Message', path: '/secretary' },
                 { label: 'CEO Message', path: '/ceo' },
@@ -21,7 +22,6 @@ export const navData = {
                 { label: 'Why SVASC', path: '/why-svasc' },
                 { label: 'Vision & Mission', path: '/vision-mission' },
                 { label: 'Awards & Achievements', path: '/awards' },
-                { label: 'Milestones', path: '/milestones' },
                 { label: 'NewsLetter', path: '/news' },
                 { label: 'INTERNAL GRIEVANCES COMMITTEE', path: '/internal-grievances-committee' },
             ]
