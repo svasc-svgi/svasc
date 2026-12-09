@@ -70,6 +70,34 @@ test('Multilingual RAG retrieves relevant chunks across English, Tamil, and Tang
         tanglishPlacements.some((c) => c.sourceUrl === '/placement' || c.sourceUrl === '/why-svasc'),
         'Tanglish placement query should match placement/recruiters sources'
     );
+
+    // Asking about UG courses MUST return the complete un-split catalog containing all 17 UG programmes
+    const ugChunks = await retrieveRelevantChunks('what are UG courses available');
+    assert.ok(ugChunks.length > 0);
+    assert.equal(ugChunks[0].pageTitle, 'SVASC UG Programmes Offered');
+    assert.match(ugChunks[0].content, /B\.Sc Computer Science/);
+    assert.match(ugChunks[0].content, /B\.Sc Cyber Security/);
+    assert.match(ugChunks[0].content, /B\.Com \(PA\) - Professional Accounting/);
+    assert.match(ugChunks[0].content, /Bachelor of Business Administration \(BBA\)/);
+    assert.match(ugChunks[0].content, /B\.Sc Microbiology/);
+    assert.match(ugChunks[0].content, /B\.A\. English/);
+    assert.match(ugChunks[0].content, /B\.Sc Costume Design & Fashion/);
+    assert.match(ugChunks[0].content, /Department of Physical Education/);
+
+    // Complete verified fallback / structured response for UG query lists every single UG course cleanly
+    const { flat } = await ChatbotService.getVerifiedPrograms();
+    const ugOnly = flat.filter((p) => p.programType === 'UG Programmes');
+    const sessReply = await ChatbotService.handleChatMessage({
+        sessionId: 'ug_completeness_test',
+        visitorId: 'vis_ug_check',
+        message: 'what are UG courses avalable'
+    });
+    for (const prog of ugOnly) {
+        assert.ok(
+            sessReply.reply.text.includes(prog.title),
+            `Expected complete UG reply to contain "${prog.title}"`
+        );
+    }
 });
 
 // ---------------------------------------------------------------------------

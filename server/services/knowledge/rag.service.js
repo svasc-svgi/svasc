@@ -291,7 +291,8 @@ const ensureKnowledgeLoaded = async () => {
 
     if (mongoose.connection.readyState === 1) {
         const stored = await CollegeKnowledgeBase.find({ status: 'active' }).lean();
-        if (stored && stored.length > 0) {
+        const hasCatalogV2 = stored?.some((c) => c.sourceUrl === '/programms?type=ug');
+        if (stored && stored.length > 0 && hasCatalogV2) {
             memoryChunks = stored;
             const meta = await KnowledgeIndexMeta.findOne({ key: 'svasc_knowledge_meta' }).lean();
             if (meta) {
@@ -316,11 +317,19 @@ const ensureKnowledgeLoaded = async () => {
 /**
  * Hybrid Semantic Vector + BM25 Lexical Retrieval across SVASC knowledge chunks.
  */
-const retrieveRelevantChunks = async (queryText, { topK = 5 } = {}) => {
+const retrieveRelevantChunks = async (queryText, { topK = 8 } = {}) => {
     const chunks = await ensureKnowledgeLoaded();
     if (!chunks || chunks.length === 0) return [];
 
     const { expandedText, tokens } = expandAndTokenizeQuery(queryText);
+
+    // Detect explicit high-value catalog & facility intents so complete master docs always surface first
+    const qLower = String(queryText || '').toLowerCase();
+    const wantsAllCourses = /\b(course|courses|program|programs|programme|programmes|degree|padippu|padipu)\b|படிப்பு|கோர்ஸ்/i.test(queryText || '');
+    const wantsUg = /\b(ug|undergraduate|under-graduate|b\.sc|bsc|b\.com|bcom|bca|bba|b\.a|ba)\b/i.test(queryText || '');
+    const wantsPg = /\b(pg|postgraduate|post-graduate|m\.sc|msc|m\.com|mcom|m\.a)\b/i.test(queryText || '');
+    const wantsPhd = /\b(phd|ph\.d|doctoral|doctorate|research)\b/i.test(queryText || '');
+    const wantsGenericCourses = wantsAllCourses && !wantsUg && !wantsPg && !wantsPhd;
 
     // Optional query vector when any stored chunks contain embeddings
     let queryEmbedding = null;
@@ -387,9 +396,19 @@ const retrieveRelevantChunks = async (queryText, { topK = 5 } = {}) => {
             ? cosineSimilarity(queryEmbedding, chunk.embedding) * 10
             : 0;
 
-        const score = vectorScore > 0
+        let intentBoost = 0;
+        if (chunk.pageTitle === 'SVASC UG Programmes Offered' && (wantsUg || wantsGenericCourses)) intentBoost += 14;
+        if (chunk.pageTitle === 'SVASC PG Programmes Offered' && (wantsPg || wantsGenericCourses)) intentBoost += 12;
+        if (chunk.pageTitle === 'SVASC Research (Ph.D) Programmes Offered' && (wantsPhd || wantsGenericCourses)) intentBoost += 12;
+        if (chunk.pageTitle === 'SVASC Complete Programmes Overview (UG, PG & Ph.D)' && wantsAllCourses) intentBoost += 8;
+        if (chunk.pageTitle === 'SVASC Bus Transport Routes (13 Routes)' && /(\b(bus|transport|route|routes)\b|பஸ்|பேருந்து)/i.test(qLower)) intentBoost += 12;
+        if (chunk.pageTitle === 'SVASC Library Portal Key Facts & Timings' && /(\b(library|books|volumes|timing|nuulagam|noolagam)\b|நூலகம்|புத்தகம்)/i.test(qLower)) intentBoost += 12;
+        if (chunk.pageTitle === 'SVASC Official Contact & Location' && /(\b(contact|phone|mobile|email|address|location|enga)\b|தொடர்பு|முகவரி)/i.test(qLower)) intentBoost += 12;
+
+        const baseScore = vectorScore > 0
             ? (vectorScore * 0.55) + (lexicalScore * 0.45)
             : lexicalScore;
+        const score = baseScore + intentBoost;
 
         return {
             chunkId: chunk.chunkId,

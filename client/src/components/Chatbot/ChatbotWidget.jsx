@@ -228,11 +228,11 @@ const ChatbotWidget = () => {
           </div>
           <div className={styles.headerTextWrap}>
             <h2 className={styles.headerTitle}>
-              SVASC AI Assistant
-              <span className={styles.headerBadge}>24/7</span>
+              Pro Admi
+              <span className={styles.headerBadge}>SVASC AI</span>
             </h2>
             <p className={styles.headerSubtitle}>
-              Shree Venkateshwara Arts &amp; Science College
+              Your Personal SVASC Assistant
             </p>
           </div>
         </div>

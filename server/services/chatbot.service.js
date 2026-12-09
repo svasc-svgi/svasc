@@ -244,11 +244,13 @@ const handleChatMessage = async ({
         retrievalQuery = `${lastTopic} ${cleanMsg}`;
     }
 
-    const chunks = await retrieveRelevantChunks(retrievalQuery, { topK: 5 });
+    const retrievalTopK = /\b(course|courses|program|programs|programme|programmes|ug|pg|phd|ph\.d)\b/i.test(cleanMsg) ? 10 : 8;
+    const chunks = await retrieveRelevantChunks(retrievalQuery, { topK: retrievalTopK });
+    const verifiedPrograms = await getVerifiedPrograms();
 
     // Build deduplicated citation pills from top retrieved chunks
     const citationMap = new Map();
-    for (const c of chunks.slice(0, 3)) {
+    for (const c of chunks.slice(0, 4)) {
         if (!citationMap.has(c.sourceUrl)) {
             citationMap.set(c.sourceUrl, {
                 title: stripSvgMentions(c.pageTitle),
@@ -269,6 +271,7 @@ const handleChatMessage = async ({
         language,
         chunks,
         history: cleanHistory,
+        verifiedPrograms,
         providerOverrides
     });
 

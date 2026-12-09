@@ -244,13 +244,99 @@ const parseFacultySummary = () => {
     }
 };
 
-const getVerifiedInstitutionalDocuments = () => {
+const buildProgramCatalogDocuments = (livePrograms = []) => {
+    const mergedMap = new Map();
+    const addProg = (p) => {
+        if (!p?.title || !p?.programType) return;
+        const cleanTitle = stripSvgMentions(p.title)
+            .replace(/\b(B\.Sc|M\.Sc|Ph\.D)\.(?=[A-Za-z])/gi, '$1 ')
+            .replace(/\b(B\.Sc|M\.Sc|Ph\.D)\./gi, '$1')
+            .trim();
+        const key = `${p.programType}::${cleanTitle.toLowerCase()}`;
+        if (!mergedMap.has(key)) {
+            mergedMap.set(key, {
+                programType: p.programType,
+                title: cleanTitle,
+                school: stripSvgMentions(p.school || 'General')
+            });
+        }
+    };
+
+    for (const seed of DEFAULT_PROGRAMS_SEED) addProg(seed);
+    for (const live of livePrograms) addProg(live);
+
+    const byLevel = {
+        'UG Programmes': new Map(),
+        'PG Programmes': new Map(),
+        'Ph.D': new Map()
+    };
+
+    for (const item of mergedMap.values()) {
+        if (!byLevel[item.programType]) continue;
+        if (!byLevel[item.programType].has(item.school)) {
+            byLevel[item.programType].set(item.school, []);
+        }
+        byLevel[item.programType].get(item.school).push(item.title);
+    }
+
+    const formatLevelText = (label, schoolMap) => {
+        let total = 0;
+        const schoolParts = [];
+        for (const [school, titles] of schoolMap.entries()) {
+            total += titles.length;
+            schoolParts.push(`${school}: ${titles.join(', ')}`);
+        }
+        return `${label} (${total} Programmes) offered at SVASC by School: ${schoolParts.join(' | ')}.`;
+    };
+
+    const ugCount = [...byLevel['UG Programmes'].values()].reduce((acc, a) => acc + a.length, 0);
+    const pgCount = [...byLevel['PG Programmes'].values()].reduce((acc, a) => acc + a.length, 0);
+    const phdCount = [...byLevel['Ph.D'].values()].reduce((acc, a) => acc + a.length, 0);
+
+    return [
+        {
+            pageTitle: 'SVASC UG Programmes Offered',
+            sourceUrl: '/programms?type=ug',
+            section: 'Programmes',
+            sourceType: 'database',
+            noSplit: true,
+            text: formatLevelText('Undergraduate (UG) Programmes', byLevel['UG Programmes'])
+        },
+        {
+            pageTitle: 'SVASC PG Programmes Offered',
+            sourceUrl: '/programms?type=pg',
+            section: 'Programmes',
+            sourceType: 'database',
+            noSplit: true,
+            text: formatLevelText('Postgraduate (PG) Programmes', byLevel['PG Programmes'])
+        },
+        {
+            pageTitle: 'SVASC Research (Ph.D) Programmes Offered',
+            sourceUrl: '/programms?type=phd',
+            section: 'Programmes',
+            sourceType: 'database',
+            noSplit: true,
+            text: formatLevelText('Doctoral (Ph.D) Research Programmes', byLevel['Ph.D'])
+        },
+        {
+            pageTitle: 'SVASC Complete Programmes Overview (UG, PG & Ph.D)',
+            sourceUrl: '/programms',
+            section: 'Programmes',
+            sourceType: 'database',
+            noSplit: true,
+            text: `Shree Venkateshwara Arts and Science (Co-Education) College (SVASC) offers ${ugCount} UG Programmes, ${pgCount} PG Programmes, and ${phdCount} Ph.D Research Programmes affiliated to Bharathiar University. ${formatLevelText('UG Programmes', byLevel['UG Programmes'])} ${formatLevelText('PG Programmes', byLevel['PG Programmes'])} ${formatLevelText('Ph.D Programmes', byLevel['Ph.D'])}`
+        }
+    ];
+};
+
+const getVerifiedInstitutionalDocuments = (livePrograms = []) => {
     const docs = [
         {
             pageTitle: 'SVASC Official Contact & Location',
             sourceUrl: '/admission',
             section: 'Contact & Admissions',
             sourceType: 'page',
+            noSplit: true,
             text: [
                 'College Name: Shree Venkateshwara Arts and Science (Co-Education) College (SVASC).',
                 'Location / Address: Erode – Gobi Main Road, Othakuthirai, K.Mettupalayam (Post) – 638 455, Gobichettipalayam, Erode District, Tamil Nadu.',
@@ -261,10 +347,19 @@ const getVerifiedInstitutionalDocuments = () => {
             ].join(' ')
         },
         {
+            pageTitle: 'SVASC Library Portal Key Facts & Timings',
+            sourceUrl: '/library',
+            section: 'Facilities',
+            sourceType: 'page',
+            noSplit: true,
+            text: 'SVASC Library Portal (established 2019) spans 4,000 sq. ft. with seating for 80 students, maintaining 6,644 volumes across 2,272 titles covering science, arts, commerce, management, and allied disciplines. Equipped with 15+ digital library systems, Campusilib automation, OPAC search, barcode circulation, and DELNET e-books/e-journals. Timings: Monday to Friday 9:10 AM to 4:30 PM; open on college working Saturdays; closed Sundays and holidays.'
+        },
+        {
             pageTitle: 'SVASC Vision and Mission',
             sourceUrl: '/vision-mission',
             section: 'About',
             sourceType: 'database',
+            noSplit: true,
             text: `Vision (${DEFAULT_VISION_MISSION.visionTitle}): ${DEFAULT_VISION_MISSION.vision} Mission: ${DEFAULT_VISION_MISSION.mission}`
         },
         {
@@ -272,6 +367,7 @@ const getVerifiedInstitutionalDocuments = () => {
             sourceUrl: '/iqac',
             section: 'Governance & IQAC',
             sourceType: 'database',
+            noSplit: true,
             text: `${IQAC_COMMITTEE_TITLE}. ${IQAC_RECONSTITUTION_NOTE} Members: ${IQAC_MEMBERS.map((m) => `${m.sno}. ${stripSvgMentions(m.name)} — ${stripSvgMentions(m.designation)} (${stripSvgMentions(m.category)})`).join('; ')}.`
         },
         {
@@ -279,31 +375,11 @@ const getVerifiedInstitutionalDocuments = () => {
             sourceUrl: '/transport',
             section: 'Facilities',
             sourceType: 'page',
-            text: 'SVASC offers free bus transport facilities covering major routes, nearby towns, and surrounding rural areas to ensure safe and punctual daily commuting. Official SVASC free bus routes include: Tiruppur, Annur, Avinashi, Sathy, Bannari, Erode, Chennimalai, Arachalur, Bhavani, Komarapalayam, Edappadi, Thiruchengode, and Anthiyur.'
-        }
+            noSplit: true,
+            text: 'SVASC offers free bus transport facilities covering major routes, nearby towns, and surrounding rural areas to ensure safe and punctual daily commuting. All 13 official SVASC free bus routes are: 1. Tiruppur, 2. Annur, 3. Avinashi, 4. Sathy, 5. Bannari, 6. Erode, 7. Chennimalai, 8. Arachalur, 9. Bhavani, 10. Komarapalayam, 11. Edappadi, 12. Thiruchengode, 13. Anthiyur.'
+        },
+        ...buildProgramCatalogDocuments(livePrograms)
     ];
-
-    // Group verified program seed catalog cleanly by degree level
-    const byType = { 'UG Programmes': [], 'PG Programmes': [], 'Ph.D': [] };
-    for (const prog of DEFAULT_PROGRAMS_SEED) {
-        if (byType[prog.programType]) {
-            byType[prog.programType].push(`${prog.title} (${prog.school})`);
-        }
-    }
-    docs.push({
-        pageTitle: 'SVASC UG Programmes Offered',
-        sourceUrl: '/programms',
-        section: 'Programmes',
-        sourceType: 'database',
-        text: `Undergraduate (UG) Programmes offered at SVASC include: ${byType['UG Programmes'].join('; ')}.`
-    });
-    docs.push({
-        pageTitle: 'SVASC PG and Research (Ph.D) Programmes Offered',
-        sourceUrl: '/programms',
-        section: 'Programmes',
-        sourceType: 'database',
-        text: `Postgraduate (PG) Programmes offered at SVASC include: ${byType['PG Programmes'].join('; ')}. Doctoral (Ph.D) Research Programmes offered at SVASC include: ${byType['Ph.D'].join('; ')}.`
-    });
 
     return docs;
 };
@@ -450,7 +526,17 @@ const extractKeywords = (title, section, text) => {
  * live MongoDB CMS data, and optional configured site URLs, then chunks and hashes them.
  */
 const buildKnowledgeChunks = async () => {
-    const rawDocs = [...getVerifiedInstitutionalDocuments()];
+    let livePrograms = [];
+    if (mongoose.connection.readyState === 1) {
+        try {
+            const Program = require('../../models/programs.model');
+            livePrograms = await Program.find().lean();
+        } catch {
+            livePrograms = [];
+        }
+    }
+
+    const rawDocs = [...getVerifiedInstitutionalDocuments(livePrograms)];
 
     // Static page JSX extractors
     for (const spec of STATIC_PAGE_SPECS) {
@@ -483,7 +569,9 @@ const buildKnowledgeChunks = async () => {
     const seenHashes = new Set();
 
     for (const doc of rawDocs) {
-        const docChunks = chunkText(doc.text, { maxChars: 760, overlapSentences: 1 });
+        const docChunks = doc.noSplit
+            ? [stripSvgMentions(String(doc.text || '').replace(/\s+/g, ' ').trim())].filter(Boolean)
+            : chunkText(doc.text, { maxChars: 900, overlapSentences: 1 });
         docChunks.forEach((chunkBody, idx) => {
             const normalized = stripSvgMentions(chunkBody);
             if (normalized.length < 30) return;

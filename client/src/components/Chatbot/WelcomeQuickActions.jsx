@@ -6,7 +6,7 @@ const WelcomeQuickActions = ({ onDirectAdmission, onQuickQuery, disabled }) => {
   return (
     <div className={styles.welcomeCard}>
       <h4 className={styles.welcomeHeading}>
-        Vanakkam! Ask anything about SVASC
+        Hey! I&apos;m Pro Admi, your personal SVASC AI
       </h4>
       <p className={styles.welcomeSubtext}>
         Ask in English, Tamil (தமிழ்), or Tanglish about courses, library, free bus routes, placements, or apply directly.

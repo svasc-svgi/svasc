@@ -43,11 +43,19 @@ const ChatMessage = ({ message, onNavigate }) => {
       )}
 
       <div className={`${styles.bubble} ${isUser ? styles.bubbleUser : styles.bubbleBot}`}>
-        {lines.map((line, index) => (
-          <p key={index} className={styles.messageParagraph}>
-            {renderInlineText(line)}
-          </p>
-        ))}
+        {lines.map((line, index) => {
+          const trimmed = line.replace(/`([^`]+)`/g, '$1').trim();
+          const isNumberedItem = /^\d+\.\s/.test(trimmed);
+          return (
+            <p
+              key={index}
+              className={styles.messageParagraph}
+              style={isNumberedItem ? { paddingLeft: '14px' } : undefined}
+            >
+              {renderInlineText(trimmed)}
+            </p>
+          );
+        })}
 
         {!isUser && Array.isArray(message.citations) && message.citations.length > 0 && (
           <div className={styles.citationRow}>

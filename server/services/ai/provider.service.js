@@ -145,8 +145,8 @@ const callGeminiProvider = async ({ systemPrompt, history = [], userTurnContent,
             },
             contents,
             generationConfig: {
-                temperature: 0.25,
-                maxOutputTokens: 700
+                temperature: 0.2,
+                maxOutputTokens: 1200
             }
         }),
         signal: AbortSignal.timeout(timeoutMs)
@@ -199,8 +199,8 @@ const callGroqProvider = async ({ systemPrompt, history = [], userTurnContent, m
         body: JSON.stringify({
             model,
             messages,
-            temperature: 0.25,
-            max_tokens: 700
+            temperature: 0.2,
+            max_tokens: 1200
         }),
         signal: AbortSignal.timeout(timeoutMs)
     });
@@ -236,6 +236,7 @@ const generateGroundedReply = async ({
     language = 'en',
     chunks = [],
     history = [],
+    verifiedPrograms = null,
     skipCache = false,
     providerOverrides = null
 }) => {
@@ -321,7 +322,7 @@ const generateGroundedReply = async ({
     metrics.fallbackExtractive += 1;
     persistMetricCounters();
 
-    const fallbackText = composeGroundedFallbackReply({ query, chunks, language });
+    const fallbackText = composeGroundedFallbackReply({ query, chunks, language, verifiedPrograms });
     return {
         text: stripSvgMentions(fallbackText),
         provider: 'svasc-verified-kb',

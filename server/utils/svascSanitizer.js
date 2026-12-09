@@ -6,7 +6,8 @@ const stripSvgMentions = (text) => {
     if (typeof text !== 'string') return '';
     return text
         .replace(/\bSVGI\b/gi, 'SVASC')
-        .replace(/\s{2,}/g, ' ')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
         .trim();
 };
 
