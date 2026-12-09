@@ -1,0 +1,18 @@
+export const PARTNER_LOGOS = [
+  { src: '/comapanies/tcs.jpg', alt: 'TCS', tooltip: 'Tata Consultancy Services' },
+  { src: '/comapanies/mrf.jpg', alt: 'MRF Tyres', tooltip: 'MRF Tyres' },
+  { src: '/comapanies/nokia.png', alt: 'Nokia', tooltip: 'Nokia Networks' },
+  { src: '/comapanies/tata elctornics.jpg', alt: 'Tata Electronics', tooltip: 'Tata Electronics' },
+  { src: '/comapanies/muthoot finance.png', alt: 'Muthoot Finance', tooltip: 'Muthoot Finance' },
+  { src: '/comapanies/foxconn.png', alt: 'Foxconn', tooltip: 'Foxconn India' },
+  { src: '/comapanies/motherson.png', alt: 'Motherson Group', tooltip: 'Motherson Group' },
+  { src: '/comapanies/kgis.png', alt: 'KGIS', tooltip: 'KG Information Systems' },
+  { src: '/comapanies/smarttail.png', alt: 'Smartail', tooltip: 'Smartail Pvt Ltd' },
+  { src: '/comapanies/jilaba.png', alt: 'Jilaba', tooltip: 'Jilaba Technologies' },
+  { src: '/comapanies/scm.png', alt: 'SCM Garments', tooltip: 'SCM Garments' },
+  { src: '/comapanies/clarus.jpg', alt: 'Clarus', tooltip: 'Clarus' },
+  { src: '/comapanies/cognicent.jpg', alt: 'Cognizant', tooltip: 'Cognizant' },
+  { src: '/comapanies/rinex.png', alt: 'Rinex', tooltip: 'Rinex' },
+  { src: '/comapanies/sakthiauto.png', alt: 'Sakthi Auto', tooltip: 'Sakthi Auto' },
+  { src: '/comapanies/spaperals.jpg', alt: 'SP Apparels', tooltip: 'SP Apparels' },
+];

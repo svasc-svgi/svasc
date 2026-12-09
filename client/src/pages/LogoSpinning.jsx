@@ -1,27 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PARTNER_LOGOS } from '../data/partnersData';
 
 const LogoSpinning = ({
   radius = 250,
   maxSpeed = 0.2, // Reduced from 1.5
   centerTitle = 'Our Partners',
-  logos = [
-    { src: '/comapanies/tcs.jpg', alt: 'TCS', tooltip: 'Tata Consultancy Services' },
-    { src: '/comapanies/mrf.jpg', alt: 'MRF Tyres', tooltip: 'MRF Tyres' },
-    { src: '/comapanies/nokia.png', alt: 'Nokia', tooltip: 'Nokia Networks' },
-    { src: '/comapanies/tata elctornics.jpg', alt: 'Tata Electronics', tooltip: 'Tata Electronics' },
-    { src: '/comapanies/muthoot finance.png', alt: 'Muthoot Finance', tooltip: 'Muthoot Finance' },
-    { src: '/comapanies/foxconn.png', alt: 'Foxconn', tooltip: 'Foxconn India' },
-    { src: '/comapanies/motherson.png', alt: 'Motherson Group', tooltip: 'Motherson Group' },
-    { src: '/comapanies/kgis.png', alt: 'KGIS', tooltip: 'KG Information Systems' },
-    { src: '/comapanies/smarttail.png', alt: 'Smartail', tooltip: 'Smartail Pvt Ltd' },
-    { src: '/comapanies/jilaba.png', alt: 'Jilaba', tooltip: 'Jilaba Technologies' },
-    { src: '/comapanies/scm.png', alt: 'SCM Garments', tooltip: 'SCM Garments' },
-    { src: '/comapanies/clarus.jpg', alt: 'Clarus', tooltip: 'Clarus' },
-    { src: '/comapanies/cognicent.jpg', alt: 'Cognizant', tooltip: 'Cognizant' },
-    { src: '/comapanies/rinex.png', alt: 'Rinex', tooltip: 'Rinex' },
-    { src: '/comapanies/sakthiauto.png', alt: 'Sakthi Auto', tooltip: 'Sakthi Auto' },
-    { src: '/comapanies/spaperals.jpg', alt: 'SP Apparels', tooltip: 'SP Apparels' }
-  ]
+  logos = PARTNER_LOGOS,
+  tileSize = 80,
+  wrapperClassName = 'min-h-[600px] p-4',
 }) => {
   const containerRef = useRef(null);
   const itemsRef = useRef([]);
@@ -156,7 +142,7 @@ const LogoSpinning = ({
   }, [logos.length, radius, maxSpeed]);
 
   return (
-    <div className="flex items-center justify-center min-h-[600px] w-full bg-transparent p-4 overflow-hidden">
+    <div className={`flex items-center justify-center w-full bg-transparent overflow-hidden ${wrapperClassName}`}>
       <style>{`
         .centertitle{
           color: #001F66;
@@ -168,8 +154,8 @@ const LogoSpinning = ({
         style={{ width: radius * 3, height: radius * 3 }}
       >
         {/* Center Title */}
-        <div className="absolute z-0 pointer-events-none text-center">
-          <h2 className=" centertitle text-2xl sm:text-4xl font-bold uppercase tracking-widest">
+        <div className="absolute z-0 pointer-events-none text-center px-2">
+          <h2 className=" centertitle text-xl sm:text-3xl lg:text-4xl font-bold uppercase tracking-widest">
             {centerTitle}
           </h2>
         </div>
@@ -179,10 +165,10 @@ const LogoSpinning = ({
           <div
             key={i}
             ref={el => itemsRef.current[i] = el}
-            className="absolute p-2 bg-white rounded-xl shadow-lg hover:shadow-2xl transition-shadow border border-gray-100 cursor-pointer"
+            className="absolute p-1.5 sm:p-2 bg-white rounded-xl shadow-lg hover:shadow-2xl transition-shadow border border-gray-100 cursor-pointer"
             style={{
-              width: '80px',
-              height: '80px',
+              width: `${tileSize}px`,
+              height: `${tileSize}px`,
               willChange: 'transform, opacity',
             }}
           >

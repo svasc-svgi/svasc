@@ -1,6 +1,7 @@
 import React from 'react';
 import './PlacementSections.css';
 import hero6Image from '../../assets/HERO6.jpg';
+import HomePartnersSection from './HomePartnersSection';
 
 const PlacementSections = () => {
     const logos = [
@@ -52,6 +53,8 @@ const PlacementSections = () => {
                     </div>
                 </div>
             </section>
+
+            <HomePartnersSection />
 
             {/* About Section */}
             <section className="placement-about-section py-5">
