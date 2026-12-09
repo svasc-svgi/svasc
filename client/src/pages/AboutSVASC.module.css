@@ -550,13 +550,27 @@
     justify-content: center;
 }
 
+.campusLifeImagesViewport {
+    width: 100%;
+    overflow: hidden;
+    padding: 3rem 0 4.5rem;
+    position: relative;
+    z-index: 2;
+}
+
 .campusLifeImagesContainer {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 3rem;
-    margin-top: 6rem;
-    padding: 0 4rem;
+    gap: 2.6rem;
+    margin-top: 2rem;
+    padding: 0 3rem;
+    animation: campusLifeAlternateDesktop 18s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+.campusLifeImagesViewport:hover .campusLifeImagesContainer {
+    animation-play-state: paused;
 }
 
 .campusLifeImage {
@@ -565,27 +579,71 @@
     border-radius: 3rem;
     overflow: hidden;
     border: 1px solid #ddd;
-    box-shadow: 0 3rem 6rem rgba(0, 0, 0, 0.12);
+    box-shadow: 0 2.4rem 4.8rem rgba(0, 0, 0, 0.12);
     flex-shrink: 0;
-    transition: all 0.5s ease;
+    transform: rotate(var(--card-rot, 0deg)) translateY(var(--card-y, 0px));
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
 }
 
-@media (max-width: 768px) {
+@keyframes campusLifeAlternateDesktop {
+    0% {
+        transform: translateX(4%);
+    }
+    50% {
+        transform: translateX(-4%);
+    }
+    100% {
+        transform: translateX(4%);
+    }
+}
+
+@keyframes campusLifeAlternateMobile {
+    0% {
+        transform: translateX(12px);
+    }
+    100% {
+        transform: translateX(calc(-100% + 100vw - 12px));
+    }
+}
+
+@media (max-width: 1100px) {
     .campusLifeImagesContainer {
-        gap: 1.5rem;
-        padding: 0 2rem;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        justify-content: flex-start;
-        padding-bottom: 3rem;
-        margin-top: 3rem;
+        gap: 1.8rem;
     }
 
     .campusLifeImage {
-        width: 16rem;
+        width: 16.5rem;
+        height: 21.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .campusLifeImagesViewport {
+        padding: 1.5rem 0 2.5rem;
+    }
+
+    .campusLifeImagesContainer {
+        width: max-content;
+        gap: 1.4rem;
+        padding: 0 1rem;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        margin-top: 1.5rem;
+        animation: campusLifeAlternateMobile 22s ease-in-out infinite alternate;
+    }
+
+    .campusLifeImage {
+        width: 15.5rem;
         height: 20rem;
-        transform: none !important;
-        /* Disable fan effect on mobile for better scrolling */
+        border-radius: 2rem;
+        transform: none;
+        box-shadow: 0 1.2rem 2.4rem rgba(0, 0, 0, 0.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .campusLifeImagesContainer {
+        animation: none !important;
     }
 }
 

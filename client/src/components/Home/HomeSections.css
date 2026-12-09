@@ -157,6 +157,14 @@
     position: relative;
 }
 
+@media (max-width: 1024px) {
+    #home-sections-wrapper .banner-section {
+        background-attachment: scroll;
+        height: auto;
+        min-height: clamp(260px, 54vw, 400px);
+    }
+}
+
 #home-sections-wrapper .banner-info h6 {
     color: #003366;
     font-weight: 500;

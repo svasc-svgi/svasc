@@ -255,13 +255,20 @@
 
 @keyframes kenburns {
   from {
-    transform: scale(1.06);
+    transform: scale(1.01);
   }
   to {
-    transform: scale(1.16);
+    transform: scale(1.07);
   }
 }
 
 @utility kenburns {
   animation: kenburns 18s ease-out forwards;
+}
+
+@media (max-width: 768px) {
+  .kenburns {
+    animation: none;
+    transform: none;
+  }
 }

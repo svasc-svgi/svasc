@@ -8,6 +8,7 @@ import campus from "@/assets/DJI_0595.JPG";
 import students from "@/assets/hero-students.jpg";
 import service from "@/assets/hero-service.jpg";
 import seminar from "@/assets/hero-seminar.jpg";
+import { resolveHeroFocusPosition } from "@/utils/heroFocalPoints";
 
 const imgMap = { campus, students, service, seminar };
 
@@ -174,13 +175,13 @@ export function CellPage({ page }: { page: any }) {
             </div>
 
             {/* Side image — overlapping frame effect */}
-            <Reveal style={{ flex: "1 1 320px", maxWidth: "420px" }}>
+            <Reveal style={{ flex: "1 1 260px", maxWidth: "420px" }}>
               <div style={{ position: "relative", width: "100%" }}>
                 <div
                   style={{
                     borderRadius: "4px",
                     overflow: "hidden",
-                    height: "300px",
+                    height: "clamp(220px, 50vw, 300px)",
                     boxShadow: "0 40px 100px -30px rgba(0,0,0,0.6)",
                   }}
                 >
@@ -188,7 +189,12 @@ export function CellPage({ page }: { page: any }) {
                     src={introImg}
                     alt={page.title}
                     loading="lazy"
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      objectPosition: resolveHeroFocusPosition(introImg),
+                    }}
                   />
                 </div>
                 {/* Gold frame offset */}

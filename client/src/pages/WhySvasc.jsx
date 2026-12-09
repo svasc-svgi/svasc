@@ -216,7 +216,10 @@ const WhySvasc = () => {
                 <div className={styles.curveDown} id={styles.curve1}>
                     <section className={styles.curveContentWrap}>
                         <div className={styles.curveContent}>
-                            <h1 className={styles.curveTitle}>Student Testimonials</h1>
+                            <h1 className={styles.curveTitle}>
+                                <span className={styles.desktopCurveTitle}>Student Testimonials</span>
+                                <span className={styles.mobileCurveTitle}>Students<br />Testimonials</span>
+                            </h1>
                         </div>
                     </section>
                 </div>

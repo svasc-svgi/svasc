@@ -3,6 +3,7 @@ import campus from "@/assets/DJI_0595.JPG";
 import students from "@/assets/hero-students.jpg";
 import service from "@/assets/hero-service.jpg";
 import seminar from "@/assets/hero-seminar.jpg";
+import { resolveHeroFocusPosition } from "@/utils/heroFocalPoints";
 
 const images = { campus, students, service, seminar } as const;
 
@@ -35,12 +36,17 @@ export function Hero({
   }, [title]);
 
   const imgSrc =
-    typeof image === "string" && (image.startsWith("/") || image.startsWith("http"))
+    typeof image === "string" &&
+    (image.startsWith("/") || image.startsWith("http") || image.startsWith("data:"))
       ? image
       : images[image as HeroImage] ?? images.campus;
 
+  const focusPosition = resolveHeroFocusPosition(
+    typeof image === "string" ? `${image} ${imgSrc}` : imgSrc
+  );
+
   return (
-    <header className="relative isolate flex min-h-[72vh] items-center justify-center overflow-hidden">
+    <header className="relative isolate flex min-h-[240px] sm:min-h-[320px] md:min-h-[52vh] lg:min-h-[72vh] items-center justify-center overflow-hidden">
       <img
         src={imgSrc}
         alt=""
@@ -49,24 +55,41 @@ export function Hero({
         height={1080}
         {...(priority ? {} : { loading: "lazy" as const })}
         className="kenburns absolute inset-0 -z-20 h-full w-full object-cover"
+        style={{ objectPosition: focusPosition }}
       />
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10"
         style={{
           background:
-            "linear-gradient(180deg, color-mix(in oklab, var(--ink) 78%, transparent), color-mix(in oklab, var(--ink) 62%, transparent) 45%, color-mix(in oklab, var(--ink) 85%, transparent))",
+            "linear-gradient(180deg, color-mix(in oklab, var(--ink) 74%, transparent), color-mix(in oklab, var(--ink) 56%, transparent) 45%, color-mix(in oklab, var(--ink) 82%, transparent))",
         }}
       />
-      <div className="mx-auto w-full max-w-4xl px-6 py-28 text-center">
+      <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 pt-10 pb-16 sm:pt-16 sm:pb-24 lg:py-28 text-center">
         {eyebrow ? (
           <p
-            style={{ fontSize: "11px", letterSpacing: "0.42em", textTransform: "uppercase", fontWeight: 500, marginBottom: "24px", color: "var(--gold-soft)" }}
+            style={{
+              fontSize: "11px",
+              letterSpacing: "0.36em",
+              textTransform: "uppercase",
+              fontWeight: 500,
+              marginBottom: "16px",
+              color: "var(--gold-soft)",
+            }}
           >
             {eyebrow}
           </p>
         ) : null}
-        <h1 style={{ display: "flex", alignItems: "stretch", justifyContent: "center", fontSize: "clamp(36px, 6vw, 72px)", lineHeight: 1.1, fontWeight: 700 }}>
+        <h1
+          style={{
+            display: "flex",
+            alignItems: "stretch",
+            justifyContent: "center",
+            fontSize: "clamp(28px, 6vw, 72px)",
+            lineHeight: 1.12,
+            fontWeight: 700,
+          }}
+        >
           <span
             style={{
               color: "var(--gold)",
@@ -77,11 +100,23 @@ export function Hero({
           </span>
           <span className="caret" aria-hidden="true" />
         </h1>
-        <p style={{ letterSpacing: "0.18em", textTransform: "uppercase", lineHeight: 1.9, fontSize: "clamp(12px, 1.2vw, 15px)", color: "color-mix(in oklab, var(--onlight) 92%, transparent)", marginTop: "28px", maxWidth: "48rem", margin: "28px auto 0" }}>{subtitle}</p>
+        <p
+          style={{
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            lineHeight: 1.75,
+            fontSize: "clamp(11.5px, 1.2vw, 15px)",
+            color: "color-mix(in oklab, var(--onlight) 92%, transparent)",
+            maxWidth: "48rem",
+            margin: "18px auto 0",
+          }}
+        >
+          {subtitle}
+        </p>
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-24"
+        className="absolute inset-x-0 bottom-0 h-12 md:h-24"
         style={{ background: "linear-gradient(to top, var(--background), transparent)" }}
       />
     </header>

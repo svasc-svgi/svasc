@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './Hero.css';
+import { resolveHeroFocusPosition } from '../../utils/heroFocalPoints';
 
 const Hero = ({ title, description, image, video, animateTitle = true, bgPosition = 'center' }) => {
     const [typedText, setTypedText] = useState('');
@@ -24,8 +25,13 @@ const Hero = ({ title, description, image, video, animateTitle = true, bgPositio
         typeWriter();
     }, [title, animateTitle]);
 
+    const resolvedPosition =
+        bgPosition && bgPosition !== 'center'
+            ? bgPosition
+            : resolveHeroFocusPosition(image);
+
     return (
-        <div className="svasc-common-hero" style={!video ? { backgroundImage: `url(${image})`, backgroundPosition: bgPosition } : {}}>
+        <div className="svasc-common-hero" style={!video ? { backgroundImage: `url(${image})`, backgroundPosition: resolvedPosition } : {}}>
             {video && (
                 <video autoPlay loop muted playsInline className="svasc-common-hero-video">
                     <source src={video} type="video/mp4" />

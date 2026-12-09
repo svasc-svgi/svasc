@@ -178,20 +178,26 @@ const CampusLifeSection = () => {
                 </button>
             </div>
 
-            {/* Fan Effect Images */}
-            <div className={styles.campusLifeImagesContainer}>
-                {images.map((id, i) => {
-                    const rotations = [-12, -6, 0, 6, 12];
-                    const translates = [48, 16, 0, 16, 48];
-                    return (
-                        <div key={i}
-                            className={styles.campusLifeImage}
-                            style={{ transform: `rotate(${rotations[i]}deg) translateY(${translates[i]}px)`, zIndex: i === 2 ? 30 : (i === 1 || i === 3 ? 20 : 10) }}
-                        >
-                            <img src={id} alt="Campus" />
-                        </div>
-                    );
-                })}
+            {/* Alternating Moving 5-Image Collage */}
+            <div className={styles.campusLifeImagesViewport}>
+                <div className={styles.campusLifeImagesContainer}>
+                    {images.map((id, i) => {
+                        const rotations = [-10, -5, 0, 5, 10];
+                        const translates = [28, 10, 0, 10, 28];
+                        return (
+                            <div key={i}
+                                className={styles.campusLifeImage}
+                                style={{
+                                    '--card-rot': `${rotations[i]}deg`,
+                                    '--card-y': `${translates[i]}px`,
+                                    zIndex: i === 2 ? 30 : (i === 1 || i === 3 ? 20 : 10)
+                                }}
+                            >
+                                <img src={id} alt={`Campus Life ${i + 1}`} />
+                            </div>
+                        );
+                    })}
+                </div>
             </div>
         </section>
     );

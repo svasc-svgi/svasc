@@ -26,6 +26,15 @@
   overflow: hidden;
 }
 
+@media (max-width: 1024px) {
+  .svasc-jumbotron {
+    background-attachment: scroll;
+    height: auto;
+    min-height: clamp(230px, 50vw, 340px);
+    padding: 40px 0;
+  }
+}
+
 .svasc-jumbotron::before {
   content: '';
   position: absolute;

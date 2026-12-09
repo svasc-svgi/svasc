@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import styles from './Vision.module.css';
 import { getVisionMission } from '../services/aboutService';
 import exam4Img from '../assets/exam4.jpg';
@@ -14,6 +15,7 @@ const DEFAULT_MISSION =
     'The mission of the college is to make higher education accessible to every aspiring rural student and to support their holistic skill development. The institution strives to foster employability, entrepreneurship and research-oriented thinking among its learners, preparing them to meet the demands of a dynamic professional world. It works to bridge the rural–urban educational divide through technology-enabled teaching and learning, and to provide a socially and environmentally conscious setting for students. Above all, the college is dedicated to creating a learner-centred environment that nurtures and promotes academic excellence.';
 
 const Vision = () => {
+    const location = useLocation();
     const contentRef = useRef(null);
     const blocksRef = useRef([]);
     const [visionData, setVisionData] = useState({
@@ -39,6 +41,17 @@ const Vision = () => {
             .catch(() => {});
         return () => { isMounted = false; };
     }, []);
+
+    useEffect(() => {
+        if (!location.hash) return;
+        const targetId = location.hash.replace('#', '');
+        const el = document.getElementById(targetId);
+        if (el) {
+            setTimeout(() => {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+        }
+    }, [location.hash]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -88,7 +101,7 @@ const Vision = () => {
             <div className={styles.visionContent} ref={contentRef}>
 
                 {/* 1. VISION LANDING */}
-                <section className={`${styles.visionBlock} ${styles.sectionLanding}`} ref={addToBlocks}>
+                <section id="vision" className={`${styles.visionBlock} ${styles.sectionLanding}`} ref={addToBlocks}>
                     <figure className={styles.itemParallaxMedia}>
                         <img src={exam4Img} alt="Vision Hero" />
                     </figure>
@@ -112,7 +125,7 @@ const Vision = () => {
                 </section>
 
                 {/* 3. MISSION */}
-                <section className={styles.visionBlock} ref={addToBlocks}>
+                <section id="mission" className={styles.visionBlock} ref={addToBlocks}>
                     <figure className={styles.itemParallaxMedia}>
                         <img src={heroCampusImg} alt="SVASC Mission" />
                     </figure>

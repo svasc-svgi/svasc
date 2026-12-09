@@ -54,15 +54,16 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: flex-start;
+    text-align: left;
+    gap: 0.75rem;
     margin-bottom: 2.5rem;
-
-    /* mb-10 */
 }
 
 @media (min-width: 768px) {
     .gridHeader {
         flex-direction: row;
+        align-items: flex-end;
     }
 }
 
@@ -84,12 +85,12 @@
 .gridTitle {
     font-size: 3.875rem;
     /* text-3xl */
-    line-height: 3.25rem;
+    line-height: 1.15;
     font-family: 'Playfair Display', serif;
     color: #1c1917;
     /* text-stone-900 */
     letter-spacing: -0.025em;
-    margin-bottom: 5rem;
+    margin-bottom: 0.75rem;
     /* tracking-tight */
 }
 
@@ -264,7 +265,8 @@
 .marqueeTrack {
     display: flex;
     width: max-content;
-    animation: scroll 100s linear infinite;
+    animation: scroll 210s linear infinite;
+    will-change: transform;
 }
 
 .marquee:hover .marqueeTrack {
