@@ -64,16 +64,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "The NSS unit at SVASC College envisions a generation of youth who transcend self-interest to become the backbone of national progress. We seek to build young minds imbued with a spirit of selfless service, social sensitivity and civic responsibility — youth who understand that the true measure of education is its power to transform not just oneself, but the society at large.",
-          "Through organized community outreach, rural immersion and awareness campaigns, we aspire to create a lasting movement of educated citizens who serve as bridges between academic knowledge and the lived realities of India's underserved populations. Our vision is rooted in the belief that a student who serves the nation today becomes the leader who shapes it tomorrow.",
+          "The vision is to build the youth with the mind and spirit to serve the society and work for the social uplift of the down-trodden masses of our nation as a movement.",
         ],
       },
       {
-        kind: "prose",
+        kind: "list",
         title: "Mission",
-        body: [
-          "The National Service Scheme at SVASC operates on the foundational principle that education without social engagement is incomplete. With the guiding motto 'NOT ME BUT YOU,' our mission is to instill in every enrolled volunteer a deep sense of national duty — channeled through experiential learning, community service and participatory development.",
-          "We aim to make NSS the premier avenue for character building and leadership development at SVASC, connecting classroom learning with real-world challenges in health, hygiene, environment, governance and rural development. Every programme, camp and outreach activity is designed to transform students into empathetic, socially conscious professionals who carry the ethos of service throughout their careers and lives.",
+        items: [
+          "To promote social responsibility among students through active participation.",
+          "To instil values of discipline, teamwork, compassion and selfless service.",
+          "To create awareness about health, hygiene and environment protection.",
         ],
       },
       {
@@ -201,18 +201,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "The Voter Literacy Club at SVASC College envisions a campus and community where every eligible citizen is not merely registered to vote, but empowered to vote intelligently — guided by facts, values and a deep understanding of democratic processes. We believe that electoral participation is the most fundamental act of citizenship, and our vision is a society where no voice goes unheard because no voter was left uninformed.",
-          "We strive to create a generation of students who serve as ambassadors of democratic awareness — in their families, their communities and their professions — carrying forward the principles of free, fair and fearless electoral participation long after they leave the campus gates. Universal participation in democracy begins with one informed voter at a time.",
+          "To enlighten, enable and empower every citizen to register as a voter and cast his/her vote at every election in an informed and ethical manner. Universal and enlightened participation of citizens in elections and democracy.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Educate students, teaching staff, non-teaching staff and the wider civil society about the constitutional right to vote and the moral responsibility to exercise it.",
-          "Empower first-time voters and upcoming eligible citizens with comprehensive, accurate information about voter registration procedures, Form 6 filing, EPIC cards and booth-level officer contacts.",
-          "Champion the twin ethics of electoral participation: 'Every Vote Counts' (value of each individual vote) and 'No Voter to be Left Behind' (inclusivity and accessibility for all demographics).",
-          "Combat voter apathy, misinformation and vote-buying through targeted awareness campaigns, peer-to-peer education and ethical voter pledge drives on campus and in partner villages.",
+          "To educate students, teachers and the civil society about the right to vote.",
+          "To inform upcoming voters about important election-related topics, such as voter registration",
+          "To encourage voting ethics based on the tenets of \"Every Vote Counts\"",
         ],
       },
       {
@@ -296,19 +294,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "The Rotaract Club of SVASC College envisions a campus culture where service is not an obligation but a calling — where every student leader understands that their education carries the privilege and responsibility to uplift those less fortunate. We aspire to build the next generation of ethical, globally aware professionals who lead with empathy, serve with integrity and innovate for social good.",
-          "Our vision extends beyond campus gates: we seek to create ripples of sustainable, community-rooted change in the areas of health, education, environment and livelihood through purposeful student-driven projects. We believe that Rotaract membership is not a four-year college experience — it is a lifelong identity defined by the motto 'Service Above Self.'",
+          "To develop student leaders who serve with purpose and Passion. To build a culture of service, innovation and fellowship on campus. To create lasting change in our college and community through action.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Identify, design and execute impactful community projects that address verified, felt needs — not assumed ones — ensuring that every Rotaract initiative creates measurable, documentable social value.",
-          "Build multi-dimensional leadership competencies among student members: strategic thinking, public speaking, project management, ethical reasoning and cross-cultural communication through structured training and real-world application.",
-          "Cultivate an enduring fellowship culture through collaborative projects, inter-club partnerships with other Rotaract and Rotary units, NGO collaborations and cross-disciplinary student teams.",
-          "Inspire every SVASC Rotaractor to internalize the Rotary Principles and carry the philosophy of 'Service Above Self' as a professional and personal compass throughout life.",
-          "Connect student initiatives with Rotary International's six areas of focus — peace, disease prevention, water and sanitation, maternal and child health, education and the environment — ensuring alignment with global sustainable development priorities.",
+          "To identify needs of our college and local community through hands-on projects.",
+          "To build leadership, professional and ethical skills among members.",
+          "To foster friendship and global understanding by collaborating with Rotary.",
         ],
       },
       {
@@ -351,19 +346,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "The Research and Development Cell of SVASC College envisions a dynamic, innovation-driven academic environment where curiosity is nurtured, questions are celebrated and the pursuit of new knowledge is institutionally championed. We aspire to transform SVASC into a recognized center of scholarly excellence — where every faculty member publishes, every student researches and every department contributes to the knowledge economy.",
-          "Our vision is to embed research thinking as a core academic value — not a peripheral activity — ensuring that the spirit of inquiry permeates teaching, curriculum design, student projects and community engagement. We aim to produce graduates who are not just consumers of knowledge but active contributors to it.",
+          "To foster a vibrant research culture that promotes innovation, critical thinking, interdisciplinary collaboration and knowledge creation, enabling faculty and students to contribute meaningfully to academic excellence and societal development.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Systematically encourage and materially support quality research among all faculty members and eligible students across science, commerce and arts disciplines — eliminating the perception that research is reserved for elite institutions alone.",
-          "Create a richly resourced environment — through research labs, digital databases, journal access and expert mentorship — that makes innovative, interdisciplinary scholarly inquiry practically feasible at SVASC.",
-          "Actively promote cross-departmental and inter-institutional research collaborations, encouraging diverse academic perspectives to converge on complex, multi-dimensional societal challenges.",
-          "Facilitate strategic publication of research findings in UGC-listed, Scopus-indexed and peer-reviewed journals and conference proceedings — maximizing the visibility and credibility of SVASC research output.",
-          "Build sustained research competencies and an ethical research culture through regular workshops, FDPs, methodology training and stringent anti-plagiarism practices across all academic departments.",
+          "To encourage and support quality research among faculty members and students.",
+          "To create an environment that nurtures innovation, creativity and scholarly inquiry.",
+          "To facilitate the publication of research findings in reputed journals and conferences.",
         ],
       },
       {
@@ -419,20 +411,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "The SWAYAM / NPTEL Local Chapter at SVASC College stands as a catalyst for democratizing world-class education. Our vision is to make every student — regardless of their background, branch or city of origin — a certified, industry-ready professional who has augmented their academic degree with internationally recognized, IIT/IISc-delivered online certifications.",
-          "We envision a SVASC where NPTEL certificates adorn every graduate's resume, where faculty continuously upgrade their domain expertise through SWAYAM FDPs and where the concept of learning has no time, geographic or institutional boundary. Our Local Chapter is the institutional bridge between India's best digital education resources and SVASC's ambitious, motivated student community.",
+          "To promote quality online learning through NPTEL/SWAYAM and empower students and faculty with knowledge, skills and lifelong learning.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Proactively encourage every eligible student and faculty member to explore, enrol and complete at least one NPTEL/SWAYAM course per semester — building a campus-wide culture of continuous, self-directed learning.",
-          "Systematically enhance student employability by guiding course selections aligned with current industry demands — in data science, artificial intelligence, financial management, business analytics, environmental science and more.",
-          "Strategically integrate SWAYAM course completions with the formal curriculum by working with departments to offer credit transfer for certified completions, incentivizing participation with academic recognition.",
-          "Achieve demonstrably higher course completion and certification rates through structured mentoring, batch learning groups, weekly progress tracking and mid-course motivational interventions.",
-          "Foster a campus culture of lifelong learning, research curiosity and digital literacy by celebrating certifiers publicly and creating a visible 'Wall of Achievers' showcasing NPTEL toppers and elite scorers.",
-          "Strengthen SVASC's institutional quality metrics and NAAC score by maintaining comprehensive records of all SWAYAM/NPTEL enrolments, completions and certifications for accreditation evidence.",
+          "To bridge the gap between academic learning and industry requirements.",
+          "To promote quality education through NPTEL online courses.",
+          "To improve students' employability through skill development.",
         ],
       },
       {
@@ -486,19 +474,15 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "'To develop socially responsible, value-based young leaders by nurturing leadership, service, entrepreneurship, ethical values and a spirit of lifelong learning for the amelioration of society.' This is not merely a statement on paper — it is the living commitment that every SVASC Junior JCI member makes at the threshold of joining: to be a builder, not a bystander; a leader, not a follower.",
-          "The Junior JCI Wing at SVASC sees every student as a leader in waiting — raw talent waiting to be refined through purposeful challenge, structured training and genuine community engagement. We envision a SVASC where graduates emerge not just with academic degrees but with leadership credentials forged in real service, real responsibility and real impact.",
+          "To develop socially responsible, value-based young leaders by nurturing leadership, service, entrepreneurship, ethical values and a spirit of lifelong learning for the amelioration of society.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Create structured, high-quality platforms for students to develop authentic leadership skills — through positions of responsibility, event organization, community initiatives and peer mentoring.",
-          "Inspire students to think beyond personal success and engage in meaningful community service, social outreach and public welfare activities that create demonstrable societal impact.",
-          "Instill timeless ethical values — integrity, accountability, compassion and humility — through value-based programming, role model interactions and reflective leadership practice.",
-          "Foster entrepreneurial mindsets by connecting students with industry leaders, startup mentors and innovation challenges that translate classroom learning into real-world economic value.",
-          "Empower students through volunteerism, sustainable development projects and civic participation that build both individual character and collective social capital.",
+          "To develop leadership, communication and personality development.",
+          "To promote entrepreneurship and professional excellence.",
         ],
       },
       {
@@ -569,19 +553,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "The Internal Quality Assurance Cell (IQAC) of SVASC College envisions a higher education institution of distinction — one where quality is not a periodic compliance exercise but a deeply embedded institutional value that permeates every classroom, laboratory, administrative office and community engagement activity.",
-          "We aspire to create a globally competent, socially responsible institution where students emerge as critical thinkers and ethical professionals, where faculty are lifelong learners and cutting-edge researchers, and where the institution itself exemplifies the highest standards of transparent governance, inclusive development and sustainable operation. IQAC serves as the conscience and compass of SVASC's institutional journey toward excellence.",
+          "To foster a culture of excellence through continuous quality enhancement in teaching, learning, research, innovation, governance and community engagement, thereby developing a globally competent and socially responsible institution.",
         ],
       },
       {
         kind: "numbered",
         title: "Mission",
         items: [
-          "Establish and continuously strengthen a robust, multi-layered quality assurance system — from classroom pedagogy to administrative processes — that drives compounding institutional improvement year after year.",
-          "Champion innovative, outcome-based teaching-learning practices that keep SVASC's academic delivery aligned with UGC guidelines, industry requirements and the evolving aspirations of Tamil Nadu's student community.",
-          "Foster and incentivize research productivity, consultancy services, extension activities, entrepreneurship support and meaningful faculty development that elevate SVASC's academic stature.",
-          "Strengthen student-centered services through radical transparency, participatory governance, robust feedback mechanisms and accessible institutional support that places students at the center of every quality decision.",
-          "Uphold ethical values, environmental responsibility, social outreach obligations and full compliance with NAAC's seven quality benchmarks — integrating them into the DNA of institutional culture rather than treating them as audit requirements.",
+          "To establish a robust quality assurance system for continuous institutional improvement.",
+          "To promote innovative teaching-learning practices, outcome-based education and academic excellence.",
+          "To uphold ethical values and social responsibility with quality benchmarks prescribed by NAAC and other regulatory bodies.",
         ],
       },
       {
@@ -645,19 +626,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "'To create a fair, transparent, inclusive and grievance-free institutional environment by ensuring timely, impartial and effective redressal of grievances, thereby promoting justice, dignity and harmony among all stakeholders.' This vision reflects SVASC's unwavering commitment to being an institution where no student, faculty member or staff feels powerless when facing injustice.",
-          "The Internal Grievances Committee at SVASC College is more than a procedural body — it is a guardian of institutional integrity. We believe that a college community where concerns can be raised safely, investigated thoroughly and resolved justly is one where academic excellence truly flourishes. Our committee embodies the principle that fairness and education are inseparable.",
+          "To create a fair, transparent, inclusive, and grievance-free institutional environment by ensuring timely, impartial, and effective redressal of grievances, thereby promoting justice, dignity and harmony among all stakeholders.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Provide a universally accessible, operationally transparent and practically effective grievance redressal mechanism that every student, faculty member and staff can use without hesitation or fear of consequence.",
-          "Guarantee the prompt, thorough and strictly unbiased resolution of all grievances — maintaining absolute confidentiality of the complainant's identity and the investigation process throughout.",
-          "Uphold the foundational principles of natural justice, equality before institutional authority and full accountability of decision-makers — ensuring no grievance is dismissed without proper inquiry.",
-          "Cultivate and protect a safe, mutually respectful and emotionally supportive academic and workplace environment at SVASC — one that recognizes every individual's right to dignity and professional respect.",
-          "Build sustained trust and institutional confidence among all stakeholders through consistently efficient, empathetic and outcome-oriented grievance management that visibly improves institutional culture over time.",
+          "To provide a transparent, accessible, and effective grievance redressal mechanism.",
+          "To ensure prompt, fair and unbiased resolution of grievances.",
+          "To strengthen trust and confidence among stakeholders through efficient grievance.",
         ],
       },
       {
@@ -721,16 +699,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To be a premier, nationally recognized hub of innovation, creativity and entrepreneurial excellence — one that systematically transforms SVASC students into visionary, socially conscious leaders, job-creators and change-makers who drive sustainable economic growth and meaningful social progress in Tamil Nadu, India and beyond.",
-          "We envision SVASC producing graduates who don't wait for opportunity but create it — who see problems as business opportunities, who use technology as a lever for social good and who build enterprises that create dignified employment, advance sustainable development and contribute to the knowledge economy of a New India.",
+          "To be a premier hub of innovation, creativity, and entrepreneurial excellence that transforms students into visionary leaders and change-makers who drive sustainable economic and social progress.",
         ],
       },
       {
-        kind: "prose",
+        kind: "list",
         title: "Mission",
-        body: [
-          "Cultivating a deeply ingrained innovation-driven mindset among students across all disciplines — through experiential learning, design-thinking workshops, mentorship from successful entrepreneurs and immersive industry exposure that makes entrepreneurship feel achievable, not abstract.",
-          "Promoting comprehensive awareness of Intellectual Property Rights, digital innovation, social entrepreneurship and sustainability-aligned business practices — empowering students to build ventures that are legally protected, technology-enabled and ethically grounded.",
+        items: [
+          "To cultivate an innovation-driven mindset among students.",
+          "To promote awareness of Intellectual Property Rights and digital innovation.",
+          "To build an alumni network of entrepreneurs who can inspire and mentor current students.",
         ],
       },
       {
@@ -781,19 +759,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To inspire boundless creativity, lovingly nurture every form of artistic talent and deepen cultural appreciation by providing SVASC students with a vibrant, inclusive platform where they can explore every dimension of human expression — visual arts, performing arts, literary arts and digital creativity — and transform that expression into personal growth, cultural richness and institutional pride.",
-          "The Fine Arts Club envisions a SVASC campus that is not just academically excellent but culturally alive — where art exhibitions fill corridors, music fills common rooms, performances move audiences and student creativity is treated as an institutional asset equal in value to academic achievement. We believe a student who can create is a student who can lead.",
+          "To inspire creativity, nurture artistic talent and promote cultural appreciation by providing a vibrant platform where students can explore, express and excel in diverse forms of art, contributing to personal growth and the enrichment of the college community.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Systematically identify, celebrate and provide tailored development support for students with artistic talents across all genres: painting, sculpture, classical music, dance, theatre, photography, creative writing and digital design.",
-          "Actively nominate and prepare talented SVASC students for intercollegiate, regional, state and national-level art and cultural competitions — building competitive excellence alongside participatory joy.",
-          "Foster a campus environment of deep creativity, uninhibited artistic experimentation and genuine aesthetic appreciation — where every form of artistic expression, from folk art to contemporary digital media, is respected and encouraged.",
-          "Provide diverse, professionally supported opportunities for artistic expression: annual art exhibitions, music concerts, drama productions, dance recitals, literary magazines and short film screenings that showcase the full spectrum of student talent.",
-          "Develop collaborative, life-enriching skills through club engagement: teamwork in production, leadership in event management, communication in curation and the resilience that comes from creative critique and continuous artistic refinement.",
+          "To Identify and nurture students' artistic talents.",
+          "To Provide opportunities for artistic expression through visual and performing arts.",
+          "To Foster teamwork, leadership and communication skills through club activities.",
         ],
       },
       {
@@ -849,18 +824,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To create a generation of aware, responsible and genuinely empowered consumers who fully understand their rights and responsibilities — and who actively contribute to the construction of fairer, more ethical and more sustainable markets in India. The SVASC Consumer Protection Club envisions a society where no consumer is exploited, no complaint goes unaddressed and no market manipulation goes unchallenged.",
-          "Our vision is rooted in the belief that consumer literacy is a form of civic power. When consumers are educated, markets become more honest. When students become consumer ambassadors, entire communities become more protected. SVASC is committed to being the source of that knowledge and that power.",
+          "To create aware, responsible and empowered consumers who understand their rights and responsibilities and contribute to fair, ethical and sustainable markets.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Provide comprehensive, accessible and practical consumer rights education — covering the six fundamental consumer rights enshrined in the Consumer Protection Act and the remedies available through District, State and National Consumer Commissions.",
-          "Build widespread awareness of critical consumer protection laws and landmark consumer court judgments — making students and community members capable of asserting their rights in real marketplace situations.",
-          "Cultivate intelligent, deliberate consumer behaviour — encouraging members to always check quality certifications (ISI, AGMARK, Hallmark, FSSAI), verify prices against MRP, read product labels meticulously and make sustainability-conscious purchasing decisions.",
-          "Develop strong consumer leadership and social responsibility among club members through awareness campaigns, legal literacy drives and the satisfaction of helping community members successfully exercise their consumer rights.",
+          "To educate consumers about their rights and responsibilities.",
+          "To promote awareness of consumer protection laws and grievance redressal mechanisms.",
+          "To develop social responsibility among club members through activities.",
         ],
       },
       {
@@ -921,19 +894,16 @@ export const pages: PageDef[] = [
         title: "Vision",
         image: traImg,
         body: [
-          "The Placement & Training Cell of SVASC College envisions every graduate stepping out of campus gates not just with a degree, but with a validated set of professional competencies, a polished career narrative and a confirmed employment offer in hand — prepared not merely for the job market of today but for the dynamic, technology-driven workplace of tomorrow.",
-          "We aspire to be the institutional bridge between SVASC's academic rigor and the ever-evolving expectations of India's leading employers — building graduates who are not only knowledgeable but also adaptable, communicative, ethical and genuinely ready to create value from Day One of their professional careers.",
+          "To empower students with the knowledge, skills, values and confidence required to become globally competent professionals by providing quality training, career guidance and excellent placement opportunities.",
         ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Deliver a structured, progressive three-year training roadmap that systematically builds each student's aptitude strength, technical knowledge, communication confidence and professional readiness — aligned with the actual requirements of campus recruitment drives.",
-          "Establish and actively nurture an expanding network of corporate partnerships — including MNC recruiters, SME employers, IT companies and public sector organizations — to create a robust, diverse pipeline of on-campus and off-campus placement opportunities.",
-          "Prepare students comprehensively for every stage of recruitment: aptitude testing, group discussion, technical rounds, HR interviews and salary negotiation — through realistic, high-frequency mock sessions that build performance under pressure.",
-          "Promote an industry-oriented, future-ready learning culture where students proactively upskill in trending technologies, certifications and domain knowledge throughout their academic journey.",
-          "Achieve maximum and meaningful placement outcomes — prioritizing not just placement rates but role quality, salary benchmarks and long-term career alignment for every SVASC graduate.",
+          "To enhance students' employability through continuous training.",
+          "To establish strong partnerships with leading industries.",
+          "To prepare students for competitive recruitment processes through mock interviews, group discussions, resume-building and career counselling.",
         ],
       },
       {
@@ -1115,17 +1085,15 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "Our vision is to empower young people to lead a healthy, deeply informed, and socially responsible life by promoting widespread awareness on HIV/AIDS, encouraging regular voluntary blood donation, fostering healthy lifestyle choices, advocating for gender equality, and building social responsibility.",
-          "We strive to contribute to the creation of a stigma-free, inclusive, and healthy society where every individual is treated with dignity and compassion."
-        ]
+          "To empower young people to lead a healthy, informed and responsible life by promoting awareness on HIV/AIDS, voluntary blood donation, healthy lifestyles, gender equality and social responsibility, thereby contributing to a stigma-free and healthy society.",
+        ],
       },
       {
         kind: "prose",
         title: "Mission",
         body: [
-          "To passionately educate and motivate the youth through structured awareness programs, peer-led education initiatives, mega voluntary blood donation camps, and comprehensive life skills training.",
-          "We conduct continuous health campaigns and dedicated community outreach activities that promote HIV/AIDS prevention, encourage positive health practices, and build profound compassion towards people living with HIV."
-        ]
+          "To educate and motivate youth through awareness programs, peer education, blood donation initiatives.",
+        ],
       },
       {
         kind: "list",
@@ -1229,18 +1197,17 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To create an environmentally conscious and sustainable campus by inspiring students to protect nature, conserve resources, and promote eco-friendly practices."
-        ]
+          "To create an environmentally conscious and sustainable campus by inspiring students to protect nature, conserve resources and promote eco-friendly practices.",
+        ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
           "To develop environmental awareness among students and staff.",
-          "To encourage active participation in environmental conservation activities.",
-          "To promote sustainable practices such as waste management, energy conservation, and tree plantation.",
-          "To create responsible citizens committed to protecting the environment."
-        ]
+          "To promote sustainable practices such as waste management and tree plantation.",
+          "To create responsible citizens committed to protecting the environment.",
+        ],
       },
       {
         kind: "numbered",
@@ -1300,18 +1267,17 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To build a campus free from substance abuse where every student chooses health, purpose, and a drug-free future."
-        ]
+          "To build a campus free from substance abuse where every student chooses health, purpose and a drug-free future.",
+        ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "Create awareness about the harmful effects of drugs through campaigns and workshops.",
-          "Empower students to make informed, healthy choices.",
-          "Provide peer support and guidance for those seeking help.",
-          "Collaborate with experts and authorities to promote a safe campus environment."
-        ]
+          "To create awareness about the harmful effects of drugs through campaigns and workshops.",
+          "To empower students to make informed, healthy choices.",
+          "To collaborate with experts and authorities to promote a safe campus environment.",
+        ],
       },
       {
         kind: "numbered",
@@ -1349,15 +1315,16 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To inspire and empower young people to become responsible, compassionate, and active citizens who serve humanity, promote health, uphold human dignity, and contribute to building a peaceful and resilient society."
-        ]
+          "To inspire and empower young people to become responsible, compassionate and active citizens who serve humanity, promote health, uphold human dignity and contribute to building a peaceful and resilient society.",
+        ],
       },
       {
-        kind: "prose",
+        kind: "list",
         title: "Mission",
-        body: [
-          "To mobilize and empower youth through voluntary service, health education, first aid training, blood donation awareness, disaster preparedness, and community welfare activities, guided by the Fundamental Principles of the Red Cross."
-        ]
+        items: [
+          "To mobilize and empower youth through voluntary service, health education.",
+          "To educate about first aid training, blood donation awareness, disaster preparedness.",
+        ],
       },
       {
         kind: "numbered",
@@ -1417,19 +1384,17 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To empower women with knowledge, leadership, confidence, and social responsibility, enabling them to become self-reliant individuals who contribute to an equitable and progressive society."
-        ]
+          "To empower women with knowledge, leadership, confidence and social responsibility, enabling them to become self-reliant individuals who contribute to an equitable and progressive society",
+        ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
           "To promote leadership and personality development among women.",
-          "To create awareness about gender equality, women's rights, and legal protection.",
-          "To provide skill development and career-oriented training.",
-          "To organize programs for physical, mental, and social well-being.",
-          "To foster a safe, inclusive, and respectful academic environment."
-        ]
+          "To create awareness about gender equality, women's rights and legal protection.",
+          "To foster a safe, inclusive and respectful academic environment.",
+        ],
       },
       {
         kind: "numbered",
@@ -1593,17 +1558,17 @@ export const pages: PageDef[] = [
         kind: "prose",
         title: "Vision",
         body: [
-          "To foster a safe, disciplined, inclusive, and ragging-free campus environment that promotes ethical values, mutual respect, and holistic development among students."
-        ]
+          "To foster a safe, disciplined, inclusive and ragging-free campus environment that promotes ethical values, mutual respect and holistic development among students.",
+        ],
       },
       {
         kind: "list",
         title: "Mission",
         items: [
-          "To maintain discipline and uphold the rules and regulations of the institution.",
-          "To prevent ragging through awareness, vigilance, and strict implementation of anti-ragging measures.",
-          "To promote self-discipline, responsibility, and ethical conduct among students."
-        ]
+          "To prevent ragging through awareness and vigilance",
+          "To promote self-discipline, responsibility and ethical conduct among students.",
+          "To ensure a secure, respectful and conducive atmosphere for academic and personal growth.",
+        ],
       },
       {
         kind: "numbered",

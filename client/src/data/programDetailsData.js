@@ -47,14 +47,11 @@ export const programDetailsData = {
         heroImage: about3Img,
         aboutImage: home3Img,
         about: "The Department of Computer Science was established in the academic year 2019–2020 with the objective of providing quality education in the field of computing and information technology. Owing to its consistent academic growth and commitment to excellence, the department was upgraded with a Postgraduate (PG) Programme in the academic year 2023–2024.The department is equipped with modern infrastructure, well-furnished computer laboratories, high-speed internet connectivity and advanced computing facilities to support effective teaching and learning. ",
-        vision: "To emerge as a Center of Excellence in Computer Science education by developing skilled professionals equipped with strong technical knowledge, innovative thinking, ethical values and a dedication to lifelong learning to address the dynamic needs of industry and society.",
+        vision: "To emerge as a center of excellence in computer science education by developing skilled professionals equipped with strong technical knowledge, innovative thinking and ethical values.",
         mission: [
-            "To equip students with strong theoretical knowledge and practical skills in Computer Science and emerging technologies.",
-            "To instil professional ethics, leadership qualities, teamwork and social responsibility among students.",
-            "To promote hands-on learning through laboratories, projects and real-world applications.",
-            "To develop problem-solving, analytical and programming skills among students.",
-            "To prepare students for higher education, competitive exams and global career opportunities.",
-            "To promote lifelong learning and continuous skill enhancement."
+            "To equip students with strong theoretical knowledge and practical skills.",
+            "To instil professional ethics, leadership qualities and teamwork.",
+            "To promote hands-on learning through laboratories, projects and real-world applications."
         ],
         objectives: [
             "To provide a strong foundation in Computer Science principles and programming.",
@@ -138,14 +135,11 @@ export const programDetailsData = {
         heroImage: commitiesImg,
         aboutImage: home4Img,
         about: "The Department of Computer Science (Artificial Intelligence and Data Science) equips students with a robust understanding of computer science principles while specializing in artificial intelligence, machine learning and data analytics, preparing them to innovate and solve complex real-world problems across diverse technological domains.",
-        vision: "To emerge as a Center of Excellence in Computer Science education by developing skilled professionals equipped with strong technical knowledge, innovative thinking, ethical values and a dedication to lifelong learning to address the dynamic needs of industry and society.",
+        vision: "To emerge as a center of excellence in computer science education by developing skilled professionals equipped with strong technical knowledge, innovative thinking and ethical values.",
         mission: [
-            "To equip students with strong theoretical knowledge and practical skills in Computer Science and emerging technologies.",
-            "To instil professional ethics, leadership qualities, teamwork and social responsibility among students.",
-            "To promote hands-on learning through laboratories, projects and real-world applications.",
-            "To develop problem-solving, analytical and programming skills among students.",
-            "To prepare students for higher education, competitive exams and global career opportunities.",
-            "To promote lifelong learning and continuous skill enhancement."
+            "To equip students with strong theoretical knowledge and practical skills.",
+            "To instil professional ethics, leadership qualities and teamwork.",
+            "To promote hands-on learning through laboratories, projects and real-world applications."
         ],
         objectives: [
             "To provide a strong foundation in Computer Science principles and programming.",
@@ -201,8 +195,12 @@ export const programDetailsData = {
         heroImage: cshome,
         aboutImage: home5Img,
         about: "The Department of Computer Applications offers a 3-year undergraduate degree program (BCA) designed to provide a comprehensive education in computer applications, programming and software development. The program integrates rigorous academic curriculum with hands-on technical training, research culture and industry collaborations to prepare students for rewarding tech careers and higher studies.",
-        vision: "To be a leading centre of excellence in computer science education and research, fostering innovation and producing highly skilled professionals who will drive technological advancements and contribute to the betterment of society.",
-        mission: "The Department is to provide quality education through a comprehensive and rigorous curriculum that integrates theoretical knowledge with practical skills while fostering creativity, critical thinking and problem-solving abilities. The Department is committed to promoting research and innovation by encouraging faculty and students to undertake cutting-edge research projects and publish their findings in reputed journals. It strives to strengthen industry collaboration through partnerships, internships, workshops and guest lectures that provide real-world exposure and align academic programs with current technological trends.",
+        vision: "To be a leading centre of excellence in computer science education and research, fostering innovation and producing highly skilled professionals.",
+        mission: [
+            "To provide quality education through a comprehensive and rigorous curriculum",
+            "To promoting research and innovation by encouraging cutting-edge research projects.",
+            "To strengthen real world exposure through industry collaboration."
+        ],
         objectives: [
             "To provide students with a strong theoretical and practical foundation in computer applications, programming and emerging technologies.",
             "To develop problem-solving, analytical and logical thinking abilities among students.",
@@ -313,14 +311,11 @@ export const programDetailsData = {
         heroImage: examheroImg,
         aboutImage: intImg,
         about: "This degree is primarily focused on subjects such as software, databases and networking. The B.Sc degree in IT is awarded for completing a program of study in the field of software development, software testing, software engineering, web design, databases, programming and computer networking and computer systems.",
-        vision: "To be a leading center of excellence in computer applications and information technology education, fostering innovation in software development, cloud systems and IT solutions and producing highly skilled professionals who will drive technological advancements in the application domain and contribute to the betterment of society.",
+        vision: "To be a leading centre of excellence in computer science education and research, fostering innovation and producing highly skilled professionals.",
         mission: [
-            "To provide quality education through a comprehensive and cutting-edge IT curriculum that integrates theoretical foundations with practical programming and emerging technologies.",
-            "To foster creativity, critical thinking, problem-solving and analytical skills among students.",
-            "To promote research and innovation by encouraging faculty and students to undertake cutting-edge technical projects and publish in reputed journals.",
-            "To strengthen industry collaboration through partnerships, internships, workshops and guest lectures providing real-world exposure.",
-            "To enhance employability through hands-on technical training, industry certifications and proactive placement assistance.",
-            "To promote ethical, professional and socially responsible usage of computing technologies."
+            "To provide quality education through a comprehensive and rigorous curriculum",
+            "To promoting research and innovation by encouraging cutting-edge research projects.",
+            "To strengthen real world exposure through industry collaboration."
         ],
         objectives: [
             "To provide students with a strong theoretical and practical foundation in computer applications, programming and emerging technologies.",
@@ -375,14 +370,11 @@ export const programDetailsData = {
         heroImage: bscai,
         aboutImage: libImg,
         about: "B.Sc Computer Science (Cyber Security). The three-year degree program Cyber Security courses aim to equip students with the knowledge and skills required to defend computer operating systems, networks and data from cyber-attacks, security breaches and digital vulnerabilities.",
-        vision: "To be a leading center of excellence in computer applications, cybersecurity and information defense education, fostering innovation in cyber resilience and ethical hacking and producing highly skilled professionals who will protect digital infrastructure and contribute to societal safety.",
+        vision: "To be a leading centre of excellence in computer science education and research, fostering innovation and producing highly skilled professionals.",
         mission: [
-            "To provide quality education through a comprehensive curriculum that integrates core computer applications with specialized network defense and information security principles.",
-            "To equip students with hands-on expertise in ethical hacking, digital forensics, cryptography, malware analysis and cloud defense.",
-            "To promote research and innovation by encouraging faculty and students to undertake cutting-edge security research and vulnerability assessments.",
-            "To strengthen industry collaboration through partnerships, internships, incident-response workshops and guest lectures with top security agencies.",
-            "To enhance employability through industry-standard certifications, practical lab drills and targeted placement assistance.",
-            "To instill strong professional ethics, legal adherence and social responsibility in the practice of cybersecurity."
+            "To provide quality education through a comprehensive and rigorous curriculum",
+            "To promoting research and innovation by encouraging cutting-edge research projects.",
+            "To strengthen real world exposure through industry collaboration."
         ],
         objectives: [
             "To provide students with a strong theoretical and practical foundation in computer applications, programming and emerging technologies.",
@@ -442,9 +434,7 @@ export const programDetailsData = {
         mission: [
             "To provide quality education in commerce and business studies.",
             "To develop analytical, managerial and entrepreneurial skills.",
-            "To promote practical learning, research and innovation.",
-            "To enhance employability through industry-oriented education.",
-            "To encourage critical thinking, innovation and research in commerce and business."
+            "To enhance employability through industry-oriented education."
         ],
         objectives: [
             "To develop accounting, finance and management skills.",
@@ -529,11 +519,9 @@ export const programDetailsData = {
         about: "The PG & Research Department of Commerce has been functioning since 2019, offering B.Com (B&I) alongside other UG, M.Com and Ph.D research programs. The department is manned by well-qualified and experienced faculty striving hard for holistic student development in Accounting, Banking, Insurance, Leadership and Research skills.",
         vision: "To be a leading center of excellence in commerce education and research, fostering innovative thinking, ethical leadership and global competence to address emerging challenges in business and society.",
         mission: [
-            "To impart advanced knowledge in commerce through a dynamic curriculum and experiential learning.",
-            "To cultivate a culture of research and inquiry that contributes to academic excellence and societal development.",
-            "To develop professionals with integrity, analytical skills and a global outlook.",
-            "To engage in industry-institution collaboration for mutual growth and relevance.",
-            "To empower students and scholars to become thought leaders, entrepreneurs and change-makers."
+            "To impart advanced knowledge through a dynamic curriculum and experiential learning.",
+            "To cultivate a culture of research and inquiry that contributes to academic excellence.",
+            "To empower students and scholars to become thought leaders and entrepreneurs."
         ],
         objectives: [
             "To provide quality education in commerce by equipping students with comprehensive knowledge and practical skills in accounting, finance, banking, taxation, management and information technology.",
@@ -597,11 +585,9 @@ export const programDetailsData = {
         about: "The PG & Research Department of Commerce has been functioning since 2019, offering B.Com (IT) alongside other UG, M.Com and Ph.D research programs. B.Com Information Technology combines business and technology, imparting design, development, implementation and management of information systems along with adapting software applications in accounting and business.",
         vision: "To be a leading center of excellence in commerce education and research, fostering innovative thinking, ethical leadership and global competence to address emerging challenges in business and society.",
         mission: [
-            "To impart advanced knowledge in commerce through a dynamic curriculum and experiential learning.",
-            "To cultivate a culture of research and inquiry that contributes to academic excellence and societal development.",
-            "To develop professionals with integrity, analytical skills and a global outlook.",
-            "To engage in industry-institution collaboration for mutual growth and relevance.",
-            "To empower students and scholars to become thought leaders, entrepreneurs and change-makers."
+            "To impart advanced knowledge through a dynamic curriculum and experiential learning.",
+            "To cultivate a culture of research and inquiry that contributes to academic excellence.",
+            "To empower students and scholars to become thought leaders and entrepreneurs."
         ],
         objectives: [
             "To provide quality education in commerce by equipping students with comprehensive knowledge and practical skills in accounting, finance, banking, taxation, management and information technology.",
@@ -663,9 +649,8 @@ export const programDetailsData = {
         heroImage: her0Img,
         aboutImage: examheroImg,
         about: "The B.Com (Computer Applications) degree programme was introduced in 2019. The Department of B.Com (Computer Applications) integrates commerce education with computer application skills. It enables students to acquire knowledge in accounting, finance, business management, programming and information technology. The department prepares students for careers in business, banking, finance, information technology and entrepreneurship through a balanced combination of theoretical knowledge and practical learning.",
-        vision: "To provide quality education in commerce and computer applications and to develop skilled, ethical and confident professionals.",
+        vision: "To provide quality education in commerce and computer applications to develop skilled, ethical and confident professionals.",
         mission: [
-            "To provide strong knowledge in commerce and computer applications.",
             "To improve students' technical, analytical and communication skills.",
             "To prepare students for employment, higher education and entrepreneurship.",
             "To promote ethical values, innovation and lifelong learning."
@@ -753,11 +738,9 @@ export const programDetailsData = {
         about: "The PG & Research Department of Commerce has been functioning since 2019, offering B.Com (PA) alongside other UG, M.Com and Ph.D research programs. B.Com Professional Accounting is specifically aligned with professional accounting standards (CA, CMA, CS), building strong research, finance, corporate tax and accounting careers.",
         vision: "To be a leading center of excellence in commerce education and research, fostering innovative thinking, ethical leadership and global competence to address emerging challenges in business and society.",
         mission: [
-            "To impart advanced knowledge in commerce through a dynamic curriculum and experiential learning.",
-            "To cultivate a culture of research and inquiry that contributes to academic excellence and societal development.",
-            "To develop professionals with integrity, analytical skills and a global outlook.",
-            "To engage in industry-institution collaboration for mutual growth and relevance.",
-            "To empower students and scholars to become thought leaders, entrepreneurs and change-makers."
+            "To impart advanced knowledge through a dynamic curriculum and experiential learning.",
+            "To cultivate a culture of research and inquiry that contributes to academic excellence.",
+            "To empower students and scholars to become thought leaders and entrepreneurs."
         ],
         objectives: [
             "To provide quality education in commerce by equipping students with comprehensive knowledge and practical skills in accounting, finance, banking, taxation, management and information technology.",
@@ -819,11 +802,11 @@ export const programDetailsData = {
         heroImage: smart1Img,
         aboutImage: smart2Img,
         about: "The Department of Management offers a fundamental education in business and management principles. It provides comprehensive knowledge and practical training in leadership, analytical thinking, decision-making and entrepreneurial skills to prepare students for managerial roles, corporate careers, higher education and successful business ventures.",
-        vision: "The department strives to develop the knowledge and skills required to act as responsible stewards and provide meaningful guidance to students in achieving their career goals.",
+        vision: "To develop the knowledge and skills required to act as responsible stewards and provide meaningful guidance to students in achieving their career goals.",
         mission: [
-            "To empower students in their chosen disciplines by combining academic learning with hands-on industry experience.",
-            "To equip students with the ability to conduct method study, time study and work study for improving efficiency and productivity in the workplace.",
-            "To inculcate values that empower students not only within society but also throughout their professional lives."
+            "To empower students in their chosen disciplines by combining academic learning.",
+            "To equip students with the ability to conduct productivity with efficiency.",
+            "To inculcate values that empower students within society to professional."
         ],
         objectives: [
             "To provide quality management education that develops competent, ethical and socially responsible business professionals.",
@@ -1053,12 +1036,11 @@ export const programDetailsData = {
         heroImage: why3Img,
         aboutImage: labheroImg,
         about: "The Department of Chemistry was established in 2020. It lays a strong foundation for future researchers and professionals by imparting knowledge of essential chemical and physical principles. The department equips students with theoretical foundations, practical skills, scientific integrity and hands-on laboratory experience to excel in diverse career paths and advanced studies.",
-        vision: "Emerges as a centre of excellence in undergraduate chemistry education, where students develop into competent professionals equipped with strong theoretical foundations, practical skills and scientific integrity to excel in diverse career paths.",
+        vision: "Emerge as a centre of excellence in chemistry, where students develop into competent professionals equipped with strong theoretical foundations, practical skills and scientific integrity to excel in diverse career paths.",
         mission: [
-            "To provide a comprehensive and rigorous education in the fundamental principles of chemistry, fostering an understanding of both theoretical concepts and practical laboratory techniques.",
-            "To develop critical thinking and problem-solving skills that enable students to apply chemical knowledge in real-world contexts, promoting scientific inquiry and discovery.",
-            "To prepare students for careers in chemistry and related fields such as pharmaceuticals, environmental science, materials science and chemical engineering, as well as for advanced studies in graduate or professional programs.",
-            "To cultivate a passion for scientific research by encouraging students to engage in hands-on experiments, collaborative projects and the application of modern analytical techniques."
+            "To promote quality education, scientific knowledge, innovation and environmental awareness.",
+            "To equip the students for career development in chemistry and related fields.",
+            "To cultivate a passion for scientific research by encouraging students to engage in hands-on experiments."
         ],
         objectives: [
             "To impart strong theoretical and practical knowledge in chemistry.",
@@ -1172,8 +1154,12 @@ export const programDetailsData = {
         heroImage: teachingImg,
         aboutImage: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
         about: "The Department of Mathematics came to full form in the year 2019 with the introduction of the 3-year full-time B.Sc Mathematics programme. Guided by 7 inspiring faculty members and dynamic students, the department stimulates excellent navigation for students to expose their competency, build strong logical reasoning and apply mathematical concepts to solve real-world problems. Motto: 'Think Logically, Solve Creatively.'",
-        vision: "To develop competent graduates through quality education, research and innovation.",
-        mission: "To promote academic excellence, professional skills, research and lifelong learning for the betterment of society.",
+        vision: "To develop competent graduates through quality education, research, and innovation.",
+        mission: [
+            "To promote academic excellence, professional skills, research, and lifelong learning.",
+            "To impart quality mathematical education and to develop logical and problem solving skills.",
+            "To promote the knowledge of critical thinking and practical applications."
+        ],
         objectives: [
             "Build strong mathematical foundations.",
             "Improve critical and logical thinking.",
@@ -1227,9 +1213,9 @@ export const programDetailsData = {
         about: "The Department of Microbiology was established in 2020 with the UG course, upgraded to PG course in 2023 and established its Research program in 2024 to promote an integrated approach to teaching and research in modern microbiology. It aims to provide world-class life science education to empower students to build character, strengthen their minds and become self-reliant. Equipped with modest UG & PG laboratories and common instrument facilities, the department contributes significantly to academic and professional communities.",
         vision: "To emerge as a leading center for microbiological education and research, fostering innovation and scientific inquiry to tackle health, agricultural and environmental challenges, with a strong foundation in rural needs and a global outlook.",
         mission: [
-            "To cultivate a strong research culture in the field of Microbiology aimed at achieving global competence.",
+            "To cultivate strong research in the field of microbiology achieving global competence.",
             "By leveraging state-of-the-art knowledge and skill development, students are empowered to learn beyond the curriculum.",
-            "The department also focuses on enhancing employability, practical skills and fostering an entrepreneurial mindset among learners."
+            "To focuses on enhancing employability and practical skills."
         ],
         rolesAndResponsibilities: [
             "Provide quality education in Microbiology through undergraduate, postgraduate and research programs.",
@@ -1283,11 +1269,9 @@ export const programDetailsData = {
         about: "The PG & Research Department of English came to full form in 2019 with the introduction of B.A English. The department provides students with education of the highest quality in English language, literature, critical thinking and creative writing. It regularly conducts literary fests, essay, short story, poetry, creative writing competitions and literary exhibitions to expand students' horizons, vocabulary and scholarly depth.",
         vision: "To be a centre of excellence in English language and literary studies by nurturing critical thinking, effective communication, creativity, ethical values and global perspectives, empowering students to become competent professionals and responsible citizens.",
         mission: [
-            "To provide quality education in English language, literature and communication skills through innovative and learner-centred teaching.",
-            "To cultivate critical thinking, analytical ability, creativity and research aptitude among students.",
-            "To enhance students' proficiency in spoken and written English for academic, professional and personal success.",
-            "To organize seminars, workshops, literary activities and extension programs that enrich learning beyond the classroom.",
-            "To prepare students for higher education, competitive examinations (including UGC-NET/SET), employment and entrepreneurship."
+            "To provide quality education in English language, literature and communication skills.",
+            "To enhance students' proficiency in spoken and written english for personal success.",
+            "To prepare students for higher education and competitive examinations."
         ],
         objectives: [
             "To develop proficiency in listening, speaking, reading and writing skills.",
@@ -1343,11 +1327,11 @@ export const programDetailsData = {
         heroImage: cdfImg,
         aboutImage: cdf2Img,
         about: "The Department of Costume Design and Fashion, established in 2019, is committed to nurturing creative, skilled and industry-ready fashion professionals through quality education that integrates theoretical knowledge with practical training. The curriculum provides comprehensive learning in costume design, garment construction, textile science, fashion illustration, apparel production and computer-aided design (CAD). The department is equipped with well-established laboratories to provide students with hands-on training, technical competence and foster innovation.",
-        vision: "To become a center of excellence in costume design and fashion education, empowering students to lead the global fashion industry with creativity, innovation and sustainability.",
+        vision: "To become a centre of excellence in costume design and fashion education, empowering students to lead the global fashion industry with creativity, innovation and sustainability.",
         mission: [
-            "Our mission is to provide quality education in costume design and fashion by blending traditional craftsmanship with modern technology.",
-            "We aim to nurture creative thinkers, skilled professionals and responsible designers who can contribute to the cultural and commercial aspects of the fashion world and to offer textile-related education and services.",
-            "To promote research, innovation and collaboration with industry partners to enhance learning opportunities and foster creativity."
+            "To provide quality education by blending traditional craftsmanship with modern technology.",
+            "To nurture creative thinkers, skilled professionals and responsible designers.",
+            "To promote research, innovation and collaboration with industry partners."
         ],
         objectives: [
             "To develop the creative talents of young people who aspire to become professional fashion designers by enhancing their skills through research, innovation and careful observation to create unique and innovative collections.",
@@ -1406,14 +1390,11 @@ export const programDetailsData = {
         heroImage: home5Img,
         aboutImage: home4Img,
         about: "The Post Graduate Department of Computer Science offers the M.Sc Computer Science programme to equip students with advanced theoretical foundations and practical expertise in advanced algorithms, artificial intelligence, machine learning, cloud computing, cybersecurity and data analytics. The department features state-of-the-art laboratory infrastructure, specialized computing resources and a vibrant research culture preparing postgraduates for leadership roles in industry, academia and doctoral research.",
-        vision: "To emerge as a Center of Excellence in Computer Science education by developing skilled professionals equipped with strong technical knowledge, innovative thinking, ethical values and a dedication to lifelong learning to address the dynamic needs of industry and society.",
+        vision: "To emerge as a center of excellence in computer science education by developing skilled professionals equipped with strong technical knowledge, innovative thinking and ethical values.",
         mission: [
-            "To equip students with strong theoretical knowledge and practical skills in Computer Science and emerging technologies.",
-            "To instil professional ethics, leadership qualities, teamwork and social responsibility among students.",
-            "To promote hands-on learning through laboratories, projects and real-world applications.",
-            "To develop problem-solving, analytical and programming skills among students.",
-            "To prepare students for higher education, competitive exams and global career opportunities.",
-            "To promote lifelong learning and continuous skill enhancement."
+            "To equip students with strong theoretical knowledge and practical skills.",
+            "To instil professional ethics, leadership qualities and teamwork.",
+            "To promote hands-on learning through laboratories, projects and real-world applications."
         ],
         objectives: [
             "To provide a strong foundation in Computer Science principles and programming.",
@@ -1468,11 +1449,9 @@ export const programDetailsData = {
         about: "The PG & Research Department of Commerce has been functioning since 2019, offering M.Com in the Post Graduate stream alongside Ph.D research courses. The department is manned by academically well-qualified, experienced and committed faculty members. It strives for the holistic development of students in acquiring advanced Accounting, Banking, Managerial, Leadership, Entrepreneurial and Research Skills.",
         vision: "To be a leading center of excellence in commerce education and research, fostering innovative thinking, ethical leadership and global competence to address emerging challenges in business and society.",
         mission: [
-            "To impart advanced knowledge in commerce through a dynamic curriculum and experiential learning.",
-            "To cultivate a culture of research and inquiry that contributes to academic excellence and societal development.",
-            "To develop professionals with integrity, analytical skills and a global outlook.",
-            "To engage in industry-institution collaboration for mutual growth and relevance.",
-            "To empower students and scholars to become thought leaders, entrepreneurs and change-makers."
+            "To impart advanced knowledge through a dynamic curriculum and experiential learning.",
+            "To cultivate a culture of research and inquiry that contributes to academic excellence.",
+            "To empower students and scholars to become thought leaders and entrepreneurs."
         ],
         objectives: [
             "To provide quality postgraduate education in commerce by equipping students with comprehensive knowledge and practical skills in accounting, finance, banking, taxation, management and information technology.",
@@ -1537,9 +1516,9 @@ export const programDetailsData = {
         about: "The Department of Microbiology was established in 2020 with the UG course, upgraded to PG course in 2023 and established its Research program in 2024 to promote an integrated approach to teaching and research in modern microbiology. It aims to provide world-class life science education to empower students to build character, strengthen their minds and become self-reliant. Equipped with advanced UG & PG laboratories, molecular biology equipment, sterile culture facilities and common instrument facilities, the department contributes significantly to academic, pharmaceutical, clinical and industrial communities.",
         vision: "To emerge as a leading center for microbiological education and research, fostering innovation and scientific inquiry to tackle health, agricultural and environmental challenges, with a strong foundation in rural needs and a global outlook.",
         mission: [
-            "To cultivate a strong research culture in the field of Microbiology aimed at achieving global competence.",
+            "To cultivate strong research in the field of microbiology achieving global competence.",
             "By leveraging state-of-the-art knowledge and skill development, students are empowered to learn beyond the curriculum.",
-            "The department also focuses on enhancing employability, practical skills and fostering an entrepreneurial mindset among learners."
+            "To focuses on enhancing employability and practical skills."
         ],
         rolesAndResponsibilities: [
             "Provide quality education in Microbiology through undergraduate, postgraduate and research programs.",
@@ -1592,13 +1571,11 @@ export const programDetailsData = {
         heroImage: "/commercephd/phd1.jpg",
         aboutImage: "/commercephd/phd2.jpg",
         about: "The PG and Research Department of Commerce, under the Kautilya Association, organised “Talentathon 2026 – Talent Hunt”, an Intra Collegiate Meet, from 7 September 2026 to 11 September 2026 at the College Campus. The event was organised with the objective of identifying and showcasing the hidden talents and creative abilities of students beyond the classroom and developing their confidence, communication, creativity and teamwork through active participation in various events. A wide range of competitions were conducted as part of Talentathon 2026, providing students with opportunities to demonstrate their talents and creative skills across Singing, Dancing, Elocution, Poetry, Mimicry, Stand-up Comedy, Drawing/Painting, Photography, Short Film, Storytelling, Quiz, Best Out of Waste, Innovative Ideas and Creative Writing. The Prize Distribution Function of Talentathon 2026 was held on 23 September 2026 in the Auditorium with the Presidential Address delivered by Dr. R. Ramkumar, Principal, an event overview by Dr. Chi. Nanjappa, Vice-Principal and Head, PG and Research Department of Commerce and Chief Guest Addresses by Thiru. K. R. Kaviyarasu, Trustee and Thiru. G. Gowtham, CEO. The BCA Department was declared the Overall Winner, while the English Department secured the Overall Runner position. The PG and Research Department of Commerce offers the Ph.D in Commerce programme affiliated to Bharathiar University to cultivate doctoral scholars, researchers and academicians equipped with advanced research methodology, ethical inquiry and domain expertise in commerce and allied disciplines.",
-        vision: "To be a centre of excellence in doctoral research, academic scholarship and holistic student development in Commerce by fostering innovative thinking, ethical inquiry and leadership to address contemporary economic and societal challenges.",
+        vision: "To be a leading center of excellence in commerce education and research, fostering innovative thinking, ethical leadership and global competence to address emerging challenges in business and society.",
         mission: [
-            "To provide rigorous doctoral research guidance in commerce, finance, banking, taxation and business management.",
-            "To promote original empirical and theoretical research contributing to high-impact scholarly publications in reputed indexed journals.",
-            "To identify and showcase hidden talents, creative abilities and analytical skills beyond the classroom through dynamic departmental associations like the Kautilya Association.",
-            "To develop confidence, communication, creativity and teamwork through active participation in academic meets, research symposiums and competitions.",
-            "To instill strong professional ethics, academic integrity and social responsibility among research scholars."
+            "To impart advanced knowledge through a dynamic curriculum and experiential learning.",
+            "To cultivate a culture of research and inquiry that contributes to academic excellence.",
+            "To empower students and scholars to become thought leaders and entrepreneurs."
         ],
         objectives: [
             "To identify and showcase the hidden talents and creative abilities of students and research scholars beyond the classroom.",
@@ -1673,11 +1650,9 @@ export const programDetailsData = {
         about: "The PG & Research Department of English offers the Ph.D program in English designed for advanced research in English literature, literary theory, linguistics and cultural studies. The department provides students with education of the highest quality in English language, literature, critical thinking and creative writing.",
         vision: "To be a centre of excellence in English language and literary studies by nurturing critical thinking, effective communication, creativity, ethical values and global perspectives, empowering students to become competent professionals and responsible citizens.",
         mission: [
-            "To provide quality education in English language, literature and communication skills through innovative and learner-centred teaching.",
-            "To cultivate critical thinking, analytical ability, creativity and research aptitude among students.",
-            "To enhance students' proficiency in spoken and written English for academic, professional and personal success.",
-            "To organize seminars, workshops, literary activities and extension programs that enrich learning beyond the classroom.",
-            "To prepare students for higher education, competitive examinations (including UGC-NET/SET), employment and entrepreneurship."
+            "To provide quality education in English language, literature and communication skills.",
+            "To enhance students' proficiency in spoken and written english for personal success.",
+            "To prepare students for higher education and competitive examinations."
         ],
         objectives: [
             "To develop proficiency in listening, speaking, reading and writing skills.",
@@ -1744,13 +1719,10 @@ export const programDetailsData = {
         heroImage: dji0587Img,
         aboutImage: dji0589Img,
         about: "The PG and Research Department of Tamil offers the Ph.D in Tamil programme affiliated to Bharathiar University to cultivate doctoral scholars, literary critics and researchers equipped with advanced research methodology, classical textual criticism and deep scholarship in Tamil language, literature and culture. The department fosters comprehensive research in Sangam Literature, Classical Grammar & Tholkappiyam, Epigraphy, Linguistics, Comparative Literature, Folklore and Modern Creative Writing.",
-        vision: "To be a premier center of excellence in Tamil doctoral research, linguistic scholarship and cultural heritage preservation by fostering original academic inquiry, critical thinking and global dissemination of classical and modern Tamil literature.",
+        vision: "தமிழ்மொழியின் தொன்மையையும் பண்பாட்டு மரபுகளையும் போற்றி, ஆய்வுமனப்பான்மையும் இலக்கியப் புலமையும் மிக்க, சமூகப்பொறுப்புணர்வுடன் செயல்படும் தலைமுறையினரை உருவாக்கும் சிறந்த தமிழ்த்துறையாக விளங்குவது.",
         mission: [
-            "To provide rigorous doctoral research guidance in classical Tamil, modern literature, grammar and linguistics.",
-            "To preserve, digitalize and critically analyze ancient Tamil manuscripts, inscriptions and folklore heritage.",
-            "To promote high-impact research publications in reputed peer-reviewed and UGC-CARE listed journals.",
-            "To cultivate scholars equipped with advanced research methodology, interdisciplinary inquiry and pedagogical excellence.",
-            "To instill strong professional ethics, academic integrity and cultural social responsibility among research scholars."
+            "இலக்கியப் புலமையையும் ஆய்வுத்திறனையும் வளர்ப்பதற்கான கல்விசார் செயல்பாடுகளை மேற்கொள்ளுதல்.",
+            "தமிழ்மொழி மற்றும் பண்பாட்டு மரபுகளைப் பாதுகாத்து அடுத்த தலைமுறைக்குக் கொண்டு செல்லுதல்."
         ],
         objectives: [
             "To conduct in-depth doctoral research in ancient, medieval and contemporary Tamil literature.",
@@ -1819,13 +1791,11 @@ export const programDetailsData = {
         heroImage: researchImg,
         aboutImage: "https://res.cloudinary.com/kfaxaxag/image/upload/v1794867636/svasc/programs/fnrsg7miuajktdx939xm.jpg",
         about: "The PG and Research Department of Microbiology at Shree Venkateshwara Arts and Science College offers the Ph.D in Microbiology programme affiliated to Bharathiar University to cultivate doctoral scholars, scientific innovators and research academicians equipped with advanced research methodology, modern bio-instrumentation and domain scholarship. The department fosters comprehensive doctoral investigations in Medical Microbiology, Microbial Biotechnology, Antimicrobial Resistance, Agricultural and Environmental Microbiology, Industrial Fermentation, Bioremediation and Molecular Microbial Genetics. Scholars receive dedicated supervision in experimental design, high-impact peer-reviewed publishing, patent development and academic leadership.",
-        vision: "To emerge as a premier center of excellence in microbiological doctoral research, biotechnology innovation and scientific inquiry by fostering original academic research, ethical inquiry and translational applications to address critical healthcare, agricultural and environmental challenges.",
+        vision: "To emerge as a leading center for microbiological education and research, fostering innovation and scientific inquiry to tackle health, agricultural and environmental challenges, with a strong foundation in rural needs and a global outlook.",
         mission: [
-            "To provide rigorous doctoral training and state-of-the-art laboratory infrastructure for cutting-edge basic and translational microbiological research.",
-            "To cultivate high-impact research publications in reputed SCI, Scopus and UGC-CARE indexed journals as well as innovative patents.",
-            "To foster interdisciplinary collaborations with pharmaceutical, clinical diagnostic, food and environmental biotechnology industries.",
-            "To mentor doctoral scholars toward global leadership in academia, international postdoctoral fellowships and R&D establishments.",
-            "To instill strong bioethics, biosafety protocols, academic integrity and eco-restoration values for sustainable community health."
+            "To cultivate strong research in the field of microbiology achieving global competence.",
+            "By leveraging state-of-the-art knowledge and skill development, students are empowered to learn beyond the curriculum.",
+            "To focuses on enhancing employability and practical skills."
         ],
         objectives: [
             "To impart advanced research methodology, experimental design, biostatistics and scientific communication skills.",
@@ -1898,13 +1868,11 @@ export const programDetailsData = {
         heroImage: researchImg,
         aboutImage: "https://res.cloudinary.com/kfaxaxag/image/upload/v1794867636/svasc/programs/fnrsg7miuajktdx939xm.jpg",
         about: "The PG and Research Department of Microbiology at Shree Venkateshwara Arts and Science College offers the Ph.D in Microbiology programme affiliated to Bharathiar University to cultivate doctoral scholars, scientific innovators and research academicians equipped with advanced research methodology, modern bio-instrumentation and domain scholarship. The department fosters comprehensive doctoral investigations in Medical Microbiology, Microbial Biotechnology, Antimicrobial Resistance, Agricultural and Environmental Microbiology, Industrial Fermentation, Bioremediation and Molecular Microbial Genetics. Scholars receive dedicated supervision in experimental design, high-impact peer-reviewed publishing, patent development and academic leadership.",
-        vision: "To emerge as a premier center of excellence in microbiological doctoral research, biotechnology innovation and scientific inquiry by fostering original academic research, ethical inquiry and translational applications to address critical healthcare, agricultural and environmental challenges.",
+        vision: "To emerge as a leading center for microbiological education and research, fostering innovation and scientific inquiry to tackle health, agricultural and environmental challenges, with a strong foundation in rural needs and a global outlook.",
         mission: [
-            "To provide rigorous doctoral training and state-of-the-art laboratory infrastructure for cutting-edge basic and translational microbiological research.",
-            "To cultivate high-impact research publications in reputed SCI, Scopus and UGC-CARE indexed journals as well as innovative patents.",
-            "To foster interdisciplinary collaborations with pharmaceutical, clinical diagnostic, food and environmental biotechnology industries.",
-            "To mentor doctoral scholars toward global leadership in academia, international postdoctoral fellowships and R&D establishments.",
-            "To instill strong bioethics, biosafety protocols, academic integrity and eco-restoration values for sustainable community health."
+            "To cultivate strong research in the field of microbiology achieving global competence.",
+            "By leveraging state-of-the-art knowledge and skill development, students are empowered to learn beyond the curriculum.",
+            "To focuses on enhancing employability and practical skills."
         ],
         objectives: [
             "To impart advanced research methodology, experimental design, biostatistics and scientific communication skills.",
@@ -1979,11 +1947,9 @@ export const programDetailsData = {
         about: "Master of Arts in English is a two-year post-graduate program that offers an in-depth study of English Literature and Language from around the world. The department provides students with education of the highest quality in English language, literature, critical thinking and creative writing. It regularly conducts literary fests, essay, short story, poetry, creative writing competitions and literary exhibitions to expand students' horizons, vocabulary and scholarly depth.",
         vision: "To be a centre of excellence in English language and literary studies by nurturing critical thinking, effective communication, creativity, ethical values and global perspectives, empowering students to become competent professionals and responsible citizens.",
         mission: [
-            "To provide quality education in English language, literature and communication skills through innovative and learner-centred teaching.",
-            "To cultivate critical thinking, analytical ability, creativity and research aptitude among students.",
-            "To enhance students' proficiency in spoken and written English for academic, professional and personal success.",
-            "To organize seminars, workshops, literary activities and extension programs that enrich learning beyond the classroom.",
-            "To prepare students for higher education, competitive examinations (including UGC-NET/SET), employment and entrepreneurship."
+            "To provide quality education in English language, literature and communication skills.",
+            "To enhance students' proficiency in spoken and written english for personal success.",
+            "To prepare students for higher education and competitive examinations."
         ],
         objectives: [
             "To develop proficiency in listening, speaking, reading and writing skills.",
@@ -2043,8 +2009,11 @@ export const programDetailsData = {
         heroImage: her0Img,
         aboutImage: dji0587Img,
         about: "Master of Arts in Tamil is a two-year postgraduate degree designed to provide deep knowledge in Tamil literature, linguistics and cultural history. The course covers ancient, medieval and modern Tamil literature.",
-        vision: "To preserve and promote the heritage of Tamil language and literature through advanced academic studies.",
-        mission: "To develop linguists and literary critics who can contribute to the growth and global recognition of Tamil culture and language.",
+        vision: "தமிழ்மொழியின் தொன்மையையும் பண்பாட்டு மரபுகளையும் போற்றி, ஆய்வுமனப்பான்மையும் இலக்கியப் புலமையும் மிக்க, சமூகப்பொறுப்புணர்வுடன் செயல்படும் தலைமுறையினரை உருவாக்கும் சிறந்த தமிழ்த்துறையாக விளங்குவது.",
+        mission: [
+            "இலக்கியப் புலமையையும் ஆய்வுத்திறனையும் வளர்ப்பதற்கான கல்விசார் செயல்பாடுகளை மேற்கொள்ளுதல்.",
+            "தமிழ்மொழி மற்றும் பண்பாட்டு மரபுகளைப் பாதுகாத்து அடுத்த தலைமுறைக்குக் கொண்டு செல்லுதல்."
+        ],
         facilitiesImage: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
         facilities: [
             "Tamil Research Library",
@@ -2071,13 +2040,9 @@ export const programDetailsData = {
         about: "The Department of Physical Education at Shree Venkateshwara Arts and Science College is dedicated to promoting physical fitness, mental well-being and the holistic development of students. The department strives to create a healthy and active campus environment by encouraging students to participate in sports, games, yoga, physical fitness programmes and recreational activities. Through regular coaching, training camps and fitness initiatives, the department instills discipline, teamwork, leadership, perseverance and sportsmanship.",
         vision: "To be a Centre of Excellence in Physical Education by promoting physical fitness, sportsmanship, ethical values, leadership and holistic personality development, empowering students to lead healthy, active, disciplined and socially responsible lives.",
         mission: [
-            "To provide quality physical education that enhances the physical, mental, emotional and social well-being of students.",
-            "To promote active participation in sports, games, yoga and recreational activities for lifelong fitness.",
-            "To identify, nurture and develop talented athletes through systematic coaching and scientific training.",
             "To cultivate discipline, teamwork, leadership, integrity and sportsmanship among students.",
-            "To encourage students to participate and achieve excellence in intercollegiate, university, state, national and international competitions.",
             "To create awareness about health, wellness, fitness and healthy lifestyle practices.",
-            "To develop responsible citizens with strong moral values, confidence and a spirit of service through sports and physical education."
+            "To develop responsible citizens with strong moral values and confidence."
         ],
         objectives: [
             "To promote physical fitness, health and overall well-being among students.",
@@ -2129,13 +2094,9 @@ export const programDetailsData = {
         about: "The Department of Physical Education at Shree Venkateshwara Arts and Science College is dedicated to promoting physical fitness, mental well-being and the holistic development of students. The department strives to create a healthy and active campus environment by encouraging students to participate in sports, games, yoga, physical fitness programmes and recreational activities. Through regular coaching, training camps and fitness initiatives, the department instills discipline, teamwork, leadership, perseverance and sportsmanship.",
         vision: "To be a Centre of Excellence in Physical Education by promoting physical fitness, sportsmanship, ethical values, leadership and holistic personality development, empowering students to lead healthy, active, disciplined and socially responsible lives.",
         mission: [
-            "To provide quality physical education that enhances the physical, mental, emotional and social well-being of students.",
-            "To promote active participation in sports, games, yoga and recreational activities for lifelong fitness.",
-            "To identify, nurture and develop talented athletes through systematic coaching and scientific training.",
             "To cultivate discipline, teamwork, leadership, integrity and sportsmanship among students.",
-            "To encourage students to participate and achieve excellence in intercollegiate, university, state, national and international competitions.",
             "To create awareness about health, wellness, fitness and healthy lifestyle practices.",
-            "To develop responsible citizens with strong moral values, confidence and a spirit of service through sports and physical education."
+            "To develop responsible citizens with strong moral values and confidence."
         ],
         objectives: [
             "To promote physical fitness, health and overall well-being among students.",
@@ -2185,12 +2146,11 @@ export const programDetailsData = {
         heroImage: smart1Img,
         aboutImage: smart2Img,
         about: "The Department of Management offers the Ph.D in Management programme affiliated to Bharathiar University, designed to cultivate advanced doctoral scholars, business researchers and academic leaders. Focusing on Finance, Human Resource Management, Marketing, Operations and Strategic Management, the programme emphasizes rigorous empirical inquiry, quantitative analysis, ethical governance and high-impact publications addressing contemporary industry and societal challenges.",
-        vision: "To be a premier centre for doctoral research in Management by fostering analytical excellence, ethical business leadership, innovation and industry-relevant scholarship.",
+        vision: "To develop the knowledge and skills required to act as responsible stewards and provide meaningful guidance to students in achieving their career goals.",
         mission: [
-            "To provide dedicated doctoral research supervision across core management domains including Finance, HR, Marketing, Analytics and Entrepreneurship.",
-            "To promote rigorous quantitative and qualitative research contributing to peer-reviewed national and international journals.",
-            "To bridge academic research with real-world organizational challenges through industry collaboration and consultancy.",
-            "To cultivate ethical decision-making, academic integrity and scholarly leadership among research scholars."
+            "To empower students in their chosen disciplines by combining academic learning.",
+            "To equip students with the ability to conduct productivity with efficiency.",
+            "To inculcate values that empower students within society to professional."
         ],
         objectives: [
             "To equip doctoral scholars with advanced research methodology, econometric modeling and statistical analysis competencies.",

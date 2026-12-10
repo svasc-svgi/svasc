@@ -20,6 +20,52 @@ const {
     IQAC_MEMBERS,
     IQAC_DEFAULT_CARD,
 } = require('../data/iqacCommittee');
+const {
+    OFFICIAL_COLLEGE_VISION_MISSION,
+    OFFICIAL_PAGE_VISION_MISSION,
+    OFFICIAL_DEPARTMENT_VISION_MISSION,
+} = require('../data/visionMissionData');
+
+const VM_SYNC_KEY = 'vision-mission-sync-2026-12-11';
+
+const resolvePageVisionMissionKey = (card) => {
+    const rawLink = (card?.link || '').toLowerCase().trim().replace(/^\//, '').replace(/\/+$/, '');
+    if (rawLink === 'placement-and-training-cell') return '/placement-training-cell';
+    if (rawLink === 'anti-ragging-cell-committee') return '/anti-ragging-cell';
+    if (rawLink && OFFICIAL_PAGE_VISION_MISSION[`/${rawLink}`]) return `/${rawLink}`;
+
+    const t = (card?.title || '').toLowerCase();
+    if (/anti[\s-]*drug/i.test(t)) return '/anti-drug-club';
+    if (/placement/i.test(t)) return '/placement-training-cell';
+    if (/consumer\s+protection/i.test(t)) return '/consumer-protection-club';
+    if (/anti[\s-]*ragging|discipline/i.test(t)) return '/anti-ragging-cell';
+    if (/eco\s+club/i.test(t)) return '/eco-club';
+    if (/fine\s+arts/i.test(t)) return '/fine-arts-club';
+    if (/institution\s+innovation|iiedc/i.test(t)) return '/innovation-entrepreneurship';
+    if (/internal\s+grievances/i.test(t)) return '/internal-grievances-committee';
+    if (/iqac|internal\s+quality\s+assurance/i.test(t)) return '/iqac';
+    if (/junior\s+jci/i.test(t)) return '/junior-jci-wing';
+    if (/swayam|nptel/i.test(t)) return '/swayam-nptel';
+    if (/national\s+service\s+scheme|\bnss\b/i.test(t)) return '/nss';
+    if (/research\s+(&|and)\s+development/i.test(t)) return '/research-development-cell';
+    if (/rotaract/i.test(t)) return '/rotaract-club';
+    if (/red\s+ribbon/i.test(t)) return '/red-ribbon-club';
+    if (/voter\s+literacy/i.test(t)) return '/voter-literacy-club';
+    if (/women\s+empowerment/i.test(t)) return '/women-empowerment-cell';
+    if (/youth\s+red\s+cross/i.test(t)) return '/youth-red-cross';
+    return null;
+};
+
+const PROGRAM_SLUG_ALIASES = {
+    'bsc-computer-ai-ds': 'bsccomputer-ai-ds',
+    'bsc-artificial-intelligence-and-data-science': 'bsccomputer-ai-ds',
+    'bsc-information-technology': 'bscinformation-technology',
+    'bsc-cyber-security': 'bsccyber-security',
+    'bachelor-of-business-administration-bba': 'management',
+    'managementbba': 'management',
+    'bba': 'management',
+    'm-com': 'mcom',
+};
 
 const stripDegreeDots = (str) => {
     if (typeof str !== 'string') return str;
@@ -101,7 +147,7 @@ const runStartupSanitization = async () => {
         const programs = await Program.find().lean();
         for (const p of programs) {
             const setFields = {};
-            for (const field of ['title', 'about', 'vision']) {
+            for (const field of ['title', 'about']) {
                 if (p[field]) {
                     const next = sanitizeText(p[field]);
                     if (next !== p[field]) setFields[field] = next;
@@ -170,7 +216,7 @@ const runStartupSanitization = async () => {
         const activities = await Activities.find().lean();
         for (const act of activities) {
             const setFields = {};
-            for (const field of ['intro', 'vision', 'mission', 'objectives']) {
+            for (const field of ['intro', 'objectives']) {
                 if (act[field]) {
                     const next = stripCommaBeforeAnd(act[field]);
                     if (next !== act[field]) setFields[field] = next;
@@ -180,7 +226,7 @@ const runStartupSanitization = async () => {
                 let cardsChanged = false;
                 const nextCards = act.cards.map(card => {
                     const updated = { ...card };
-                    for (const field of ['intro', 'vision', 'mission', 'objectives']) {
+                    for (const field of ['intro', 'objectives']) {
                         if (updated[field]) {
                             const next = stripCommaBeforeAnd(updated[field]);
                             if (next !== updated[field]) {
@@ -293,12 +339,69 @@ const runStartupSanitization = async () => {
             }
         }
 
-        // 10. Ensure Vision & Mission document exists cleanly
-        await VisionMission.findOneAndUpdate(
-            { key: 'vision-mission' },
-            { $setOnInsert: { key: 'vision-mission', ...DEFAULT_VISION_MISSION } },
-            { upsert: true }
-        );
+        // 10. One-time idempotent sync for official College, Club/Cell, and Department Vision & Mission
+        const vmAlreadySynced = await VisionMission.findOne({ key: VM_SYNC_KEY }).lean();
+        if (!vmAlreadySynced) {
+            await VisionMission.findOneAndUpdate(
+                { key: 'vision-mission' },
+                { $set: OFFICIAL_COLLEGE_VISION_MISSION, $setOnInsert: { key: 'vision-mission' } },
+                { upsert: true }
+            );
+
+            const allActsForVm = await Activities.find().lean();
+            for (const act of allActsForVm) {
+                if (!Array.isArray(act.cards)) continue;
+                let changed = false;
+                const nextCards = act.cards.map((card) => {
+                    const matchedKey = resolvePageVisionMissionKey(card);
+                    const official = matchedKey ? OFFICIAL_PAGE_VISION_MISSION[matchedKey] : null;
+                    if (!official) return card;
+                    const nextVision = official.vision;
+                    const nextMission = Array.isArray(official.mission)
+                        ? official.mission.join('\n')
+                        : String(official.mission || '');
+                    if (card.vision !== nextVision || card.mission !== nextMission) {
+                        changed = true;
+                        return { ...card, vision: nextVision, mission: nextMission };
+                    }
+                    return card;
+                });
+                if (changed) {
+                    await Activities.updateOne({ _id: act._id }, { $set: { cards: nextCards } });
+                }
+            }
+
+            const allProgsForVm = await Program.find().lean();
+            for (const prog of allProgsForVm) {
+                const rawSlug = (prog.slug || '').toLowerCase().trim();
+                const mappedSlug = PROGRAM_SLUG_ALIASES[rawSlug] || rawSlug;
+                const officialDept = OFFICIAL_DEPARTMENT_VISION_MISSION[mappedSlug];
+                if (!officialDept) continue;
+                await Program.updateOne(
+                    { _id: prog._id },
+                    { $set: { vision: officialDept.vision, mission: officialDept.mission } }
+                );
+            }
+
+            await VisionMission.findOneAndUpdate(
+                { key: VM_SYNC_KEY },
+                {
+                    $setOnInsert: {
+                        key: VM_SYNC_KEY,
+                        visionTitle: 'sync',
+                        vision: 'synced',
+                        mission: 'synced',
+                    },
+                },
+                { upsert: true }
+            );
+        } else {
+            await VisionMission.findOneAndUpdate(
+                { key: 'vision-mission' },
+                { $setOnInsert: { key: 'vision-mission', ...DEFAULT_VISION_MISSION } },
+                { upsert: true }
+            );
+        }
 
         // 11. Sync content release timestamp when a new release is deployed
         await syncContentVersion();

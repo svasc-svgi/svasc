@@ -154,11 +154,9 @@ const PlacementCell = () => {
                     
                     <h2 className={styles.sectionTitle} style={{ textAlign: 'center', marginTop: '40px' }}>Mission</h2>
                     <ul style={{ paddingLeft: '20px', fontSize: '1.6rem', lineHeight: '1.8', color: '#4b5563', listStyleType: 'disc', textAlign: 'justify' }}>
-                        <li style={{ marginBottom: '12px' }}>To enhance students' employability through continuous training in aptitude, technical, communication and soft skills.</li>
-                        <li style={{ marginBottom: '12px' }}>To establish strong partnerships with leading industries and organizations for internships, training and campus recruitment.</li>
-                        <li style={{ marginBottom: '12px' }}>To prepare students for competitive recruitment processes through mock interviews, group discussions, resume-building and career counseling.</li>
-                        <li style={{ marginBottom: '12px' }}>To promote industry-oriented learning, innovation and lifelong professional development.</li>
-                        <li style={{ marginBottom: 0 }}>To achieve maximum placement opportunities while supporting students in building successful and ethical careers.</li>
+                        <li style={{ marginBottom: '12px' }}>To enhance students' employability through continuous training.</li>
+                        <li style={{ marginBottom: '12px' }}>To establish strong partnerships with leading industries.</li>
+                        <li style={{ marginBottom: 0 }}>To prepare students for competitive recruitment processes through mock interviews, group discussions, resume-building and career counselling.</li>
                     </ul>
                 </div>
             </section>

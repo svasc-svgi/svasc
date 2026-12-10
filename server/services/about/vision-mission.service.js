@@ -3,9 +3,13 @@ const VisionMission = require('../../models/about/vision-mission.model');
 const DEFAULT_VISION_MISSION = {
     visionTitle: 'Our Aspiration',
     vision:
-        'Shree Venkateshwara Arts and Science (Co-Education) College envisions emerging as a centre of academic excellence by providing inclusive, high-quality and value-based education. The institution is committed to empowering rural youth with knowledge, skills and sound values, enabling them to grow into responsible citizens who contribute meaningfully to the development of society.',
-    mission:
-        'The mission of the college is to make higher education accessible to every aspiring rural student and to support their holistic skill development. The institution strives to foster employability, entrepreneurship and research-oriented thinking among its learners, preparing them to meet the demands of a dynamic professional world. It works to bridge the rural\u2013urban educational divide through technology-enabled teaching and learning, and to provide a socially and environmentally conscious setting for students. Above all, the college is dedicated to creating a learner-centred environment that nurtures and promotes academic excellence.',
+        'To emerge as a centre of academic excellence by providing inclusive quality and value based education, empowering rural youth to become responsible citizens and contribute to societal development.',
+    mission: [
+        'To make higher education accessible to every aspiring rural student',
+        'To foster employability, entrepreneurship and research oriented thinking',
+        'To bridge the rural urban educational divide through technology enabled teaching and learning',
+        'To create a learner centred environment that promoted academic excellence',
+    ].join('\n'),
 };
 
 const getVisionMission = async () => {

@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const Activities = require('../models/activities.model');
+const { OFFICIAL_PAGE_VISION_MISSION } = require('../data/visionMissionData');
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/college-website';
 
@@ -196,6 +197,23 @@ const seedData = [
   }
 ];
 
+const TITLE_TO_PAGE_KEY = {
+  'fine arts club': '/fine-arts-club',
+  'rotaract club': '/rotaract-club',
+  'voter literacy club': '/voter-literacy-club',
+  'anti drug club': '/anti-drug-club',
+  'consumer protection club': '/consumer-protection-club',
+  'research and development cell': '/research-development-cell',
+  'women empowerment cell': '/women-empowerment-cell',
+  'placement and training cell': '/placement-training-cell',
+  'internal quality assurance cell (iqac)': '/iqac',
+  'anti ragging cell': '/anti-ragging-cell',
+  'internal grievances committee': '/internal-grievances-committee',
+  'national service scheme (nss)': '/nss',
+  'youth red cross (yrc)': '/youth-red-cross',
+  'swayam / nptel local chapter': '/swayam-nptel',
+};
+
 async function seed() {
   try {
     console.log('Connecting to MongoDB Atlas...');
@@ -205,8 +223,18 @@ async function seed() {
     
     console.log('Seeding Activities with structured categories & rich cards...');
     for (const item of seedData) {
-      await Activities.create(item);
-      console.log(`✅ Seeded: ${item.category} (${item.cards.length} cards)`);
+      const syncedCards = (item.cards || []).map((card) => {
+        const key = TITLE_TO_PAGE_KEY[(card.title || '').toLowerCase().trim()];
+        const official = key ? OFFICIAL_PAGE_VISION_MISSION[key] : null;
+        if (!official) return card;
+        return {
+          ...card,
+          vision: official.vision,
+          mission: Array.isArray(official.mission) ? official.mission.join('\n') : official.mission,
+        };
+      });
+      await Activities.create({ ...item, cards: syncedCards });
+      console.log(`✅ Seeded: ${item.category} (${syncedCards.length} cards)`);
     }
 
     console.log('\n🎉 ALL Activities, Cells, Committees & Clubs successfully seeded into MongoDB Atlas!');

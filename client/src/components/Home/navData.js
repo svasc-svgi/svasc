@@ -15,8 +15,7 @@ export const navData = {
             dropdown: [
                 { label: 'About Us', path: '/about' },
                 { label: 'Why SVASC', path: '/why-svasc' },
-                { label: 'Vision', path: '/vision-mission#vision' },
-                { label: 'Mission', path: '/vision-mission#mission' },
+                { label: 'Vision & Mission', path: '/vision-mission' },
                 { label: 'Awards & Achievements', path: '/awards' },
                 { label: 'Milestones', path: '/milestones' },
                 { label: 'Chairman Message', path: '/chairman' },

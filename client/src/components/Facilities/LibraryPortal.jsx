@@ -213,6 +213,35 @@ const LibraryPortal = () => {
                     </div>
                 </section>
 
+                {/* Department of Library Vision & Mission Section */}
+                <section className={styles.facilitiesSection} style={{ background: '#fafaf9' }}>
+                    <div className={styles.container}>
+                        <h2 className={styles.facilitiesTitle}>Vision &amp; Mission</h2>
+                        <div className={styles.facilitiesGrid} style={{ maxWidth: '1050px', margin: '0 auto', alignItems: 'stretch' }}>
+                            <div className={styles.facilityCard} style={{ textAlign: 'left', borderTop: '4px solid #2b3990' }}>
+                                <h3 className={styles.sectionsTitle} style={{ marginBottom: '14px', color: '#2b3990' }}>Vision</h3>
+                                <p className={styles.facilityText} style={{ lineHeight: '1.75', margin: 0 }}>
+                                    To be a premier knowledge resource centre that supports excellence in teaching, learning, research, innovation and lifelong learning by providing equitable access to quality information resources, modern technologies.
+                                </p>
+                            </div>
+                            <div className={styles.facilityCard} style={{ textAlign: 'left', borderTop: '4px solid #f59e0b' }}>
+                                <h3 className={styles.sectionsTitle} style={{ marginBottom: '14px', color: '#2b3990' }}>Mission</h3>
+                                <ul style={{ margin: 0, paddingLeft: '20px', listStyleType: 'disc', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    <li className={styles.facilityText} style={{ lineHeight: '1.65' }}>
+                                        To provide quality print and digital information resources for teaching, learning and research.
+                                    </li>
+                                    <li className={styles.facilityText} style={{ lineHeight: '1.65' }}>
+                                        To promote information literacy, lifelong learning and innovation.
+                                    </li>
+                                    <li className={styles.facilityText} style={{ lineHeight: '1.65' }}>
+                                        To provide a technology-enabled and user-friendly learning environment.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 {/* Computer Infrastructure Section */}
                 <section className={styles.facilitiesSection} style={{ background: '#f5f5f4' }}>
                     <div className={styles.container}>

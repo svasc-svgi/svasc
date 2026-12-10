@@ -750,11 +750,8 @@ const Alumni = () => {
                             </div>
                             <ul className={styles.bulletList}>
                                 <li>To establish and maintain effective communication between the institution and alumni.</li>
-                                <li>To encourage alumni participation in academic, cultural, social and professional activities of the institution.</li>
-                                <li>To provide career guidance, mentoring and placement support to current students through alumni interactions.</li>
-                                <li>To promote networking opportunities among alumni for professional growth and collaboration.</li>
-                                <li>To involve alumni in institutional development activities, research, innovation and community services.</li>
-                                <li>To preserve the values, traditions and achievements of the institution through active alumni engagement.</li>
+                                <li>To involve alumni in institutional development activities, research, innovation, and community services.</li>
+                                <li>To provide career guidance, mentor and support in placement.</li>
                             </ul>
                         </div>
                     </div>
