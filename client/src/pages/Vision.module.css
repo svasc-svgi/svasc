@@ -1,460 +1,804 @@
-/* Vision.module.css */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Montserrat:wght@300;400;500;600&family=Roboto+Condensed:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap');
 
 .visionPageWrapper {
     width: 100%;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-family: 'Poppins', 'Roboto', sans-serif;
+    overflow-x: hidden;
+}
+
+/* =========================================================
+   1. DEDICATED MISSION HERO SECTION (Homepage Hero Pattern)
+   ========================================================= */
+.heroSection {
     position: relative;
-    overflow: hidden;
-    background-color: #fff;
-    font-family: 'Roboto', sans-serif;
-}
-
-.visionContent {
     width: 100%;
-    transform: translateZ(0);
-}
-
-.visionBlock {
-    position: relative;
-    height: 100vh;
-    width: 100%;
-    overflow: hidden;
-}
-
-/* PARALLAX ITEMS */
-.itemParallaxMedia,
-.itemParallaxContent {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    transition: transform 0.3s ease-out;
-    will-change: transform;
-}
-
-.itemParallaxMedia {
-    z-index: 1;
-    overflow: hidden;
-}
-
-.itemParallaxMedia img {
-    position: absolute;
-
-
-    width: 120%;
-    height: 120%;
-    object-fit: cover;
-}
-
-.itemParallaxContent {
-    z-index: 2;
-    pointer-events: none;
-    /* Allow clicks to pass through if needed, though mainly text */
-}
-
-/* TYPOGRAPHY */
-.flexContainer {
+    height: 76vh;
+    min-height: 460px;
+    max-height: 680px;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background-color: #061838;
+    overflow: hidden;
+}
+
+.heroMedia {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+    z-index: 0;
 }
 
-.centeredContent {
-    margin: auto;
-    pointer-events: auto;
+.heroBgImage {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: center 32%;
+    display: block;
+    transform: scale(1.02);
+    transition: transform 1.2s ease;
 }
 
-.headLarge {
-    font-family: 'Inknut Antiqua', serif;
-    font-size: 9vw;
-    line-height: 1.1;
-    color: white;
-    margin: 0;
+.heroOverlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(6, 20, 50, 0.64) 0%,
+        rgba(11, 44, 93, 0.6) 52%,
+        rgba(4, 15, 38, 0.78) 100%
+    );
+    z-index: 1;
 }
 
-.headSmall {
-    font-family: 'Roboto Condensed', sans-serif;
-    font-size: 1.6rem;
-    letter-spacing: 0.4em;
+.heroContent {
+    position: relative;
+    z-index: 2;
+    max-width: 960px;
+    padding: 0 2.4rem;
+    animation: heroReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.heroEyebrow {
+    display: inline-block;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.25rem;
     font-weight: 600;
+    letter-spacing: 2.2px;
     text-transform: uppercase;
+    color: #ffe885;
+    margin-bottom: 1.2rem;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.heroMainTitle {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.8rem, 5.6vw, 6.2rem);
+    font-weight: 700;
+    line-height: 1.08;
+    color: #ffffff;
+    margin: 0;
+    letter-spacing: 1px;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.48);
+}
+
+.heroGold {
+    color: #FFD700;
+    position: relative;
+    display: inline-block;
+}
+
+.heroGold::after {
+    content: '';
+    display: block;
+    width: 68%;
+    height: 3.5px;
+    background: #FFD700;
+    margin: 1rem auto 0;
+    border-radius: 2px;
+}
+
+.heroSubTitle {
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(1.35rem, 2vw, 1.85rem);
+    font-weight: 300;
+    color: #e8edf5;
+    margin: 1.8rem auto 0;
+    max-width: 720px;
+    line-height: 1.55;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* =========================================================
+   2. SHARED TWO-COLUMN SPLIT & MOSAIC LAYOUT (Reference Pattern)
+   ========================================================= */
+.splitSection {
+    background: #ffffff;
+    padding: 9rem 4.8rem;
+    overflow: hidden;
+}
+
+.splitContainer {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 46%) minmax(0, 50%);
+    align-items: center;
+    justify-content: space-between;
+    gap: 5rem;
+}
+
+.descriptionCol {
+    color: #081c3a;
+    opacity: 0;
+    animation: revealUp 0.8s ease forwards;
+    animation-delay: 0.15s;
+}
+
+.sectionEyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: #0b2c5d;
+    margin-bottom: 1.4rem;
+}
+
+.sectionEyebrow::before {
+    content: '';
+    width: 28px;
+    height: 3px;
+    background: #ffc100;
+    border-radius: 2px;
+}
+
+.splitTitle {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.2rem, 4.4vw, 4.8rem);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0 0 2.4rem 0;
+    color: #081c3a;
+}
+
+.brandGradientText {
+    font-family: 'Playfair Display', serif;
+    background-image: linear-gradient(
+        105deg,
+        #061838 0%,
+        #0b2c5d 48%,
+        #184287 82%,
+        #9a6a00 100%
+    );
+    color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+}
+
+.splitParagraph {
+    font-family: 'Roboto', 'Poppins', sans-serif;
+    font-size: 1.75rem;
+    line-height: 1.78;
+    color: #334155;
+    margin: 0;
+    text-align: justify;
+    opacity: 0;
+    animation: revealUp 0.8s ease forwards;
+    animation-delay: 0.35s;
+}
+
+/* Right-Side 3x3 Balanced Organic Mosaic (.users-color-container inspired) */
+.mosaicContainer {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 1.8rem;
+    width: 100%;
+    max-width: 540px;
+    justify-self: center;
+}
+
+.mosaicItem {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    box-shadow:
+        0 10px 22px rgba(8, 28, 58, 0.14),
+        inset 0 2px 2px rgba(255, 255, 255, 0.22);
+    animation: fadeInScale 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: calc(0.08s * var(--i));
+    opacity: 0;
+    overflow: hidden;
+    display: block;
+}
+
+/* Signature asymmetric rounded shapes from reference design */
+.mosaicItem:nth-child(1) {
+    border-radius: 50% 50% 0 50%;
+}
+
+.mosaicItem:nth-child(2) {
+    border-radius: 50% 50% 0 0;
+}
+
+.mosaicItem:nth-child(3) {
+    border-radius: 50%;
+}
+
+.mosaicItem:nth-child(4) {
+    border-radius: 0 50% 50% 0;
+}
+
+.mosaicItem:nth-child(5) {
+    border-radius: 0 50% 50% 50%;
+}
+
+.mosaicItem:nth-child(6) {
+    border-radius: 50% 0 0 50%;
+}
+
+.mosaicItem:nth-child(7) {
+    border-radius: 0 50% 50% 0;
+}
+
+.mosaicItem:nth-child(8) {
+    border-radius: 50% 0 50% 50%;
+}
+
+.mosaicItem:nth-child(9) {
+    border-radius: 50% 0 0 0;
+}
+
+.mosaicToneGold {
+    background: linear-gradient(135deg, #ffc100 0%, #f4b400 100%);
+}
+
+.mosaicToneNavy {
+    background: linear-gradient(135deg, #0b2c5d 0%, #181E4B 100%);
+}
+
+.mosaicToneDeepNavy {
+    background: linear-gradient(135deg, #081c3a 0%, #0b2c5d 100%);
+}
+
+.mosaicToneRoyal {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2b4c9b 100%);
+}
+
+.mosaicToneIce {
+    background: linear-gradient(135deg, #dbe7f6 0%, #eef3fb 100%);
+    border: 1px solid rgba(11, 44, 93, 0.12);
+}
+
+.mosaicToneCream {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+}
+
+.mosaicPhotoFrame {
+    background-color: #0b2c5d;
+    border: 2px solid rgba(255, 193, 0, 0.35);
+}
+
+.mosaicPhoto {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Tailored focal points so faces & key activity stay clearly framed */
+.focusStudentMonitor {
+    object-position: 82% 28%;
+}
+
+.focusMentorStudent {
+    object-position: 70% 24%;
+}
+
+.focusLabStudents {
+    object-position: 28% 28%;
+}
+
+.focusDrawingCraft {
+    object-position: 50% 45%;
+}
+
+/* =========================================================
+   3. MISSION STATEMENTS BAND
+   ========================================================= */
+.missionSection {
+    background: linear-gradient(135deg, #061838 0%, #0b2c5d 56%, #133c7c 100%);
+    padding: 8.4rem 4.8rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.missionSection::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    background: #ffc100;
+}
+
+.missionContainer {
+    max-width: 1240px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+}
+
+.missionHeader {
+    text-align: center;
+    margin-bottom: 4.8rem;
+}
+
+.missionEyebrow {
+    display: inline-block;
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    color: #FFD700;
     margin-bottom: 1rem;
 }
 
-.headCentered {
-    text-align: center;
+.missionHeading {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.4rem, 4.8vw, 5.2rem);
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+    letter-spacing: 0.06em;
 }
 
-/* PARAGRAPH – BLACK */
-.copy {
-    max-width: 600px;
-    margin: 0 auto 1.7rem auto;
-    padding: 0 1.5rem;
-    font-family: 'Roboto', sans-serif;
-    font-size: 1.6rem;
-    word-wrap: break-word;
-    line-height: 1.9;
-    color: black;
-    text-align: center;
+.missionGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.4rem;
 }
 
-.missionText {
-    color: black;
-    font-weight: 500;
-    font-size: 1.6rem;
+.missionCard {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 215, 0, 0.28);
+    border-radius: 20px 4px 20px 20px;
+    padding: 2.8rem 3rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 2rem;
+    backdrop-filter: blur(6px);
+    transition: transform 0.25s ease, border-color 0.25s ease;
 }
 
-.captionText {
-    font-size: 1.4rem;
-    line-height: 1.6;
-    color: #333;
-    padding: 1rem 2rem;
-    text-align: inherit;
+.missionCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 215, 0, 0.65);
 }
 
-/* LANDING LINE */
-.sectionLanding::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 24%;
-    width: 10px;
-    height: 80%;
+.missionIndex {
+    flex-shrink: 0;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 50% 50% 0 50%;
     background: #ffc100;
-    z-index: 3;
-    transform: translateY(-13vw);
-}
-
-.landingContent {
-    padding-left: 30%;
-}
-
-/* INTRO LINE */
-.sectionIntro {
-    background-color: white;
+    color: #061838;
+    font-family: 'Roboto Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1.7rem;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.sectionIntro::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 10px;
-    height: 80%;
+.missionCardText {
+    font-family: 'Roboto', 'Poppins', sans-serif;
+    font-size: 1.7rem;
+    line-height: 1.7;
+    color: #f8fafc;
+    margin: 0;
+}
+
+/* =========================================================
+   4. INSTITUTIONAL OBJECTIVES / PILLARS SECTION
+   ========================================================= */
+.objectivesSection {
     background: #f2f5f7;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
+    padding: 8rem 4.8rem;
 }
 
-/* IMAGE GRID */
-.imgGrid {
-    flex-direction: column;
-    justify-content: space-around;
-    padding: 2rem 0;
+.objectivesContainer {
+    max-width: 1240px;
+    margin: 0 auto;
 }
 
-.imgGridItem {
-    position: relative;
-    width: 100%;
-    max-width: 900px;
-    margin: auto;
-    pointer-events: auto;
+.objectivesGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.8rem;
 }
 
-.imgGridItem img {
-    display: block;
-    width: 50%;
-    height: 40vh;
-    object-fit: cover;
+.objectiveCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 4px solid #0b2c5d;
+    border-radius: 22px 4px 22px 22px;
+    padding: 3.2rem;
+    box-shadow: 0 10px 28px rgba(8, 28, 58, 0.06);
 }
 
-.typeLeft img {
-    margin-right: auto;
+.objectiveCard:nth-child(even) {
+    border-top-color: #ffc100;
+    border-radius: 4px 22px 22px 22px;
 }
 
-.typeRight img {
-    margin-left: auto;
+.objectiveCardTop {
+    display: flex;
+    align-items: center;
+    gap: 1.4rem;
+    margin-bottom: 1.8rem;
 }
 
-/* FIXED ALIGNMENT */
-.imgCaption {
-    position: absolute;
-    top: 50%;
-    width: 50%;
-    transform: translateY(-50%);
+.objectiveTag {
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: 50%;
+    background: #eef3fb;
+    color: #0b2c5d;
+    font-family: 'Roboto Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1.45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
-.imgCaption * {
-    text-align: left;
-    padding: 0 2rem;
+.objectiveTitle {
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 2.15rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #0b2c5d;
+    margin: 0;
 }
 
-.imgCaption .objectivesList {
+.objectivesList {
     list-style: none;
-    margin: 0.75rem 0 0;
-    padding: 0 2rem;
+    margin: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
 }
 
-.imgCaption .objectivesList li {
+.objectivesList li {
     display: flex;
     align-items: flex-start;
-    gap: 0.9rem;
-    padding: 0;
-    font-size: 1.4rem;
-    line-height: 1.6;
-    color: #333;
+    gap: 1rem;
+    font-family: 'Roboto', sans-serif;
+    font-size: 1.55rem;
+    line-height: 1.65;
+    color: #334155;
     text-align: left;
 }
 
-.imgCaption .objectivesList li::before {
-    content: "✦";
-    color: #ffc100;
-    font-size: 1.35rem;
-    line-height: 1.4;
+.objectivesList li::before {
+    content: '✦';
+    color: #e09f00;
+    font-size: 1.4rem;
+    line-height: 1.45;
     flex-shrink: 0;
-    text-shadow: 0 1px 2px rgba(24, 30, 75, 0.25);
 }
 
-.typeLeft .imgCaption {
-    right: 0;
-}
-
-.typeRight .imgCaption {
-    left: 0;
-}
-
-/* END LINE */
-.sectionEnd::before {
-    content: "";
-    position: absolute;
-    left: 24%;
-    width: 10px;
-    height: 80%;
-    background: #ffc100;
-    z-index: 3;
-
-    transform: translateY(8vw);
-}
-
-/* CORE VALUES SECTION */
+/* =========================================================
+   5. CORE VALUES SECTION (Reference Split + Mosaic Showcase)
+   ========================================================= */
 .coreSection {
-    width: 100vw;
-    position: relative;
-    /* Since parent wrapper is already broken out, this should just be 100% or inherit, but explicitly 100vw is safer if context changes */
-    width: 100%;
-    padding: 10rem 0;
-    text-align: center;
     background: #ffffff;
-}
-
-.coreSection::before {
-    content: "Objectives";
-    position: absolute;
-    top: 45%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: clamp(60px, 15vw, 200px);
-    font-weight: 700;
-    color: rgba(0, 0, 0, 0.04);
-    white-space: nowrap;
-    z-index: 0;
+    padding: 9rem 4.8rem;
+    overflow: hidden;
 }
 
 .smallHeading {
-    font-size: 15px;
-    color: #000;
-    margin-bottom: 8px;
-    position: relative;
-    z-index: 2;
     font-family: 'Poppins', sans-serif;
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: #0b2c5d;
+    margin: 0 0 0.6rem 0;
 }
 
-.mainHeading {
-    font-size: 44px;
-    font-weight: 700;
-    color: #1f2a7c;
-    margin-bottom: 80px;
-    position: relative;
-    z-index: 2;
-    font-family: 'Poppins', sans-serif;
+.valuesGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.6rem;
+    margin-top: 2.6rem;
 }
 
-@media (max-width: 768px) {
-    .mainHeading {
-        font-size: 32px;
-        margin-bottom: 40px;
-        padding: 0 20px;
-    }
-}
-
-.valuesWrapper {
+.valueCard {
+    background: #f8fafc;
+    border: 2px solid #f4c430;
+    border-radius: 999px;
+    padding: 1.5rem 2rem;
     display: flex;
-    justify-content: center;
     align-items: center;
-    position: relative;
-    z-index: 2;
+    gap: 1.4rem;
+    box-shadow: 0 10px 24px rgba(8, 28, 58, 0.05);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.valueCircle {
-    width: 240px;
-    height: 240px;
-    background: #ffffff;
+.valueCard:last-child {
+    grid-column: span 2;
+    max-width: 340px;
+    width: 100%;
+    justify-self: center;
+}
+
+.valueCard:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(8, 28, 58, 0.1);
+}
+
+.valueIcon {
+    width: 3.8rem;
+    height: 3.8rem;
     border-radius: 50%;
-    border: 2.5px solid #f4c430;
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.06);
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
     align-items: center;
-    padding: 28px;
-    text-align: center;
-    transition: transform 0.3s ease;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0.75rem;
 }
 
-
-
-.valueCircle:not(:first-child) {
-    margin-left: -55px;
-}
-
-.icon {
-    width: 46px;
-    height: 46px;
-    margin-bottom: 18px;
-}
-
-.icon svg {
+.valueIcon svg {
     width: 100%;
     height: 100%;
-    stroke: #000;
+    stroke: #0b2c5d;
     fill: none;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
-.valueCircle p {
-    font-size: 15px;
-    font-weight: 500;
-    color: #000;
-    line-height: 1.4;
+.valueLabel {
     font-family: 'Poppins', sans-serif;
+    font-size: 1.45rem;
+    font-weight: 500;
+    line-height: 1.38;
+    color: #0f172a;
     margin: 0;
 }
 
-@media(max-width: 1024px) {
-    .valuesWrapper {
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
+/* Right-side organic mosaic for Core Values utilizing drawing.jpg */
+.coreMosaicContainer {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 1.8rem;
+    width: 100%;
+    max-width: 520px;
+    justify-self: center;
+}
 
-    .valueCircle {
-        margin: 20px !important;
+.coreTile {
+    width: 100%;
+    min-height: 120px;
+    aspect-ratio: 1 / 1;
+    box-shadow:
+        0 10px 22px rgba(8, 28, 58, 0.14),
+        inset 0 2px 2px rgba(255, 255, 255, 0.2);
+    animation: fadeInScale 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: calc(0.08s * var(--i));
+    opacity: 0;
+    overflow: hidden;
+    display: block;
+}
+
+.coreTileRoyal {
+    background: linear-gradient(135deg, #181E4B 0%, #0b2c5d 100%);
+    border-radius: 50% 50% 0 50%;
+}
+
+.coreTileGold {
+    background: linear-gradient(135deg, #ffc100 0%, #f4b400 100%);
+    border-radius: 50% 0 50% 50%;
+}
+
+.coreTilePhotoSpan {
+    grid-column: 2 / span 2;
+    grid-row: 1 / span 2;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    height: 100%;
+    border-radius: 42% 0 42% 42%;
+    background: #0b2c5d;
+    border: 3px solid rgba(255, 193, 0, 0.45);
+}
+
+.coreTileCream {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-radius: 0 50% 50% 0;
+}
+
+.coreTileNavy {
+    background: linear-gradient(135deg, #0b2c5d 0%, #1e3a8a 100%);
+    border-radius: 50%;
+}
+
+.coreTileIce {
+    background: linear-gradient(135deg, #dbe7f6 0%, #eef3fb 100%);
+    border-radius: 50% 0 0 0;
+}
+
+/* =========================================================
+   ANIMATIONS
+   ========================================================= */
+@keyframes fadeInScale {
+    0% {
+        opacity: 0;
+        transform: scale(0.82);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
     }
 }
 
-@media(max-width: 480px) {
-    .valueCircle {
-        width: 190px !important;
-        height: 190px !important;
-        margin: 10px !important;
-        padding: 16px;
+@keyframes revealUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 }
 
-@media(max-width: 768px) {
-    .headLarge {
-        font-size: 15vw;
+@keyframes heroReveal {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .heroContent,
+    .descriptionCol,
+    .splitParagraph,
+    .mosaicItem,
+    .coreTile {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
+/* =========================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================= */
+@media (max-width: 1024px) {
+    .heroSection {
+        height: 54vh;
+        min-height: 360px;
     }
 
-    .imgGridItem {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .imgGridItem img {
-        width: 100%;
-        height: 30vh;
-    }
-
-    .imgCaption {
-        position: relative;
-        width: 100%;
-        transform: none;
-        padding: 2rem 0;
-        top: 0;
-        text-align: center;
-    }
-
-    .typeLeft .imgCaption,
-    .typeRight .imgCaption {
-        left: 0;
-        right: 0;
-        text-align: center;
-    }
-
-    .imgCaption * {
-        text-align: center;
-    }
-
-    .imgCaption .objectivesList li {
-        text-align: left;
-        font-size: 1.25rem;
-    }
-
-    .landingContent {
-        padding-left: 0;
-        text-align: center;
-    }
-
-    .sectionLanding::before,
-    .sectionEnd::before {
-        display: none;
-    }
-
-    .missionText {
-        font-size: 1.3rem;
-        padding: 0 2rem;
-    }
-
-    .headSmall {
-        font-size: 1.2rem;
-        letter-spacing: 0.2em;
-    }
-
-    .copy {
-        font-size: 1.3rem;
-        line-height: 1.6;
-    }
-
+    .splitSection,
     .coreSection {
-        padding: 6rem 0;
+        padding: 7rem 3.2rem;
     }
 
-    .valueCircle {
-        width: 180px;
-        height: 180px;
-        padding: 15px;
+    .missionSection,
+    .objectivesSection {
+        padding: 6.4rem 3.2rem;
     }
 
-    .valueCircle p {
-        font-size: 13px;
+    .splitContainer {
+        grid-template-columns: minmax(0, 48%) minmax(0, 48%);
+        gap: 3.6rem;
     }
 }
 
-@media (max-width: 480px) {
-    .headLarge {
-        font-size: 20vw;
+@media (max-width: 900px) {
+    .splitContainer {
+        grid-template-columns: 1fr;
+        gap: 4rem;
     }
 
-    .valueCircle {
-        width: 150px;
-        height: 150px;
+    .mosaicContainer,
+    .coreMosaicContainer {
+        order: -1;
+        max-width: 440px;
+    }
+
+    .descriptionCol {
+        text-align: center;
+    }
+
+    .sectionEyebrow {
+        justify-content: center;
+    }
+
+    .splitParagraph {
+        text-align: justify;
+    }
+
+    .missionGrid,
+    .objectivesGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .valuesGrid {
+        text-align: left;
+    }
+}
+
+@media (max-width: 640px) {
+    .heroSection {
+        height: auto;
+        min-height: 320px;
+        padding: 4.8rem 0;
+    }
+
+    .heroEyebrow {
+        font-size: 1.05rem;
+        letter-spacing: 1.2px;
+        line-height: 1.45;
+    }
+
+    .heroSubTitle {
+        letter-spacing: 0.8px;
+    }
+
+    .splitSection,
+    .coreSection,
+    .missionSection,
+    .objectivesSection {
+        padding: 5.2rem 2rem;
+    }
+
+    .mosaicContainer,
+    .coreMosaicContainer {
+        gap: 1.2rem;
+        max-width: 360px;
+    }
+
+    .coreTile {
+        min-height: 86px;
+    }
+
+    .valuesGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .valueCard,
+    .valueCard:last-child {
+        grid-column: auto;
+        max-width: none;
+        border-radius: 18px;
+        padding: 1.4rem 1.6rem;
+    }
+
+    .missionCard,
+    .objectiveCard {
+        padding: 2.2rem 2rem;
     }
 }
