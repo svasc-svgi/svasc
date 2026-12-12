@@ -89,7 +89,15 @@ const ValuesCarousel = () => {
     }, []);
 
     const defaultIndex = slides.length > 1 ? 1 : 0;
-    const renderSlides = slides.length > 2 && slides.length < 6 ? [...slides, ...slides] : slides;
+    const renderSlides = (() => {
+        if (!slides.length) return [];
+        if (slides.length >= 6) return slides;
+        const expanded = [...slides];
+        while (expanded.length < 6) {
+            expanded.push(...slides);
+        }
+        return expanded;
+    })();
 
     useEffect(() => {
         const swiper = swiperRef.current;
@@ -334,10 +342,10 @@ const ValuesCarousel = () => {
                     320: {
                         slidesPerView: 1.5
                     },
-                    600: {
-                        slidesPerView: 2
+                    768: {
+                        slidesPerView: 3
                     },
-                    992: {
+                    1024: {
                         slidesPerView: 3
                     }
                 }}

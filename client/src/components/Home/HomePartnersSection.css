@@ -2,11 +2,11 @@
     position: relative;
     width: 100%;
     background:
-        radial-gradient(circle at 12% 22%, rgba(253, 224, 71, 0.34) 0%, rgba(255, 255, 255, 0) 36%),
-        radial-gradient(circle at 28% 58%, rgba(59, 130, 246, 0.16) 0%, rgba(255, 255, 255, 0) 42%),
-        radial-gradient(circle at 18% 88%, rgba(250, 204, 21, 0.26) 0%, rgba(255, 255, 255, 0) 36%),
-        linear-gradient(135deg, #e9eff8 0%, #f5f8fd 48%, #ffffff 100%);
-    padding: 60px 0 68px;
+        radial-gradient(circle at 12% 20%, rgba(253, 224, 71, 0.45) 0%, rgba(255, 255, 255, 0) 34%),
+        radial-gradient(circle at 26% 52%, rgba(96, 165, 250, 0.32) 0%, rgba(255, 255, 255, 0) 38%),
+        radial-gradient(circle at 16% 84%, rgba(250, 204, 21, 0.38) 0%, rgba(255, 255, 255, 0) 34%),
+        linear-gradient(135deg, #e0ecfa 0%, #f1f6fd 48%, #ffffff 100%);
+    padding: 58px 0 64px;
     border-bottom: 1px solid #e2e8f0;
     overflow: hidden;
 }
@@ -31,16 +31,7 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding: 18px;
-    border-radius: 26px;
-    background: linear-gradient(
-        145deg,
-        rgba(11, 44, 93, 0.08) 0%,
-        rgba(250, 204, 21, 0.12) 55%,
-        rgba(30, 64, 175, 0.07) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.65);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    padding: 6px 0;
 }
 
 .svasc-hp-highlights::before,
@@ -50,22 +41,23 @@
     border-radius: 50%;
     pointer-events: none;
     z-index: 0;
+    filter: blur(6px);
 }
 
 .svasc-hp-highlights::before {
-    width: 170px;
-    height: 170px;
-    top: -18px;
-    right: -12px;
-    background: radial-gradient(circle, rgba(253, 224, 71, 0.42) 0%, rgba(253, 224, 71, 0) 70%);
+    width: 240px;
+    height: 240px;
+    top: 12px;
+    right: 12px;
+    background: radial-gradient(circle, rgba(250, 204, 21, 0.42) 0%, rgba(253, 224, 71, 0.14) 52%, rgba(253, 224, 71, 0) 74%);
 }
 
 .svasc-hp-highlights::after {
-    width: 190px;
-    height: 190px;
-    bottom: -24px;
-    left: -14px;
-    background: radial-gradient(circle, rgba(11, 44, 93, 0.22) 0%, rgba(11, 44, 93, 0) 72%);
+    width: 260px;
+    height: 260px;
+    bottom: 8px;
+    left: 16px;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, rgba(147, 197, 253, 0.12) 52%, rgba(147, 197, 253, 0) 74%);
 }
 
 .svasc-hp-highlight-item {
@@ -78,18 +70,18 @@
     border-radius: 20px;
     background: linear-gradient(
         135deg,
-        rgba(255, 255, 255, 0.48) 0%,
-        rgba(255, 255, 255, 0.24) 60%,
-        rgba(255, 255, 255, 0.34) 100%
+        rgba(255, 255, 255, 0.26) 0%,
+        rgba(255, 255, 255, 0.08) 55%,
+        rgba(255, 255, 255, 0.18) 100%
     );
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
-    border: 1.5px solid rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.8);
     box-shadow:
-        0 12px 32px rgba(11, 44, 93, 0.1),
-        0 2px 8px rgba(15, 23, 42, 0.05),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
-        inset 0 -1px 2px rgba(11, 44, 93, 0.06);
+        0 12px 32px rgba(11, 44, 93, 0.09),
+        0 2px 8px rgba(15, 23, 42, 0.04),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.94),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.35);
     transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
 }
 
@@ -97,13 +89,14 @@
     transform: translateY(-3px);
     background: linear-gradient(
         135deg,
-        rgba(255, 255, 255, 0.62) 0%,
-        rgba(255, 255, 255, 0.32) 100%
+        rgba(255, 255, 255, 0.36) 0%,
+        rgba(255, 255, 255, 0.14) 55%,
+        rgba(255, 255, 255, 0.24) 100%
     );
-    border-color: rgba(255, 255, 255, 0.95);
+    border-color: rgba(255, 255, 255, 0.96);
     box-shadow:
-        0 18px 38px rgba(11, 44, 93, 0.14),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.98);
+        0 18px 38px rgba(11, 44, 93, 0.13),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.98);
 }
 
 .svasc-hp-highlight-icon {
@@ -111,13 +104,13 @@
     width: 52px;
     height: 52px;
     border-radius: 14px;
-    background: linear-gradient(145deg, rgba(254, 249, 195, 0.72) 0%, rgba(253, 224, 71, 0.34) 100%);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: linear-gradient(145deg, rgba(254, 249, 195, 0.45) 0%, rgba(253, 224, 71, 0.18) 100%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
     border: 1.5px solid rgba(250, 204, 21, 0.65);
     box-shadow:
-        0 6px 18px rgba(234, 179, 8, 0.22),
-        inset 0 1px 1px rgba(255, 255, 255, 0.88);
+        0 6px 18px rgba(234, 179, 8, 0.18),
+        inset 0 1px 1px rgba(255, 255, 255, 0.85);
     color: #0b2c5d;
     display: flex;
     align-items: center;
@@ -160,7 +153,7 @@
     font-family: 'Roboto', sans-serif;
     font-size: 15px;
     line-height: 1.62;
-    color: #334155;
+    color: #1e293b;
     margin: 0;
 }
 
@@ -193,7 +186,6 @@
     }
 
     .svasc-hp-highlights {
-        padding: 14px;
         gap: 14px;
     }
 
@@ -216,10 +208,6 @@
     .svasc-hp-grid {
         grid-template-columns: 1fr;
         gap: 28px;
-    }
-
-    .svasc-hp-highlights {
-        padding: 14px;
     }
 
     .svasc-hp-highlight-item {
