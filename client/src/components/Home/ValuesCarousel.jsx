@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Pagination } from 'swiper/modules';
+import { EffectCoverflow } from 'swiper/modules';
 import { getValueSlides } from '../../services/homeService';
 
 // Import Swiper styles
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
-import 'swiper/css/pagination';
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
 
@@ -48,6 +47,7 @@ const defaultSlides = [
 const ValuesCarousel = () => {
     const swiperRef = useRef(null);
     const hasInteractedRef = useRef(false);
+    const [activeRealIndex, setActiveRealIndex] = useState(1);
     const [slides, setSlides] = useState(() => {
         try {
             const cached = localStorage.getItem('svasc_cached_value_slides');
@@ -88,16 +88,19 @@ const ValuesCarousel = () => {
         fetchSlides();
     }, []);
 
+    const defaultIndex = slides.length > 1 ? 1 : 0;
+    const renderSlides = slides.length > 2 && slides.length < 6 ? [...slides, ...slides] : slides;
+
     useEffect(() => {
         const swiper = swiperRef.current;
         if (!swiper || hasInteractedRef.current) return;
-        const targetIndex = slides.length > 1 ? 1 : 0;
-        if (typeof swiper.slideToLoop === 'function' && slides.length > 2) {
-            swiper.slideToLoop(targetIndex, 0);
+        setActiveRealIndex(defaultIndex);
+        if (typeof swiper.slideToLoop === 'function' && renderSlides.length > 2) {
+            swiper.slideToLoop(defaultIndex, 0);
         } else if (typeof swiper.slideTo === 'function') {
-            swiper.slideTo(targetIndex, 0);
+            swiper.slideTo(defaultIndex, 0);
         }
-    }, [slides]);
+    }, [slides, defaultIndex, renderSlides.length]);
 
     return (
         <div className="values-carousel-scope">
@@ -177,6 +180,17 @@ const ValuesCarousel = () => {
             border-radius: 10px;
         }
 
+        .values-carousel-scope .custom-pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: -26px;
+            padding-bottom: 24px;
+            position: relative;
+            z-index: 5;
+        }
+
         .values-carousel-scope .swiper-pagination-bullet {
             background: #696969;
             transition: all 0.5s ease 0s;
@@ -185,6 +199,9 @@ const ValuesCarousel = () => {
             height: 8px;
             display: inline-block;
             opacity: 1;
+            border: none;
+            cursor: pointer;
+            padding: 0;
         }
 
         .values-carousel-scope .swiper-pagination-bullet-active {
@@ -283,24 +300,28 @@ const ValuesCarousel = () => {
             </div>
 
             <Swiper
+                key={`values-swiper-${renderSlides.length}`}
                 effect={'coverflow'}
                 grabCursor={true}
                 centeredSlides={true}
-                initialSlide={slides.length > 1 ? 1 : 0}
+                initialSlide={defaultIndex}
                 onSwiper={(swiper) => {
                     swiperRef.current = swiper;
-                    const targetIndex = slides.length > 1 ? 1 : 0;
-                    if (typeof swiper.slideToLoop === 'function' && slides.length > 2) {
-                        swiper.slideToLoop(targetIndex, 0);
+                    if (typeof swiper.slideToLoop === 'function' && renderSlides.length > 2) {
+                        swiper.slideToLoop(defaultIndex, 0);
                     } else {
-                        swiper.slideTo(targetIndex, 0);
+                        swiper.slideTo(defaultIndex, 0);
                     }
+                    setActiveRealIndex((swiper.realIndex ?? defaultIndex) % slides.length);
+                }}
+                onSlideChange={(swiper) => {
+                    setActiveRealIndex((swiper.realIndex ?? 0) % slides.length);
                 }}
                 onTouchStart={() => { hasInteractedRef.current = true; }}
                 onSlideChangeTransitionStart={(swiper) => {
                     if (swiper.touches?.diff) hasInteractedRef.current = true;
                 }}
-                loop={slides.length > 2}
+                loop={renderSlides.length > 2}
                 slidesPerView={'auto'}
                 coverflowEffect={{
                     rotate: 50,
@@ -309,7 +330,6 @@ const ValuesCarousel = () => {
                     modifier: 1,
                     slideShadows: true,
                 }}
-                pagination={{ clickable: true }}
                 breakpoints={{
                     320: {
                         slidesPerView: 1.5
@@ -321,11 +341,11 @@ const ValuesCarousel = () => {
                         slidesPerView: 3
                     }
                 }}
-                modules={[EffectCoverflow, Pagination]}
+                modules={[EffectCoverflow]}
                 className="swiper"
             >
-                {slides.map((slide, index) => (
-                    <SwiperSlide key={slide._id || index} style={{ backgroundImage: `url(${slide.backgroundImage})` }}>
+                {renderSlides.map((slide, index) => (
+                    <SwiperSlide key={`${slide._id || 'val'}-${index}`} style={{ backgroundImage: `url(${slide.backgroundImage})` }}>
                         <div className="info">
                             <span title="Value 1">{slide.field1}</span>
                             <span title="Value 2">{slide.field2}</span>
@@ -336,6 +356,30 @@ const ValuesCarousel = () => {
                     </SwiperSlide>
                 ))}
             </Swiper>
+
+            {slides.length > 1 && (
+                <div className="custom-pagination" aria-label="Unique Values pagination">
+                    {slides.map((_, dotIndex) => (
+                        <button
+                            key={dotIndex}
+                            type="button"
+                            aria-label={`View value card ${dotIndex + 1}`}
+                            className={`swiper-pagination-bullet ${activeRealIndex === dotIndex ? 'swiper-pagination-bullet-active' : ''}`}
+                            onClick={() => {
+                                hasInteractedRef.current = true;
+                                const swiper = swiperRef.current;
+                                if (!swiper) return;
+                                if (typeof swiper.slideToLoop === 'function' && renderSlides.length > 2) {
+                                    swiper.slideToLoop(dotIndex, 400);
+                                } else {
+                                    swiper.slideTo(dotIndex, 400);
+                                }
+                                setActiveRealIndex(dotIndex);
+                            }}
+                        />
+                    ))}
+                </div>
+            )}
         </div>
     );
 };

@@ -39,8 +39,8 @@
 #svasc-events-section .blog-card-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 30px;
-    max-width: 1400px;
+    gap: 22px;
+    max-width: 1200px;
     margin: auto;
 }
 
@@ -49,10 +49,10 @@
     display: flex;
     flex-direction: column;
     background: #fff;
-    border-radius: 5px;
+    border-radius: 8px;
     overflow: hidden;
-    box-shadow: 0 3px 7px -1px rgba(0, 0, 0, .1);
-    line-height: 1.4;
+    box-shadow: 0 3px 10px -1px rgba(0, 0, 0, .1);
+    line-height: 1.38;
     position: relative;
 }
 
@@ -69,7 +69,7 @@
 /* META */
 #svasc-events-section .meta {
     position: relative;
-    height: 200px;
+    height: 168px;
     overflow: hidden;
 }
 
@@ -89,8 +89,8 @@
     right: 0;
     background: linear-gradient(to top, rgba(8, 24, 56, 0.94) 0%, rgba(15, 23, 42, 0.65) 70%, transparent 100%);
     color: #fff;
-    padding: 16px 18px;
-    font-size: 15px;
+    padding: 10px 14px;
+    font-size: 14.5px;
     display: flex;
     align-items: flex-end;
     z-index: 2;
@@ -105,10 +105,10 @@
 
 #svasc-events-section .details ul li {
     display: block;
-    margin-bottom: 4px;
-    font-size: 15px;
+    margin-bottom: 2px;
+    font-size: 14.5px;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.35;
     color: #ffffff;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
@@ -134,7 +134,7 @@
 
 /* DESCRIPTION */
 #svasc-events-section .description {
-    padding: 1rem;
+    padding: 13px 16px;
     position: relative;
     z-index: 1;
 }
@@ -142,14 +142,14 @@
 #svasc-events-section .date-badge {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    font-size: 13.5px;
+    gap: 6px;
+    font-size: 12px;
     font-weight: 600;
     color: #0b2c5d;
     background: #eef2f8;
-    padding: 6px 12px;
-    border-radius: 6px;
-    margin-bottom: 10px;
+    padding: 3px 9px;
+    border-radius: 5px;
+    margin-bottom: 6px;
 }
 
 #svasc-events-section .date-badge i {
@@ -158,34 +158,39 @@
 
 #svasc-events-section .description h1 {
     font-family: 'Poppins', sans-serif;
-    font-size: clamp(22px, 2vw, 27px);
+    font-size: clamp(22px, 1.85vw, 25px);
     font-weight: 700;
-    line-height: 1.28;
+    line-height: 1.22;
     color: #0b2c5d;
     margin: 0;
 }
 
 #svasc-events-section .description h2 {
     font-family: 'Poppins', sans-serif;
-    font-size: clamp(15px, 1.3vw, 17px);
+    font-size: clamp(14.5px, 1.2vw, 16.5px);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #475569;
-    margin-top: 8px;
+    margin-top: 5px;
+    margin-bottom: 0;
 }
 
 #svasc-events-section .description p {
-    margin-top: 1rem;
+    font-size: 14px;
+    line-height: 1.46;
+    color: #334155;
+    margin-top: 10px;
+    margin-bottom: 4px;
     position: relative;
 }
 
 #svasc-events-section .description p:first-of-type:before {
     content: "";
     position: absolute;
-    top: -0.75rem;
-    width: 35px;
-    height: 5px;
+    top: -6px;
+    width: 32px;
+    height: 4px;
     background: #f9e71d;
     border-radius: 3px;
 }
