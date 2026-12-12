@@ -102,7 +102,8 @@ const HomePartnersSection = () => {
               <LogoSpinning
                 radius={sphereConfig.radius}
                 tileSize={sphereConfig.tileSize}
-                maxSpeed={0.2}
+                maxSpeed={0.85}
+                autoSpeed={0.0024}
                 centerTitle="Our Partners"
                 wrapperClassName="min-h-0 py-2"
               />

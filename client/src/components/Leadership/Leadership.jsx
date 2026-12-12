@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './Leadership.module.css';
 
-const Leadership = ({ designation, name, qualification, image, quote, children }) => {
+const Leadership = ({ designation, name, qualification, image, imageStyle, quote, children }) => {
     return (
         <div className={styles.main}>
             {/* Circle Background */}
@@ -38,6 +38,7 @@ const Leadership = ({ designation, name, qualification, image, quote, children }
                                 src={image}
                                 alt={name}
                                 className={styles.principalImage}
+                                style={imageStyle}
                             />
                         </div>
 

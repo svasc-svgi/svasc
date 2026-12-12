@@ -10,6 +10,7 @@ import {
     getPhysicalEducationAchievements
 } from '../services/sportsService';
 import { SPORTS_DEPARTMENT_DATA } from '../data/sportsDepartmentData';
+import { getHouseFlagImage } from '../utils/houseFlagGenerator';
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
 
@@ -19,19 +20,17 @@ const fallbackHero = {
     description: "Excellence • Discipline • Sportsmanship"
 };
 
-const fallbackHouses = [
+const fallbackHousesRaw = [
     {
         _id: '1',
         name: 'House 1',
         subtitle: 'Warriors',
-        image: 'https://images.pexels.com/photos/3621104/pexels-photo-3621104.jpeg',
         description: 'Excellence in Athletics'
     },
     {
         _id: '2',
         name: 'House 2',
         subtitle: 'Champions',
-        image: 'https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg',
         description: 'Mastery in Sports',
         offset: true
     },
@@ -39,19 +38,24 @@ const fallbackHouses = [
         _id: '3',
         name: 'House 3',
         subtitle: 'Titans',
-        image: 'https://images.pexels.com/photos/1432039/pexels-photo-1432039.jpeg',
         description: 'Victory & Pride'
     },
     {
         _id: '4',
         name: 'House 4',
         subtitle: 'Legacy',
-        image: 'https://hoirqrkdgbmvpwutwuwj.supabase.co/storage/v1/object/public/assets/assets/30104e3c-5eea-4b93-93e9-5313698a7156_1600w.webp',
         description: 'Tradition & Excellence',
-        custom: true,
         offset: true
     }
 ];
+
+const withHouseFlag = (house, idx) => ({
+    ...house,
+    custom: false,
+    image: getHouseFlagImage(house, idx),
+});
+
+const fallbackHouses = fallbackHousesRaw.map(withHouseFlag);
 
 const fallbackImages = [
     'https://images.pexels.com/photos/3621104/pexels-photo-3621104.jpeg',
@@ -78,7 +82,12 @@ const SVASCSports = () => {
     const [sportHouses, setSportHouses] = useState(() => {
         try {
             const cached = localStorage.getItem('svasc_cached_sports_houses');
-            if (cached) return JSON.parse(cached);
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    return parsed.map(withHouseFlag);
+                }
+            }
         } catch (e) {}
         return fallbackHouses;
     });
@@ -126,13 +135,7 @@ const SVASCSports = () => {
                     const housesRes = await getSportHouses();
                     const housesList = housesRes?.data ?? (Array.isArray(housesRes) ? housesRes : []);
                     if (housesList.length > 0) {
-                        const mapped = housesList.map(house => {
-                            const cleanImg = (house.image || '').replace(/^\/+/, '');
-                            return {
-                                ...house,
-                                image: house.image?.startsWith('http') ? house.image : `${BASE_URL}/${cleanImg}`
-                            };
-                        });
+                        const mapped = housesList.map((house, idx) => withHouseFlag(house, idx));
                         setSportHouses(mapped);
                     } else {
                         setSportHouses(fallbackHouses);

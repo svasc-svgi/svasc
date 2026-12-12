@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { EffectCoverflow, Pagination } from 'swiper/modules';
 import { getValueSlides } from '../../services/homeService';
@@ -46,6 +46,8 @@ const defaultSlides = [
 ];
 
 const ValuesCarousel = () => {
+    const swiperRef = useRef(null);
+    const hasInteractedRef = useRef(false);
     const [slides, setSlides] = useState(() => {
         try {
             const cached = localStorage.getItem('svasc_cached_value_slides');
@@ -85,6 +87,17 @@ const ValuesCarousel = () => {
         };
         fetchSlides();
     }, []);
+
+    useEffect(() => {
+        const swiper = swiperRef.current;
+        if (!swiper || hasInteractedRef.current) return;
+        const targetIndex = slides.length > 1 ? 1 : 0;
+        if (typeof swiper.slideToLoop === 'function' && slides.length > 2) {
+            swiper.slideToLoop(targetIndex, 0);
+        } else if (typeof swiper.slideTo === 'function') {
+            swiper.slideTo(targetIndex, 0);
+        }
+    }, [slides]);
 
     return (
         <div className="values-carousel-scope">
@@ -273,8 +286,20 @@ const ValuesCarousel = () => {
                 effect={'coverflow'}
                 grabCursor={true}
                 centeredSlides={true}
-                initialSlide={0}
-                onSwiper={(swiper) => swiper.slideToLoop(0, 0)}
+                initialSlide={slides.length > 1 ? 1 : 0}
+                onSwiper={(swiper) => {
+                    swiperRef.current = swiper;
+                    const targetIndex = slides.length > 1 ? 1 : 0;
+                    if (typeof swiper.slideToLoop === 'function' && slides.length > 2) {
+                        swiper.slideToLoop(targetIndex, 0);
+                    } else {
+                        swiper.slideTo(targetIndex, 0);
+                    }
+                }}
+                onTouchStart={() => { hasInteractedRef.current = true; }}
+                onSlideChangeTransitionStart={(swiper) => {
+                    if (swiper.touches?.diff) hasInteractedRef.current = true;
+                }}
                 loop={slides.length > 2}
                 slidesPerView={'auto'}
                 coverflowEffect={{

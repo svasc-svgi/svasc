@@ -4,6 +4,7 @@ import { PARTNER_LOGOS } from '../data/partnersData';
 const LogoSpinning = ({
   radius = 250,
   maxSpeed = 0.2, // Reduced from 1.5
+  autoSpeed = 0.001,
   centerTitle = 'Our Partners',
   logos = PARTNER_LOGOS,
   tileSize = 80,
@@ -85,8 +86,8 @@ const LogoSpinning = ({
       } else {
         state.rx *= 0.95; // Smooth slow down
         state.ry *= 0.95;
-        state.rx += 0.001; // Reduced from 0.002
-        state.ry += 0.001; // Reduced from 0.002
+        state.rx += autoSpeed;
+        state.ry += autoSpeed;
       }
 
       state.items = state.items.map(item => {
@@ -139,7 +140,7 @@ const LogoSpinning = ({
       container.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('resize', updateDimensions);
     };
-  }, [logos.length, radius, maxSpeed]);
+  }, [logos.length, radius, maxSpeed, autoSpeed]);
 
   return (
     <div className={`flex items-center justify-center w-full bg-transparent overflow-hidden ${wrapperClassName}`}>

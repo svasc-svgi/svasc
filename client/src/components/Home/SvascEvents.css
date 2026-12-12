@@ -87,10 +87,10 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.5) 70%, transparent 100%);
+    background: linear-gradient(to top, rgba(8, 24, 56, 0.94) 0%, rgba(15, 23, 42, 0.65) 70%, transparent 100%);
     color: #fff;
-    padding: 12px 14px;
-    font-size: .88rem;
+    padding: 16px 18px;
+    font-size: 15px;
     display: flex;
     align-items: flex-end;
     z-index: 2;
@@ -105,10 +105,12 @@
 
 #svasc-events-section .details ul li {
     display: block;
-    margin-bottom: 2px;
-    font-size: 0.88rem;
-    font-weight: 500;
-    color: #f8fafc;
+    margin-bottom: 4px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 /* ICONS */
@@ -140,14 +142,14 @@
 #svasc-events-section .date-badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.82rem;
+    gap: 7px;
+    font-size: 13.5px;
     font-weight: 600;
-    color: #1f2d5a;
-    background: #f1f5f9;
-    padding: 4px 10px;
-    border-radius: 4px;
-    margin-bottom: 8px;
+    color: #0b2c5d;
+    background: #eef2f8;
+    padding: 6px 12px;
+    border-radius: 6px;
+    margin-bottom: 10px;
 }
 
 #svasc-events-section .date-badge i {
@@ -156,17 +158,21 @@
 
 #svasc-events-section .description h1 {
     font-family: 'Poppins', sans-serif;
-    font-size: 1.7rem;
+    font-size: clamp(22px, 2vw, 27px);
+    font-weight: 700;
+    line-height: 1.28;
+    color: #0b2c5d;
     margin: 0;
 }
 
 #svasc-events-section .description h2 {
     font-family: 'Poppins', sans-serif;
-    font-size: 1rem;
-    font-weight: 300;
+    font-size: clamp(15px, 1.3vw, 17px);
+    font-weight: 600;
     text-transform: uppercase;
-    color: #a2a2a2;
-    margin-top: 5px;
+    letter-spacing: 0.04em;
+    color: #475569;
+    margin-top: 8px;
 }
 
 #svasc-events-section .description p {

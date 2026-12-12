@@ -231,6 +231,8 @@
 .imageContainer {
     margin-bottom: 30px;
     background: white;
+    overflow: hidden;
+    border-radius: 6px;
 }
 
 .principalImage {

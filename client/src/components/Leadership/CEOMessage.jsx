@@ -1,7 +1,7 @@
 import React from 'react';
 import Leadership from './Leadership';
 import styles from './Leadership.module.css';
-import ceoPlaceholderImg from '../../assets/ceo-placeholder.svg';
+import ceoImg from '../../assets/CEO IMAGE.jpg';
 import svascVideo from '../../assets/svascved.mp4';
 import Hero from '../Common/Hero';
 
@@ -17,7 +17,8 @@ const CEOMessage = () => {
                 designation="Chief Executive Officer"
                 name="Mr. G. GOWTHAM"
                 qualification="Chief Executive Officer"
-                image={ceoPlaceholderImg}
+                image={ceoImg}
+                imageStyle={{ transform: 'scale(1.08)', objectPosition: 'center center' }}
                 quote="True institutional progress comes from uniting academic rigor with practical innovation—empowering every student to step into the future with competence, character and purpose."
             >
                 <p className={styles.introText}>
