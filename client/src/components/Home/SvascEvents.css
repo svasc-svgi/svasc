@@ -19,7 +19,8 @@
     margin: 0 auto 40px;
 }
 
-#svasc-events-section .section-header h1 {
+#svasc-events-section .section-header h1,
+#svasc-events-section .section-header .events-main-heading {
     font-family: 'Poppins', sans-serif;
     font-size: 4.2rem;
     font-weight: 600;
@@ -27,7 +28,8 @@
     margin: 0;
 }
 
-#svasc-events-section .section-header h2 {
+#svasc-events-section .section-header h2,
+#svasc-events-section .section-header .events-sub-heading {
     font-family: 'Poppins', sans-serif;
     font-size: 2.1rem;
     font-weight: 300;
@@ -159,7 +161,8 @@
     color: #3b70fc;
 }
 
-#svasc-events-section .description h1 {
+#svasc-events-section .description h1,
+#svasc-events-section .description h3 {
     font-family: 'Poppins', sans-serif;
     font-size: clamp(20px, 1.55vw, 22px);
     font-weight: 700;
@@ -168,7 +171,8 @@
     margin: 0;
 }
 
-#svasc-events-section .description h2 {
+#svasc-events-section .description h2,
+#svasc-events-section .description h4 {
     font-family: 'Poppins', sans-serif;
     font-size: clamp(14px, 1.1vw, 15.5px);
     font-weight: 600;
@@ -279,17 +283,20 @@
         gap: 24px;
     }
 
-    #svasc-events-section .section-header h1 {
+    #svasc-events-section .section-header h1,
+    #svasc-events-section .section-header .events-main-heading {
         font-size: 3.2rem;
     }
 }
 
 @media (max-width: 480px) {
-    #svasc-events-section .section-header h1 {
+    #svasc-events-section .section-header h1,
+    #svasc-events-section .section-header .events-main-heading {
         font-size: 2.6rem;
     }
 
-    #svasc-events-section .section-header h2 {
+    #svasc-events-section .section-header h2,
+    #svasc-events-section .section-header .events-sub-heading {
         font-size: 1.6rem;
     }
 }

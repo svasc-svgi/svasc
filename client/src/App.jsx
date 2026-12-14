@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
+import SeoManager from './components/Common/SeoManager';
 import ErrorBoundary from './components/ErrorBoundary';
 import UserLayout from './pages/UserLayout';
 
@@ -67,6 +68,7 @@ function App() {
 
   return (
     <Router>
+      <SeoManager />
       <ScrollToTop />
       <ErrorBoundary>
         <Suspense fallback={<PageLoader />}>

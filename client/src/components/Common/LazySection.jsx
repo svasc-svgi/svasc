@@ -1,9 +1,9 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 
 /**
- * Mounts below-the-fold sections only as the visitor approaches them,
- * cutting initial DOM work, API fan-out, and off-screen image transfers
- * without changing visual layout when scrolled into view.
+ * Mounts below-the-fold sections as the visitor approaches them, with an idle
+ * hydration fallback so search engine crawlers without scroll events also
+ * receive full rendered content and internal links.
  */
 const LazySection = ({ children, minHeight = 320, rootMargin = '650px 0px' }) => {
     const containerRef = useRef(null);
@@ -13,23 +13,39 @@ const LazySection = ({ children, minHeight = 320, rootMargin = '650px 0px' }) =>
         if (shouldMount) return;
 
         const node = containerRef.current;
-        if (!node || typeof IntersectionObserver === 'undefined') {
+        let observer = null;
+
+        if (node && typeof IntersectionObserver !== 'undefined') {
+            observer = new IntersectionObserver(
+                (entries) => {
+                    if (entries.some((entry) => entry.isIntersecting)) {
+                        setShouldMount(true);
+                        observer?.disconnect();
+                    }
+                },
+                { rootMargin }
+            );
+            observer.observe(node);
+        } else {
             setShouldMount(true);
-            return;
         }
 
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries.some((entry) => entry.isIntersecting)) {
-                    setShouldMount(true);
-                    observer.disconnect();
-                }
-            },
-            { rootMargin }
-        );
+        // Idle fallback ensures full DOM visibility for search crawlers
+        let idleId = null;
+        let timeoutId = null;
+        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+            idleId = window.requestIdleCallback(() => setShouldMount(true), { timeout: 2200 });
+        } else {
+            timeoutId = setTimeout(() => setShouldMount(true), 2200);
+        }
 
-        observer.observe(node);
-        return () => observer.disconnect();
+        return () => {
+            observer?.disconnect();
+            if (idleId !== null && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+                window.cancelIdleCallback(idleId);
+            }
+            if (timeoutId !== null) clearTimeout(timeoutId);
+        };
     }, [shouldMount, rootMargin]);
 
     const placeholder = <div style={{ minHeight: `${minHeight}px`, width: '100%' }} aria-hidden="true" />;

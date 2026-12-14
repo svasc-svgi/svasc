@@ -172,7 +172,7 @@ const Vision = () => {
                         </figure>
 
                         <figure className={`${styles.imgGridItem} ${styles.typeLeft}`}>
-                            <img src={lab3} />
+                            <img src={lab3} alt="SVASC Science Laboratory and Academic Excellence" />
                             <figcaption className={styles.imgCaption}>
                                 <h2 className={styles.headSmall}>Excellence & Inclusion</h2>
                                 <ul className={styles.objectivesList}>

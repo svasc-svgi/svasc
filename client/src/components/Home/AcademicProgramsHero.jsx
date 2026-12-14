@@ -139,9 +139,9 @@ export default function AcademicProgramsHero() {
           Shaping Bright Futures
         </p>
 
-        <h1 className="main-heading">
+        <h2 className="main-heading">
           Academic Programs at SVASC
-        </h1>
+        </h2>
 
         <p className="description" style={{ textAlign: 'justify' }}>
           Explore our UGC-approved UG & PG programme that prepare students for careers

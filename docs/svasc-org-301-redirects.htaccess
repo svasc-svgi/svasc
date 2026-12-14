@@ -1,0 +1,102 @@
+# 301 Permanent Redirects for Legacy Site (https://svasc.org -> https://svasc.ac.in)
+# Place these rules at the TOP of the Apache / LiteSpeed .htaccess file on svasc.org
+# (Verified legacy server: hcdn / Hostinger WordPress).
+# Keep active for at least 12-24 months alongside Google Search Console "Change of Address".
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# 1. Exact Page-to-Page 301 Mappings (Specific -> Specific)
+RewriteRule ^about-the-institution/?$ https://svasc.ac.in/about [R=301,L]
+RewriteRule ^chairman-message/?$ https://svasc.ac.in/chairman [R=301,L]
+RewriteRule ^secretary-message/?$ https://svasc.ac.in/secretary [R=301,L]
+RewriteRule ^principal-message/?$ https://svasc.ac.in/principal [R=301,L]
+RewriteRule ^vision-mission/?$ https://svasc.ac.in/vision-mission [R=301,L]
+RewriteRule ^iqac/?$ https://svasc.ac.in/iqac [R=301,L]
+RewriteRule ^gallery/?$ https://svasc.ac.in/campus-life [R=301,L]
+RewriteRule ^code-of-conduct/?$ https://svasc.ac.in/about [R=301,L]
+RewriteRule ^contact-us/?$ https://svasc.ac.in/admission [R=301,L]
+RewriteRule ^academic-links/?$ https://svasc.ac.in/programms [R=301,L]
+RewriteRule ^office-exam-cell/?$ https://svasc.ac.in/exam [R=301,L]
+
+# 2. Facilities & Campus Life 301 Mappings
+RewriteRule ^lab-facilities/?$ https://svasc.ac.in/laboratory [R=301,L]
+RewriteRule ^computer-lab/?$ https://svasc.ac.in/laboratory [R=301,L]
+RewriteRule ^cdf-lab/?$ https://svasc.ac.in/laboratory [R=301,L]
+RewriteRule ^physics-lab/?$ https://svasc.ac.in/laboratory [R=301,L]
+RewriteRule ^chemistry-lab/?$ https://svasc.ac.in/laboratory [R=301,L]
+RewriteRule ^microbiology-lab/?$ https://svasc.ac.in/laboratory [R=301,L]
+RewriteRule ^library-2/?$ https://svasc.ac.in/library [R=301,L]
+RewriteRule ^hostel/?$ https://svasc.ac.in/hostel [R=301,L]
+RewriteRule ^transport/?$ https://svasc.ac.in/transport [R=301,L]
+RewriteRule ^canteen-stationary/?$ https://svasc.ac.in/cafeteria [R=301,L]
+RewriteRule ^sports/?$ https://svasc.ac.in/sports [R=301,L]
+RewriteRule ^physical-education-2/?$ https://svasc.ac.in/sports [R=301,L]
+
+# 3. Placement, Cells & Clubs 301 Mappings
+RewriteRule ^placement-training/?$ https://svasc.ac.in/placement [R=301,L]
+RewriteRule ^placement-drive-2023-2024/?$ https://svasc.ac.in/placement [R=301,L]
+RewriteRule ^anti-ragging-cell/?$ https://svasc.ac.in/anti-ragging [R=301,L]
+RewriteRule ^nss-2/?$ https://svasc.ac.in/nss [R=301,L]
+RewriteRule ^yrc/?$ https://svasc.ac.in/yrc [R=301,L]
+RewriteRule ^women-empowerment/?$ https://svasc.ac.in/women-empowerment [R=301,L]
+RewriteRule ^fine-arts-club/?$ https://svasc.ac.in/activities [R=301,L]
+RewriteRule ^eco-club/?$ https://svasc.ac.in/activities [R=301,L]
+RewriteRule ^creativity-club/?$ https://svasc.ac.in/activities [R=301,L]
+RewriteRule ^students-council/?$ https://svasc.ac.in/activities [R=301,L]
+
+# 4. Departments & Course Pages 301 Mappings
+RewriteRule ^computer-science/?$ https://svasc.ac.in/program/bsc-computer-science [R=301,L]
+RewriteRule ^bsc-cs/?$ https://svasc.ac.in/program/bsc-computer-science [R=301,L]
+RewriteRule ^faculty-profile-cs/?$ https://svasc.ac.in/program/bsc-computer-science [R=301,L]
+RewriteRule ^computer-science-events/?$ https://svasc.ac.in/program/bsc-computer-science [R=301,L]
+RewriteRule ^bsc-artificial-intelligence-and-data-science/?$ https://svasc.ac.in/program/bsc-computer-ai-ds [R=301,L]
+RewriteRule ^msc-cs/?$ https://svasc.ac.in/program/msc-computer-science [R=301,L]
+RewriteRule ^computer-applications/?$ https://svasc.ac.in/program/bachelor-of-computer-applications-bca [R=301,L]
+RewriteRule ^bca/?$ https://svasc.ac.in/program/bachelor-of-computer-applications-bca [R=301,L]
+RewriteRule ^faculty-profile/?$ https://svasc.ac.in/program/bachelor-of-computer-applications-bca [R=301,L]
+RewriteRule ^department-activities-ca/?$ https://svasc.ac.in/program/bachelor-of-computer-applications-bca [R=301,L]
+RewriteRule ^computer-applications-syllabus/?$ https://svasc.ac.in/program/bachelor-of-computer-applications-bca [R=301,L]
+RewriteRule ^cyberapptech-news-letter/?$ https://svasc.ac.in/news [R=301,L]
+RewriteRule ^bsc-information-technology/?$ https://svasc.ac.in/program/bsc-information-technology [R=301,L]
+RewriteRule ^bsc-cybersecurity/?$ https://svasc.ac.in/program/bsc-cyber-security [R=301,L]
+
+RewriteRule ^commerce-2/?$ https://svasc.ac.in/program/b-com-bachelor-of-commerce [R=301,L]
+RewriteRule ^bcom/?$ https://svasc.ac.in/program/b-com-bachelor-of-commerce [R=301,L]
+RewriteRule ^faculty-profile-commerce/?$ https://svasc.ac.in/program/b-com-bachelor-of-commerce [R=301,L]
+RewriteRule ^commerce-activities/?$ https://svasc.ac.in/program/b-com-bachelor-of-commerce [R=301,L]
+RewriteRule ^bcom-ca/?$ https://svasc.ac.in/program/bcomca-computer-applications [R=301,L]
+RewriteRule ^commerce-ca-2/?$ https://svasc.ac.in/program/bcomca-computer-applications [R=301,L]
+RewriteRule ^bcom-pa/?$ https://svasc.ac.in/program/bcom-pa-professional-accounting [R=301,L]
+RewriteRule ^bcom-bi/?$ https://svasc.ac.in/program/b-combi-bachelor-of-commerce-with-banking-insurance [R=301,L]
+RewriteRule ^bcom-it/?$ https://svasc.ac.in/program/bcom-it-bachelor-of-information-technology [R=301,L]
+RewriteRule ^mcom/?$ https://svasc.ac.in/program/mcom [R=301,L]
+RewriteRule ^management-2/?$ https://svasc.ac.in/program/bachelor-of-business-administration-bba [R=301,L]
+RewriteRule ^bba-faculty-details/?$ https://svasc.ac.in/program/bachelor-of-business-administration-bba [R=301,L]
+RewriteRule ^bba_dept-activities/?$ https://svasc.ac.in/program/bachelor-of-business-administration-bba [R=301,L]
+
+RewriteRule ^chemistry/?$ https://svasc.ac.in/program/bsc-chemistry [R=301,L]
+RewriteRule ^faculty-profile-chemistry/?$ https://svasc.ac.in/program/bsc-chemistry [R=301,L]
+RewriteRule ^costume-design-and-fashion/?$ https://svasc.ac.in/program/bsc-costume-design-and-fashion [R=301,L]
+RewriteRule ^faculty-profile-cdf/?$ https://svasc.ac.in/program/bsc-costume-design-and-fashion [R=301,L]
+RewriteRule ^cdf_dept_activities/?$ https://svasc.ac.in/program/bsc-costume-design-and-fashion [R=301,L]
+RewriteRule ^mathematics/?$ https://svasc.ac.in/program/bsc-mathematics [R=301,L]
+RewriteRule ^facultyprofile_maths/?$ https://svasc.ac.in/program/bsc-mathematics [R=301,L]
+RewriteRule ^department_activitiesmaths/?$ https://svasc.ac.in/program/bsc-mathematics [R=301,L]
+RewriteRule ^physics/?$ https://svasc.ac.in/programms [R=301,L]
+RewriteRule ^microbiology/?$ https://svasc.ac.in/program/bsc-microbiology [R=301,L]
+RewriteRule ^bsc-microbiology/?$ https://svasc.ac.in/program/bsc-microbiology [R=301,L]
+RewriteRule ^faculty-profile-micro/?$ https://svasc.ac.in/program/bsc-microbiology [R=301,L]
+RewriteRule ^micro-biology-event/?$ https://svasc.ac.in/program/bsc-microbiology [R=301,L]
+RewriteRule ^msc-microbiology/?$ https://svasc.ac.in/program/msc-microbiology [R=301,L]
+RewriteRule ^english/?$ https://svasc.ac.in/program/ba-english [R=301,L]
+RewriteRule ^faculty-profile-english/?$ https://svasc.ac.in/program/ba-english [R=301,L]
+RewriteRule ^department-activities-english/?$ https://svasc.ac.in/program/ba-english [R=301,L]
+RewriteRule ^tamil/?$ https://svasc.ac.in/programms [R=301,L]
+RewriteRule ^faculty-profile-tamil/?$ https://svasc.ac.in/programms [R=301,L]
+
+# 5. Homepage & Fallback Redirect
+RewriteRule ^$ https://svasc.ac.in/ [R=301,L]
+RewriteCond %{REQUEST_URI} !^/wp-content/uploads/
+RewriteRule ^(.*)$ https://svasc.ac.in/ [R=301,L]
+</IfModule>

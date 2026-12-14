@@ -138,7 +138,8 @@ const ValuesCarousel = () => {
             z-index: 1;
         }
 
-        .values-carousel-scope .values-carousel-header h1 {
+        .values-carousel-scope .values-carousel-header h1,
+        .values-carousel-scope .values-carousel-header .values-title {
             font-size: 3em;
             margin: 0 0 15px;
             color: #003366;
@@ -146,7 +147,8 @@ const ValuesCarousel = () => {
             letter-spacing: -0.5px;
         }
 
-        .values-carousel-scope .values-carousel-header h2 {
+        .values-carousel-scope .values-carousel-header h2:not(.values-title),
+        .values-carousel-scope .values-carousel-header .values-subtitle {
             font-size: 1.5em;
             margin: 0;
             color: #555;
@@ -276,10 +278,12 @@ const ValuesCarousel = () => {
 
         /* Responsive adjustments for mobile */
         @media (max-width: 768px) {
-            .values-carousel-scope .values-carousel-header h1 {
+            .values-carousel-scope .values-carousel-header h1,
+            .values-carousel-scope .values-carousel-header .values-title {
                 font-size: 2em;
             }
-            .values-carousel-scope .values-carousel-header h2 {
+            .values-carousel-scope .values-carousel-header h2:not(.values-title),
+            .values-carousel-scope .values-carousel-header .values-subtitle {
                 font-size: 1.1em;
             }
             .values-carousel-scope .swiper-slide {
@@ -292,7 +296,8 @@ const ValuesCarousel = () => {
         }
 
         @media (max-width: 480px) {
-             .values-carousel-scope .values-carousel-header h1 {
+             .values-carousel-scope .values-carousel-header h1,
+             .values-carousel-scope .values-carousel-header .values-title {
                 font-size: 1.6em;
             }
             .values-carousel-scope .swiper-slide {
@@ -303,8 +308,8 @@ const ValuesCarousel = () => {
       `}</style>
 
             <div className="values-carousel-header">
-                <h1>Our Unique Values</h1>
-                <h2>What makes SVASC the Best College of Arts and Science in Erode</h2>
+                <h2 className="values-title">Our Unique Values</h2>
+                <p className="values-subtitle">What makes SVASC the Best College of Arts and Science in Erode</p>
             </div>
 
             <Swiper

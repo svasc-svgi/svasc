@@ -163,8 +163,8 @@ const SvascEvents = () => {
     return (
         <div id="svasc-events-section">
             <div className="section-header">
-                <h1>SVASC Events</h1>
-                <h2>Expert Insights and Success Celebrations</h2>
+                <h2 className="events-main-heading">SVASC Events</h2>
+                <p className="events-sub-heading">Expert Insights and Success Celebrations</p>
             </div>
 
             <div className="blog-card-grid">
@@ -188,8 +188,8 @@ const SvascEvents = () => {
                                         <span>{displayDate}</span>
                                     </div>
                                 )}
-                                <h1>{event.title}</h1>
-                                <h2>{event.subtitle}</h2>
+                                <h3>{event.title}</h3>
+                                <h4>{event.subtitle}</h4>
                                 <p>{event.description}</p>
                                 <p className="read-more"><Link to="/events">Read More</Link></p>
                             </div>

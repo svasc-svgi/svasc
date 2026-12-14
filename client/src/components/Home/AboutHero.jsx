@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import './AboutHero.css';
 import img1 from '../../assets/home1.jpg';
 import img2 from '../../assets/home3.jpg';
@@ -8,19 +9,19 @@ const AboutHero = () => {
     return (
         <section className="section-hero">
             <div className="hero">
-                <h1 className="heading-primary">
+                <h2 className="heading-primary">
                     <span className="welcome">Welcome to</span>
                     <span className="college-name">SVASC</span>
-                </h1>
+                </h2>
                 <div className="hero-text-box">
                     <p className="hero-description" style={{ textAlign: 'justify' }}>
                         Shree Venkateshwara Arts and Science (Co-Education) College (SVASC) is an institution for achievers located in the serene surroundings of Othakuthirai near Gobichettipalayam. Founded in 2019 by the Shree Venkateshwara Educational and Charitable Trust, the institution is committed to providing quality education and fostering academic excellence, holistic development and the empowerment of young minds.
                         We strive to create an inspiring, inclusive and supportive learning environment where students can discover their potential, develop essential skills, nurture their talents and prepare confidently for a successful future.
                     </p>
-                    <a href="#" className="btn btn--outline">Learn more ↓</a>
+                    <Link to="/about" className="btn btn--outline">Learn more ↓</Link>
                 </div>
                 <div className="hero-img-box">
-                    <img src={img1} alt="Campus View 1" className="hero-img-1" decoding="async" />
+                    <img src={img1} alt="Shree Venkateshwara Arts and Science College classroom teaching in Gobichettipalayam" className="hero-img-1" decoding="async" />
 
                     {/* Top-right whitespace: minimal 2D black graduation cap with red accent */}
                     <div className="hero-deco hero-deco--cap" aria-hidden="true">
@@ -38,7 +39,7 @@ const AboutHero = () => {
                         </svg>
                     </div>
 
-                    <img src={img2} alt="Campus View 2" className="hero-img-2" decoding="async" />
+                    <img src={img2} alt="SVASC Campus aerial view at Othakuthirai, Gobichettipalayam, Erode" className="hero-img-2" decoding="async" />
 
                     {/* Lower-left whitespace: paper airplane in flight + rolled white degree certificate with red ribbon */}
                     <div className="hero-deco hero-deco--lower-left" aria-hidden="true">
@@ -81,7 +82,7 @@ const AboutHero = () => {
                         </svg>
                     </div>
 
-                    <img src={img3} alt="Campus View 3" className="hero-img-3" decoding="async" />
+                    <img src={img3} alt="SVASC college students studying in campus courtyard" className="hero-img-3" decoding="async" />
                 </div>
             </div>
         </section>

@@ -10,7 +10,8 @@
 #placement-sections-wrapper h3,
 #placement-sections-wrapper h4,
 #placement-sections-wrapper h5,
-#placement-sections-wrapper h6 {
+#placement-sections-wrapper h6,
+#placement-sections-wrapper .placement-stat-num {
     font-family: 'Rubik', sans-serif;
 }
 
@@ -55,7 +56,8 @@
     font-size: 2rem;
 }
 
-.placement-banner-info h1 {
+.placement-banner-info h1,
+.placement-banner-info .placement-section-title {
     color: #ffffff;
     font-size: 46px;
     font-weight: 600;
@@ -187,10 +189,12 @@
     justify-content: center;
 }
 
-.placement-about-text-inner h1 {
+.placement-about-text-inner h1,
+.placement-about-text-inner .placement-stat-num {
     font-size: 53px;
     color: #003366;
     font-weight: 600;
+    line-height: 1.2;
 }
 
 .placement-about-text-inner p {
@@ -205,7 +209,9 @@
     padding: 4px 0;
 }
 
-.placement-finix-text h1 {
+.placement-finix-text h1,
+.placement-finix-text .placement-section-title {
+    font-size: 2.5rem;
     font-weight: 500;
     padding: 7px 0;
 }
@@ -387,7 +393,8 @@
     color: #ffffff;
 }
 
-.placement-choose-us-item h1 {
+.placement-choose-us-item h1,
+.placement-choose-us-item h3 {
     font-size: 26px;
     font-weight: 500;
     padding: 10px 0;
@@ -508,7 +515,8 @@
         height: 120px;
     }
 
-    .placement-about-text-inner h1 {
+    .placement-about-text-inner h1,
+    .placement-about-text-inner .placement-stat-num {
         font-size: 32px;
         color: #003366;
         font-weight: 600;
@@ -521,7 +529,8 @@
         margin-top: -5px;
     }
 
-    .placement-banner-info h1 {
+    .placement-banner-info h1,
+    .placement-banner-info .placement-section-title {
         font-size: 30px;
     }
 }
@@ -546,7 +555,8 @@
         justify-content: center;
     }
 
-    .placement-about-text-inner h1 {
+    .placement-about-text-inner h1,
+    .placement-about-text-inner .placement-stat-num {
         font-size: 22px;
         margin-bottom: 0;
     }

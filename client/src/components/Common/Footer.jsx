@@ -104,7 +104,7 @@ const Footer = () => {
                                 <div className={styles.footerSocialIcon}>
                                     <span className={styles.socialTitle}>Follow Us</span>
                                     <div className={styles.socialIcons}>
-                                        <a href="#" className={styles.socialIconLink} aria-label="Facebook">
+                                        <a href="https://www.facebook.com/profile.php?id=100090185957856" target="_blank" rel="noopener noreferrer" className={styles.socialIconLink} aria-label="SVASC Facebook">
                                             <div className={`${styles.iconCircle} ${styles.facebookBg}`}>
                                                 <FaFacebookF size={18} />
                                             </div>

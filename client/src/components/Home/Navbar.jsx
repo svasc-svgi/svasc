@@ -101,10 +101,10 @@ const Navbar = ({ className }) => {
                     <Link to="/" onClick={() => setIsMenuOpen(false)}>
                         {/* LEFT */}
                         <div className="left">
-                            <img src="/SVCAS-Logo.png" alt="SVASC Logo" />
+                            <img src="/SVCAS-Logo.png" alt="Shree Venkateshwara Arts and Science College Logo" />
                             <div className="college-text">
-                                <h1>SHREE VENKATESHWARA</h1>
-                                <h2>ARTS &amp; SCIENCE (Co-Education) COLLEGE</h2>
+                                <div className="nav-college-name">SHREE VENKATESHWARA</div>
+                                <div className="nav-college-subtitle">ARTS &amp; SCIENCE (Co-Education) COLLEGE</div>
                                 <span className="college-recognition">Recognized u/s 2(f) of the UGC Act, 1956</span>
                                 <span className="college-affiliation">Affiliated to the Bharathiar University, Coimbatore.</span>
                             </div>

@@ -9,6 +9,8 @@ import { getAllStaff } from '../services/staffService';
 import { getProgramBySlug } from '../services/programService';
 import StaffProfileModal from '../components/Staff/StaffProfileModal';
 import { facultyProfiles } from '../data/facultyProfiles';
+import { applyPageSeo } from '../components/Common/SeoManager';
+import { SITE_ORIGIN } from '../config/seoConfig';
 
 const PROGRAM_DEPT_MAP = {
     'bsc-computer-science': 'B.Sc Computer Science',
@@ -62,6 +64,26 @@ const resolveDeptName = (progId, progTitle) => {
     return progId;
 };
 
+const resolveLocalProgram = (rawId, clean) => {
+    if (programDetailsData[rawId]) return programDetailsData[rawId];
+    if (programDetailsData[clean]) return programDetailsData[clean];
+    const aliasMap = {
+        'bsc-computer-ai-ds': 'bsccomputer-ai-ds',
+        'bsc-artificial-intelligence-and-data-science': 'bsccomputer-ai-ds',
+        'bsc-information-technology': 'bscinformation-technology',
+        'bsc-cyber-security': 'bsccyber-security',
+        'bachelor-of-business-administration-bba': 'management',
+        'managementbba': 'management',
+        'bba': 'management',
+    };
+    const mapped = aliasMap[clean];
+    if (mapped && programDetailsData[mapped]) return programDetailsData[mapped];
+    if (clean.includes('bba') || clean.includes('management')) {
+        return programDetailsData['management'] || programDetailsData['managementbba'] || programDetailsData['bba'];
+    }
+    return null;
+};
+
 const ProgramDetails = () => {
     const { id } = useParams();
     const cleanId = (id || '').toLowerCase();
@@ -69,11 +91,7 @@ const ProgramDetails = () => {
 
     useEffect(() => {
         let isMounted = true;
-        const localProg = programDetailsData[id] || programDetailsData[cleanId] || (
-            (cleanId.includes('bba') || cleanId.includes('management'))
-                ? (programDetailsData['management'] || programDetailsData['managementbba'] || programDetailsData['bba'])
-                : null
-        );
+        const localProg = resolveLocalProgram(id, cleanId);
         if (!localProg) {
             getProgramBySlug(cleanId)
                 .then(res => {
@@ -86,12 +104,7 @@ const ProgramDetails = () => {
         return () => { isMounted = false; };
     }, [id, cleanId]);
 
-    let program = programDetailsData[id] || programDetailsData[cleanId] || dbProgram;
-    if (!program) {
-        if (cleanId.includes('bba') || cleanId.includes('management')) {
-            program = programDetailsData['management'] || programDetailsData['managementbba'] || programDetailsData['bba'];
-        }
-    }
+    const program = resolveLocalProgram(id, cleanId) || dbProgram;
     const { getStaffPhoto } = useStaffPhotos();
 
     const [activeCategory, setActiveCategory] = useState('All');
@@ -143,6 +156,38 @@ const ProgramDetails = () => {
         setActiveCategory('All');
         setSelectedImageIndex(null);
     }, [id]);
+
+    useEffect(() => {
+        if (!program?.title) return;
+        const cleanAbout = (program.about || '')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const desc = cleanAbout
+            ? `${cleanAbout.slice(0, 155).trim()}...`
+            : `Study ${program.title} at Shree Venkateshwara Arts and Science College (SVASC), Gobichettipalayam, Erode District. Explore curriculum, eligibility and career opportunities.`;
+        const courseUrl = `${SITE_ORIGIN}/program/${cleanId}`;
+        applyPageSeo(
+            {
+                title: `${program.title} | SVASC Gobichettipalayam, Erode`,
+                description: desc,
+                canonicalPath: `/program/${cleanId}`,
+                breadcrumb: program.title,
+                parentCrumb: { name: 'Academic Programmes', path: '/programms' },
+                robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+            },
+            [
+                {
+                    '@type': 'Course',
+                    '@id': `${courseUrl}#course`,
+                    name: program.title,
+                    description: cleanAbout || desc,
+                    url: courseUrl,
+                    provider: { '@id': `${SITE_ORIGIN}/#organization` },
+                },
+            ]
+        );
+    }, [cleanId, program?.title, program?.about]);
 
     useEffect(() => {
         let isMounted = true;
