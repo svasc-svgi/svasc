@@ -5,8 +5,6 @@ export default function AcademicProgramsHero() {
   return (
     <section className="academic-programs-section">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
         .academic-programs-section {
           position: relative;
           /* Removed min-height: 100vh to reduce height */

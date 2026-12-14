@@ -38,4 +38,6 @@ const valueSlideSchema = new mongoose.Schema({
     timestamps: true
 });
 
+valueSlideSchema.index({ order: 1, createdAt: -1 });
+
 module.exports = mongoose.model('ValueSlide', valueSlideSchema);

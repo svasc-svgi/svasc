@@ -158,29 +158,6 @@ const SvascEvents = () => {
         };
 
         fetchEvents();
-
-        // Load Google Font: Poppins
-        const loadFont = () => {
-            const link = document.createElement('link');
-            link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap';
-            link.rel = 'stylesheet';
-            if (!document.querySelector(`link[href="${link.href}"]`)) {
-                document.head.appendChild(link);
-            }
-        };
-
-        // Load Font Awesome 4.7.0
-        const loadIcons = () => {
-            const link = document.createElement('link');
-            link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css';
-            link.rel = 'stylesheet';
-            if (!document.querySelector(`link[href="${link.href}"]`)) {
-                document.head.appendChild(link);
-            }
-        };
-
-        loadFont();
-        loadIcons();
     }, []);
 
     return (

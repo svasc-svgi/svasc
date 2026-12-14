@@ -90,4 +90,6 @@ programSchema.pre('validate', function () {
     }
 });
 
+programSchema.index({ programType: 1, school: 1 });
+
 module.exports = mongoose.model('Program', programSchema);

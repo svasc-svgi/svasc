@@ -25,6 +25,7 @@ const chatbotRoutes = require('./chatbot.route');
 const adminChatbotRoutes = require('./adminChatbot.route');
 const siteStatsRoutes = require('./site-stats.route');
 const siteStatsService = require('../services/site-stats.service');
+const { apiCacheMiddleware, invalidateApiCache } = require('../middlewares/apiCache');
 
 const NON_CONTENT_MUTATION_PREFIXES = ['/visitors', '/upload'];
 
@@ -36,15 +37,21 @@ router.use((req, res, next) => {
     const reqPath = req.path || '';
     const isIgnoredPrefix = NON_CONTENT_MUTATION_PREFIXES.some((prefix) => reqPath.startsWith(prefix));
     const isPublicAdmissionSubmission = method === 'POST' && reqPath.startsWith('/admissions');
-    if (isIgnoredPrefix || isPublicAdmissionSubmission) return next();
 
     res.on('finish', () => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
-            siteStatsService.touchLastUpdated().catch(() => {});
+            if (!reqPath.startsWith('/visitors') && !reqPath.startsWith('/chat')) {
+                invalidateApiCache();
+            }
+            if (!isIgnoredPrefix && !isPublicAdmissionSubmission) {
+                siteStatsService.touchLastUpdated().catch(() => {});
+            }
         }
     });
     next();
 });
+
+router.use(apiCacheMiddleware(60 * 1000));
 
 router.use('/visitors', siteStatsRoutes);
 router.use('/upload', uploadRoutes);

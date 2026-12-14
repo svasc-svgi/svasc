@@ -21,10 +21,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
   <!-- ALL Google Fonts in ONE request (eliminates 4 separate HTTP round-trips) -->
+  <link rel="preload" as="image" href="/SVCAS-Logo.png" />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Epilogue:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Dancing+Script:wght@400;600;700&family=Cormorant+Infant:ital,wght@1,400;1,600&family=Poppins:wght@400;500;600;700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Rubik:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Epilogue:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Dancing+Script:wght@400;600;700&family=Cormorant+Infant:ital,wght@1,400;1,600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500&family=Poppins:wght@300;400;500;600;700;800&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Rubik:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Montserrat:wght@300;400;500;600;700&family=Volkhov:wght@700&family=Oswald:wght@400;500;600&family=Outfit:wght@400;800&family=Great+Vibes&family=Open+Sans:wght@400;800&display=swap"
     rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
   />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Epilogue:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Dancing+Script:wght@400;600;700&family=Cormorant+Infant:ital,wght@1,400;1,600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500&family=Poppins:wght@300;400;500;600;700;800&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Rubik:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Montserrat:wght@300;400;500;600;700&family=Volkhov:wght@700&family=Oswald:wght@400;500;600&family=Outfit:wght@400;800&family=Great+Vibes&family=Open+Sans:wght@400;800&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
 
   <!-- Font Awesome (single version - removed duplicate v5 that was also loaded) -->
   <link
@@ -51,11 +60,6 @@
 
 <body>
   <div id="root"></div>
-
-  <!-- All scripts deferred to load after DOM is ready (non-render-blocking) -->
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Swiper/3.4.2/js/swiper.jquery.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
   <script type="module" src="/src/main.jsx"></script>
 </body>

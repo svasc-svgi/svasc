@@ -73,8 +73,26 @@ exports.deleteDepartment = async (req, res) => {
 // Get all staff members
 exports.getAllStaff = async (req, res) => {
   try {
-    const { department, search } = req.query;
+    const { department, search, page, limit } = req.query;
     const staff = await staffService.getAllStaff({ department, search });
+
+    if (page !== undefined || limit !== undefined) {
+      const safePage = Math.max(1, parseInt(page, 10) || 1);
+      const safeLimit = Math.min(200, Math.max(1, parseInt(limit, 10) || 25));
+      const total = staff.length;
+      const start = (safePage - 1) * safeLimit;
+      return res.status(200).json({
+        success: true,
+        data: staff.slice(start, start + safeLimit),
+        pagination: {
+          page: safePage,
+          limit: safeLimit,
+          total,
+          totalPages: Math.max(1, Math.ceil(total / safeLimit))
+        }
+      });
+    }
+
     res.status(200).json({
       success: true,
       data: staff

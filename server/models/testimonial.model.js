@@ -31,4 +31,6 @@ const testimonialSchema = new mongoose.Schema({
     timestamps: true
 });
 
+testimonialSchema.index({ order: 1, createdAt: 1 });
+
 module.exports = mongoose.model('Testimonial', testimonialSchema);

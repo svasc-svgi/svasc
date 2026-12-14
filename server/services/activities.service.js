@@ -1,4 +1,4 @@
-﻿const Activities = require('../models/activities.model');
+const Activities = require('../models/activities.model');
 const fs = require('fs');
 const path = require('path');
 
@@ -64,12 +64,12 @@ const getActivityById = async (idOrSlug) => {
 
     try {
         if (idOrSlug.match(/^[0-9a-fA-F]{24}$/)) {
-            const byId = await Activities.findById(idOrSlug);
+            const byId = await Activities.findById(idOrSlug).lean();
             if (byId) return byId;
         }
     } catch (e) {}
 
-    const allActivities = await Activities.find().sort({ order: 1, createdAt: -1 });
+    const allActivities = await Activities.find().sort({ order: 1, createdAt: -1 }).lean();
     if (!allActivities || allActivities.length === 0) return null;
 
     const normInput = toSlug(idOrSlug);
@@ -119,7 +119,7 @@ const getActivityById = async (idOrSlug) => {
             { 'cards.title': new RegExp(`^${idOrSlug}$`, 'i') },
             { 'cards.title': new RegExp(clean, 'i') }
         ]
-    });
+    }).lean();
     return byCategory;
 };
 

@@ -37,7 +37,7 @@ const DEFAULT_TESTIMONIALS = [
 
 exports.getAllTestimonials = async (req, res) => {
     try {
-        let items = await Testimonial.find().sort({ order: 1, createdAt: 1 });
+        let items = await Testimonial.find().sort({ order: 1, createdAt: 1 }).lean();
         if (!items || items.length === 0) {
             // Seed defaults
             try {

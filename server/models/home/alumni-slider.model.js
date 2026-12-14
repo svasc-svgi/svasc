@@ -33,4 +33,6 @@ const alumniSliderSchema = new mongoose.Schema({
     timestamps: true
 });
 
+alumniSliderSchema.index({ order: 1, createdAt: -1 });
+
 module.exports = mongoose.model('AlumniSlider', alumniSliderSchema);

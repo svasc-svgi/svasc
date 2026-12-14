@@ -1,4 +1,4 @@
-﻿const Newsletter = require('../../models/newsletter/newsletter.model');
+const Newsletter = require('../../models/newsletter/newsletter.model');
 
 class NewsletterService {
     async createNewsletter(data) {
@@ -18,7 +18,7 @@ class NewsletterService {
     }
 
     async getNewsletterById(id) {
-        return await Newsletter.findById(id);
+        return await Newsletter.findById(id).lean();
     }
 }
 

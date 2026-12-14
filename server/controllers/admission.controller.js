@@ -22,12 +22,16 @@ const createAdmission = async (req, res) => {
 
 const getAllAdmissions = async (req, res) => {
     try {
-        const { items, unreadCount } = await AdmissionService.getAllAdmissions(req.query);
-        return res.status(200).json({
+        const { items, unreadCount, pagination } = await AdmissionService.getAllAdmissions(req.query);
+        const response = {
             success: true,
             unreadCount,
             data: items
-        });
+        };
+        if (pagination) {
+            response.pagination = pagination;
+        }
+        return res.status(200).json(response);
     } catch (error) {
         return res.status(500).json({
             success: false,

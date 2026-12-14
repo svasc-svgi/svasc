@@ -1,4 +1,4 @@
-﻿const LibraryActivity = require('../../models/library-activity.model');
+const LibraryActivity = require('../../models/library-activity.model');
 
 class LibraryActivityService {
     async getAllActivities() {
@@ -6,7 +6,7 @@ class LibraryActivityService {
     }
 
     async getActivityById(id) {
-        return await LibraryActivity.findById(id);
+        return await LibraryActivity.findById(id).lean();
     }
 
     async createActivity(data) {

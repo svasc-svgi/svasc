@@ -7,6 +7,25 @@ const getAllBlogs = async () => {
     return await Blogs.find().sort({ order: 1, createdAt: -1 }).lean();
 };
 
+const getPaginatedBlogs = async ({ page = 1, limit = 12 } = {}) => {
+    const safePage = Math.max(1, parseInt(page, 10) || 1);
+    const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 12));
+    const skip = (safePage - 1) * safeLimit;
+    const [items, total] = await Promise.all([
+        Blogs.find().sort({ order: 1, createdAt: -1 }).skip(skip).limit(safeLimit).lean(),
+        Blogs.countDocuments()
+    ]);
+    return {
+        items,
+        pagination: {
+            page: safePage,
+            limit: safeLimit,
+            total,
+            totalPages: Math.max(1, Math.ceil(total / safeLimit))
+        }
+    };
+};
+
 const getBlogById = async (id) => {
     return await Blogs.findById(id).lean();
 };
@@ -99,6 +118,7 @@ const seedDefaultBlogs = async (force = false) => {
 
 module.exports = {
     getAllBlogs,
+    getPaginatedBlogs,
     getBlogById,
     getBlogCount,
     createBlog,

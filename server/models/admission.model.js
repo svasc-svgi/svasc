@@ -88,4 +88,7 @@ const admissionSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+admissionSchema.index({ createdAt: -1 });
+admissionSchema.index({ phone: 1, course: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Admission', admissionSchema);

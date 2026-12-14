@@ -1,4 +1,4 @@
-﻿const LatestBlog = require('../models/latest-blog.model');
+const LatestBlog = require('../models/latest-blog.model');
 
 class LatestBlogService {
     async createBlog(data) {
@@ -11,7 +11,7 @@ class LatestBlogService {
     }
 
     async getBlogById(id) {
-        return await LatestBlog.findById(id);
+        return await LatestBlog.findById(id).lean();
     }
 
     async updateBlog(id, data) {

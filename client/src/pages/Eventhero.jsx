@@ -7,13 +7,7 @@ const HeroSection = () => {
   const observerRef = useRef(null);
 
   useEffect(() => {
-    // Add fonts to head
-    const link1 = document.createElement('link');
-    link1.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&display=swap';
-    link1.rel = 'stylesheet';
-    document.head.appendChild(link1);
-
-    // Reveal animation on scroll
+    // Fonts are consolidated in index.html; only run reveal observer here
     const observerOptions = {
       threshold: 0.05, // Lower threshold for mobile
       rootMargin: '0px 0px -20px 0px',

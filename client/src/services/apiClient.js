@@ -17,9 +17,26 @@ const apiClient = axios.create({
   timeout: 60000,
 });
 
-// ─── In-flight request deduplication ────────────────────────────────────────
-// Prevents the same GET endpoint from being called multiple times simultaneously
-const pendingRequests = new Map();
+// Shared in-flight GET coalescing and short-TTL memory cache
+const GET_CACHE_TTL_MS = 30 * 1000;
+const MAX_CACHE_ENTRIES = 100;
+const inFlightGets = new Map();
+const getResponseCache = new Map();
+
+const shouldBypassCache = (url = '', config = {}) => {
+  if (!url) return true;
+  if (
+    url.includes('/visitors') ||
+    url.includes('/chat') ||
+    url.includes('/admin') ||
+    url.includes('/auth') ||
+    /[?&]t=/.test(url) ||
+    Boolean(config?.params?.t)
+  ) {
+    return true;
+  }
+  return false;
+};
 
 apiClient.interceptors.request.use(
   (config) => {
@@ -27,43 +44,22 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-
-    // Deduplicate concurrent GET requests to the same URL
-    if (config.method === 'get') {
-      const key = config.url + JSON.stringify(config.params || {});
-      if (pendingRequests.has(key)) {
-        const source = axios.CancelToken.source();
-        config.cancelToken = source.token;
-        source.cancel('Deduplicated request');
-      } else {
-        const source = axios.CancelToken.source();
-        config.cancelToken = source.token;
-        config._dedupeKey = key;
-        pendingRequests.set(key, source);
-      }
-    }
-
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 apiClient.interceptors.response.use(
   (response) => {
-    if (response.config._dedupeKey) {
-      pendingRequests.delete(response.config._dedupeKey);
+    const method = (response.config?.method || 'get').toLowerCase();
+    if (method !== 'get') {
+      getResponseCache.clear();
     }
     return response.data;
   },
   (error) => {
-    if (error.config && error.config._dedupeKey) {
-      pendingRequests.delete(error.config._dedupeKey);
-    }
-
     if (axios.isCancel(error)) {
-      return new Promise(() => {});
+      return Promise.reject(error);
     }
 
     if (error.response && error.response.status === 401) {
@@ -82,6 +78,47 @@ apiClient.interceptors.response.use(
     return Promise.reject(err);
   }
 );
+
+const rawGet = apiClient.get.bind(apiClient);
+apiClient.get = (url, config = {}) => {
+  const bypass = shouldBypassCache(url, config);
+  const key = `${url}::${JSON.stringify(config?.params || {})}`;
+
+  if (!bypass) {
+    const cached = getResponseCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return Promise.resolve(cached.data);
+    }
+    if (cached) {
+      getResponseCache.delete(key);
+    }
+  }
+
+  if (inFlightGets.has(key)) {
+    return inFlightGets.get(key);
+  }
+
+  const requestPromise = rawGet(url, config)
+    .then((data) => {
+      if (!bypass) {
+        if (getResponseCache.size >= MAX_CACHE_ENTRIES) {
+          const oldestKey = getResponseCache.keys().next().value;
+          if (oldestKey !== undefined) getResponseCache.delete(oldestKey);
+        }
+        getResponseCache.set(key, {
+          data,
+          expiresAt: Date.now() + GET_CACHE_TTL_MS,
+        });
+      }
+      return data;
+    })
+    .finally(() => {
+      inFlightGets.delete(key);
+    });
+
+  inFlightGets.set(key, requestPromise);
+  return requestPromise;
+};
 
 /**
  * Non-blocking warm-up ping to wake Render backend from sleep on user entry

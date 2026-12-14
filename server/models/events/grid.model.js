@@ -31,4 +31,6 @@ const eventsGridSchema = new mongoose.Schema({
     timestamps: true
 });
 
+eventsGridSchema.index({ order: 1, createdAt: -1 });
+
 module.exports = mongoose.model('EventsGrid', eventsGridSchema);

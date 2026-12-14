@@ -1,0 +1,589 @@
+.launchRoot {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(20px, 3.5vh, 40px) 20px;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(30, 64, 175, 0.38) 0%, rgba(11, 44, 93, 0.55) 38%, rgba(3, 12, 34, 0.96) 76%, #020817 100%),
+    #020817;
+  color: #f8fafc;
+  font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1), transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.launchRootExiting {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+/* Subtle futuristic coordinate grid */
+.cyberGrid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 215, 0, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.15) 75%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.15) 75%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambientGlow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(760px, 110vw);
+  height: min(760px, 110vw);
+  transform: translate(-50%, -48%);
+  background: radial-gradient(circle, rgba(255, 215, 0, 0.11) 0%, rgba(56, 189, 248, 0.06) 40%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Corner HUD brackets */
+.hudCorner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-color: rgba(255, 215, 0, 0.45);
+  border-style: solid;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hudCornerTL { top: 20px; left: 20px; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
+.hudCornerTR { top: 20px; right: 20px; border-width: 2px 2px 0 0; border-top-right-radius: 4px; }
+.hudCornerBL { bottom: 20px; left: 20px; border-width: 0 0 2px 2px; border-bottom-left-radius: 4px; }
+.hudCornerBR { bottom: 20px; right: 20px; border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+
+/* Subtle sweeping scan beam across backdrop */
+.scanBeam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 215, 0, 0.35) 50%, transparent 100%);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 1;
+  animation: verticalScan 7s linear infinite;
+  will-change: transform;
+}
+
+/* =========================================================
+   TOP BRANDING SECTION (CENTER-ALIGNED)
+   ========================================================= */
+.topBranding {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  animation: fadeDown 0.7s ease-out both;
+}
+
+.logoEmblemFrame {
+  position: relative;
+  width: clamp(78px, 9vw, 108px);
+  height: clamp(78px, 9vw, 108px);
+  border-radius: 50%;
+  padding: 6px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 62%, rgba(255, 215, 0, 0.3) 100%);
+  border: 2px solid rgba(255, 215, 0, 0.7);
+  box-shadow:
+    0 0 26px rgba(255, 215, 0, 0.25),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.logoImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  display: block;
+}
+
+.collegeMainTitle {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  margin: 0;
+  background: linear-gradient(95deg, #FFD700 0%, #fff3b0 50%, #f59e0b 100%);
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  text-transform: uppercase;
+}
+
+.collegeSubTitle {
+  font-family: 'Montserrat', 'Poppins', sans-serif;
+  font-size: clamp(13px, 1.45vw, 17px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f8fafc;
+  margin: 6px 0 6px;
+}
+
+.collegeMeta {
+  font-family: 'Inter', 'Poppins', sans-serif;
+  font-size: clamp(11.5px, 1.05vw, 13px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #cbd5e1;
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* =========================================================
+   CENTER STAGE (IDLE / COUNTDOWN / ACTIVATION)
+   ========================================================= */
+.centerStage {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 780px;
+  margin: 18px auto;
+}
+
+/* IDLE VIEW */
+.idleCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+  animation: fadeInScale 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  color: #fde68a;
+  font-family: 'Montserrat', monospace, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FFD700;
+  box-shadow: 0 0 8px #FFD700;
+  animation: gentlePulse 1.8s ease-in-out infinite;
+}
+
+.eventTagline {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 600;
+  color: #e2e8f0;
+  margin: 0;
+  max-width: 560px;
+  line-height: 1.4;
+}
+
+.launchBtnWrap {
+  position: relative;
+  margin-top: 8px;
+}
+
+.launchButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 40px;
+  border: 2px solid rgba(255, 243, 176, 0.85);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FFD700 0%, #facc15 48%, #f59e0b 100%);
+  color: #041029;
+  font-family: 'Montserrat', 'Poppins', sans-serif;
+  font-size: clamp(16px, 1.55vw, 19px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    0 0 28px rgba(255, 215, 0, 0.45),
+    0 12px 30px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.launchButton::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -60%;
+  width: 45%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-22deg);
+  animation: buttonSheen 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.launchButton:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow:
+    0 0 40px rgba(255, 215, 0, 0.65),
+    0 16px 36px rgba(0, 0, 0, 0.5);
+}
+
+.launchButton:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.launchButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.launchHint {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin: 0;
+}
+
+/* =========================================================
+   COUNTDOWN HUD SEQUENCE (10 -> 1)
+   ========================================================= */
+.countdownWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+  animation: fadeInScale 0.4s ease-out both;
+}
+
+.hudStage {
+  position: relative;
+  width: clamp(230px, 34vw, 310px);
+  height: clamp(230px, 34vw, 310px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hudSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hudOuterRing {
+  transform-origin: center;
+  animation: spinSlow 14s linear infinite;
+}
+
+.hudInnerRing {
+  transform-origin: center;
+  animation: spinReverse 9s linear infinite;
+}
+
+.hudProgressTrack {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 4;
+}
+
+.hudProgressBar {
+  fill: none;
+  stroke: url(#hudGoldGrad);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hudCoreGlow {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 215, 0, 0.14) 0%, rgba(11, 44, 93, 0.3) 65%, transparent 100%);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.16);
+}
+
+.countdownNumber {
+  position: relative;
+  z-index: 2;
+  font-family: 'Montserrat', monospace, sans-serif;
+  font-size: clamp(74px, 12vw, 114px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 15%, #FFD700 85%);
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.38));
+  animation: hudDigitActivate 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.telemetryPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.telemetryCommand {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(12px, 1.3vw, 14px);
+  letter-spacing: 0.14em;
+  color: #7dd3fc;
+  text-transform: uppercase;
+  text-align: center;
+  min-height: 20px;
+  animation: lineSlideUp 0.35s ease-out both;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  border: 1px solid rgba(255, 215, 0, 0.22);
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8 0%, #FFD700 100%);
+  border-radius: 999px;
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hexStream {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(203, 213, 225, 0.6);
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   FINAL LAUNCH ACTIVATION EFFECT ("SVASC WEBSITE IS LIVE")
+   ========================================================= */
+.activationWrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+  padding: 20px;
+  animation: liveReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.shockwaveRing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 215, 0, 0.75);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  animation: ringExpand 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.activatedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: rgba(255, 215, 0, 0.16);
+  border: 1px solid rgba(255, 215, 0, 0.7);
+  color: #FFD700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.liveHeadline {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.12;
+  margin: 0;
+  background: linear-gradient(95deg, #ffffff 0%, #FFD700 45%, #fff8d6 75%, #f59e0b 100%);
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 0 24px rgba(255, 215, 0, 0.38));
+}
+
+.liveSubtext {
+  font-family: 'Montserrat', 'Poppins', sans-serif;
+  font-size: clamp(14px, 1.5vw, 18px);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+/* =========================================================
+   FOOTER TELEMETRY STRIP
+   ========================================================= */
+.bottomTelemetry {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(148, 163, 184, 0.78);
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   GPU-COMPOSITED KEYFRAMES (TRANSFORM + OPACITY ONLY)
+   ========================================================= */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes gentlePulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes buttonSheen {
+  0%, 45% { transform: translateX(-160%) skewX(-22deg); }
+  75%, 100% { transform: translateX(340%) skewX(-22deg); }
+}
+
+@keyframes verticalScan {
+  0% { transform: translateY(0vh); }
+  100% { transform: translateY(100vh); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes hudDigitActivate {
+  0% {
+    opacity: 0;
+    transform: scale(1.32) translateY(8px);
+  }
+  22% {
+    opacity: 0.92;
+    transform: scale(0.97) translateX(-2px);
+  }
+  38% {
+    transform: scale(1.02) translateX(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+  }
+}
+
+@keyframes lineSlideUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes liveReveal {
+  0% { opacity: 0; transform: scale(0.88); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ringExpand {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.35); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.2); }
+}
+
+@media (max-width: 640px) {
+  .hudCorner { width: 22px; height: 22px; }
+  .hudCornerTL { top: 12px; left: 12px; }
+  .hudCornerTR { top: 12px; right: 12px; }
+  .hudCornerBL { bottom: 12px; left: 12px; }
+  .hudCornerBR { bottom: 12px; right: 12px; }
+
+  .launchButton {
+    padding: 15px 30px;
+    width: min(100%, 300px);
+  }
+
+  .bottomTelemetry {
+    font-size: 10px;
+    gap: 6px 14px;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanBeam,
+  .hudOuterRing,
+  .hudInnerRing,
+  .launchButton::after,
+  .statusDot {
+    animation: none !important;
+  }
+}

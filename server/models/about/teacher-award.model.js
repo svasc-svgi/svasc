@@ -19,4 +19,6 @@ const teacherAwardSchema = new mongoose.Schema({
     timestamps: true
 });
 
+teacherAwardSchema.index({ year: -1, createdAt: 1 });
+
 module.exports = mongoose.model('TeacherAward', teacherAwardSchema);

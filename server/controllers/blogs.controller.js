@@ -43,6 +43,17 @@ const getAllBlogs = async (req, res) => {
             await BlogsService.seedDefaultBlogs(false);
         }
 
+        const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+        if (hasPagination) {
+            const { items, pagination } = await BlogsService.getPaginatedBlogs(req.query);
+            return res.status(200).json({
+                success: true,
+                data: items,
+                pagination,
+                message: "Blogs fetched successfully"
+            });
+        }
+
         const blogs = await BlogsService.getAllBlogs();
         res.status(200).json({
             success: true,

@@ -72,8 +72,55 @@ const LogoSpinning = ({
       return { ...item, x, z };
     };
 
+    let isIntersecting = false;
+    const isTabVisible = () => typeof document === 'undefined' || !document.hidden;
+
+    const startLoop = () => {
+      if (stateRef.current.animationId == null && isIntersecting && isTabVisible()) {
+        stateRef.current.animationId = requestAnimationFrame(animate);
+      }
+    };
+
+    const stopLoop = () => {
+      if (stateRef.current.animationId != null) {
+        cancelAnimationFrame(stateRef.current.animationId);
+        stateRef.current.animationId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (isTabVisible() && isIntersecting) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+
+    let intersectionObserver = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          isIntersecting = entries.some((entry) => entry.isIntersecting);
+          if (isIntersecting && isTabVisible()) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { rootMargin: '200px 0px' }
+      );
+      intersectionObserver.observe(container);
+    } else {
+      isIntersecting = true;
+      startLoop();
+    }
+
     const animate = () => {
       const state = stateRef.current;
+      if (!isIntersecting || !isTabVisible()) {
+        state.animationId = null;
+        return;
+      }
 
       // Target rotation speed based on mouse relative to center
       const targetSpeedX = (state.mouseY / (state.height / 2)) * maxSpeed * 0.01;
@@ -126,19 +173,20 @@ const LogoSpinning = ({
       stateRef.current.mouseY = 0;
     };
 
-    container.addEventListener('mousemove', handleMouseMove);
+    container.addEventListener('mousemove', handleMouseMove, { passive: true });
     container.addEventListener('mouseenter', handleMouseEnter);
     container.addEventListener('mouseleave', handleMouseLeave);
     window.addEventListener('resize', updateDimensions);
-
-    stateRef.current.animationId = requestAnimationFrame(animate);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      cancelAnimationFrame(stateRef.current.animationId);
+      stopLoop();
+      if (intersectionObserver) intersectionObserver.disconnect();
       container.removeEventListener('mousemove', handleMouseMove);
       container.removeEventListener('mouseenter', handleMouseEnter);
       container.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('resize', updateDimensions);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [logos.length, radius, maxSpeed, autoSpeed]);
 
@@ -176,10 +224,10 @@ const LogoSpinning = ({
             <div className="w-full h-full flex items-center justify-center relative group">
               {logo.href ? (
                 <a href={logo.href} target="_blank" rel="noopener noreferrer" className="w-full h-full flex items-center justify-center">
-                  <img src={logo.src} alt={logo.alt} className="max-w-[70%] max-h-[70%] object-contain" />
+                  <img src={logo.src} alt={logo.alt} loading="lazy" decoding="async" className="max-w-[70%] max-h-[70%] object-contain" />
                 </a>
               ) : (
-                <img src={logo.src} alt={logo.alt} className="max-w-[70%] max-h-[70%] object-contain" />
+                <img src={logo.src} alt={logo.alt} loading="lazy" decoding="async" className="max-w-[70%] max-h-[70%] object-contain" />
               )}
 
               {/* Tooltip */}

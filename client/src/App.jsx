@@ -1,9 +1,11 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
 import ErrorBoundary from './components/ErrorBoundary';
 import UserLayout from './pages/UserLayout';
+import { shouldShowLaunchScreen } from './config/launchConfig';
 
+const LaunchScreen = lazy(() => import('./components/Launch/LaunchScreen'));
 const ChatbotWidget = lazy(() => import('./components/Chatbot/ChatbotWidget'));
 
 // Lazy-load all pages — each becomes its own JS chunk, loaded only when visited
@@ -50,16 +52,22 @@ const PageLoader = () => (
   </div>
 );
 
-import React, { useEffect } from 'react';
 import { warmUpBackend } from './services/apiClient';
 
-function App() {
-  useEffect(() => {
-    warmUpBackend();
-  }, []);
+const AppRoutes = ({ showLaunch, onLaunchComplete, showChatbot }) => {
+  const location = useLocation();
+  const shouldGateHome = showLaunch && location.pathname === '/';
+
+  if (shouldGateHome) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <LaunchScreen onLaunchComplete={onLaunchComplete} />
+      </Suspense>
+    );
+  }
 
   return (
-    <Router>
+    <>
       <ScrollToTop />
       <ErrorBoundary>
         <Suspense fallback={<PageLoader />}>
@@ -103,9 +111,51 @@ function App() {
             <Route path="/admission" element={<Admission />} />
             <Route path="/admin" element={<AdminDashboard />} />
           </Routes>
-          <ChatbotWidget />
+          {showChatbot && <ChatbotWidget />}
         </Suspense>
       </ErrorBoundary>
+    </>
+  );
+};
+
+function App() {
+  const [showLaunch, setShowLaunch] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname === '/' && shouldShowLaunchScreen();
+  });
+  const [showChatbot, setShowChatbot] = useState(false);
+
+  useEffect(() => {
+    warmUpBackend();
+  }, []);
+
+  useEffect(() => {
+    if (showLaunch) {
+      setShowChatbot(false);
+      return;
+    }
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => setShowChatbot(true), { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(() => setShowChatbot(true), 900);
+    return () => clearTimeout(timer);
+  }, [showLaunch]);
+
+  const handleLaunchComplete = () => {
+    setShowLaunch(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  return (
+    <Router>
+      <AppRoutes
+        showLaunch={showLaunch}
+        onLaunchComplete={handleLaunchComplete}
+        showChatbot={showChatbot}
+      />
     </Router>
   );
 }

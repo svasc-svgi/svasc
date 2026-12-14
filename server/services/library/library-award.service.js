@@ -1,4 +1,4 @@
-﻿const LibraryAward = require('../../models/library-award.model');
+const LibraryAward = require('../../models/library-award.model');
 
 class LibraryAwardService {
     async getAllAwards() {
@@ -10,7 +10,7 @@ class LibraryAwardService {
     }
 
     async getAwardById(id) {
-        return await LibraryAward.findById(id);
+        return await LibraryAward.findById(id).lean();
     }
 
     async createAward(data) {

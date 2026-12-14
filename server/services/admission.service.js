@@ -136,6 +136,28 @@ const buildQueryFilter = ({ status, source, course, search, from, to } = {}) => 
 
 const getAllAdmissions = async (filters = {}) => {
     const query = buildQueryFilter(filters);
+    const hasPagination = filters.page !== undefined || filters.limit !== undefined;
+    if (hasPagination) {
+        const page = Math.max(1, parseInt(filters.page, 10) || 1);
+        const limit = Math.min(200, Math.max(1, parseInt(filters.limit, 10) || 25));
+        const skip = (page - 1) * limit;
+        const [items, total, unreadCount] = await Promise.all([
+            Admission.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+            Admission.countDocuments(query),
+            Admission.countDocuments({ isRead: false })
+        ]);
+        return {
+            items,
+            unreadCount,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.max(1, Math.ceil(total / limit))
+            }
+        };
+    }
+
     const [items, unreadCount] = await Promise.all([
         Admission.find(query).sort({ createdAt: -1 }).lean(),
         Admission.countDocuments({ isRead: false })

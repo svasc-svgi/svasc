@@ -43,4 +43,6 @@ const svascEventsSchema = new mongoose.Schema({
     timestamps: true
 });
 
+svascEventsSchema.index({ order: 1, createdAt: -1 });
+
 module.exports = mongoose.model('SvascEvents', svascEventsSchema);

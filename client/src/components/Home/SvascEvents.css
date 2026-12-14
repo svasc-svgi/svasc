@@ -116,19 +116,22 @@
 /* ICONS */
 #svasc-events-section .details .author:before {
     content: "\f007";
-    font-family: FontAwesome;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
     margin-right: 8px;
 }
 
 #svasc-events-section .details .date:before {
     content: "\f133";
-    font-family: FontAwesome;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
     margin-right: 8px;
 }
 
 #svasc-events-section .details .tags ul:before {
     content: "\f02b";
-    font-family: FontAwesome;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
     margin-right: 8px;
 }
 
@@ -214,7 +217,8 @@
 
 #svasc-events-section .read-more a:after {
     content: "\f061";
-    font-family: FontAwesome;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
     margin-left: -10px;
     opacity: 0;
     transition: margin .3s, opacity .3s;

@@ -87,31 +87,56 @@ const HeroSlider = () => {
         let swiperInstance = null;
         let rafId = null;
         let lastTime = 0;
+        let lastPercent = -1;
+        let cachedIndex = -1;
+        let cachedPercentageEl = null;
+        let isInViewport = true;
         const duration = 10000; // 10 seconds per slide
 
         const updateLoader = (index, percent) => {
+            if (percent === lastPercent && index === cachedIndex) return;
             const paginationEl = paginationRef.current;
             if (!paginationEl) return;
-            const bullets = paginationEl.querySelectorAll('.swiper-pagination-bullet');
-            const bullet = bullets[index];
-            const percentage = bullet?.querySelector('.percentage');
-            if (percentage) {
-                percentage.style.setProperty('--p', `${percent}%`);
+
+            if (index !== cachedIndex || !cachedPercentageEl || !cachedPercentageEl.isConnected) {
+                const bullets = paginationEl.querySelectorAll('.swiper-pagination-bullet');
+                cachedPercentageEl = bullets[index]?.querySelector('.percentage') || null;
+                cachedIndex = index;
+            }
+
+            if (cachedPercentageEl) {
+                cachedPercentageEl.style.setProperty('--p', `${percent}%`);
+                lastPercent = percent;
             }
         };
 
         const loop = (now) => {
-            if (!lastTime) lastTime = now;
-            if (swiperInstance && swiperInstance.autoplay && !swiperInstance.autoplay.paused) {
-                const elapsed = (duration - swiperInstance.autoplay.timeLeft);
-                const progress = (elapsed / duration) * 100;
-                updateLoader(swiperInstance.activeIndex, Math.round(progress));
+            if (!isInViewport || document.hidden) {
+                rafId = null;
+                return;
+            }
+            if (now - lastTime >= 85) {
+                lastTime = now;
+                if (swiperInstance && swiperInstance.autoplay && !swiperInstance.autoplay.paused) {
+                    const elapsed = duration - swiperInstance.autoplay.timeLeft;
+                    const progress = Math.max(0, Math.min(100, (elapsed / duration) * 100));
+                    updateLoader(swiperInstance.activeIndex, Math.round(progress));
+                }
             }
             rafId = requestAnimationFrame(loop);
         };
 
         const startCustomAutoplay = () => {
-            rafId = requestAnimationFrame(loop);
+            if (!rafId && isInViewport && !document.hidden) {
+                rafId = requestAnimationFrame(loop);
+            }
+        };
+
+        const stopCustomAutoplay = () => {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
         };
 
         const pauseAutoplay = () => {
@@ -125,6 +150,10 @@ const HeroSlider = () => {
         const resetLoaders = (s) => {
             const swiper = s || swiperInstance;
             if (!swiper || !swiper.autoplay) return;
+
+            cachedIndex = -1;
+            cachedPercentageEl = null;
+            lastPercent = -1;
 
             const paginationEl = paginationRef.current;
             if (!paginationEl) return;
@@ -195,7 +224,13 @@ const HeroSlider = () => {
                         slidesList.forEach((slide) => {
                             const video = slide.querySelector('video');
                             if (video) {
-                                video.playbackRate = slide.classList.contains('swiper-slide-active') ? 0.5 : 1.0;
+                                const isActiveSlide = slide.classList.contains('swiper-slide-active');
+                                video.playbackRate = isActiveSlide ? 0.5 : 1.0;
+                                if (isActiveSlide) {
+                                    video.play().catch(() => {});
+                                } else {
+                                    video.pause();
+                                }
                             }
                         });
                     }
@@ -204,8 +239,35 @@ const HeroSlider = () => {
             },
         });
 
+        let intersectionObserver = null;
+        if (typeof IntersectionObserver !== 'undefined' && sliderRef.current) {
+            intersectionObserver = new IntersectionObserver(
+                (entries) => {
+                    isInViewport = entries.some((entry) => entry.isIntersecting);
+                    if (isInViewport && !document.hidden) {
+                        startCustomAutoplay();
+                    } else {
+                        stopCustomAutoplay();
+                    }
+                },
+                { rootMargin: '150px 0px' }
+            );
+            intersectionObserver.observe(sliderRef.current);
+        }
+
+        const handleVisibilityChange = () => {
+            if (!document.hidden && isInViewport) {
+                startCustomAutoplay();
+            } else {
+                stopCustomAutoplay();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
         return () => {
-            if (rafId) cancelAnimationFrame(rafId);
+            stopCustomAutoplay();
+            if (intersectionObserver) intersectionObserver.disconnect();
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
             if (swiperInstance) swiperInstance.destroy();
         };
     }, [slides]);
@@ -225,7 +287,14 @@ const HeroSlider = () => {
                             <div className="item">
                                 {slide.type === 'video' ? (
                                     <div className="video">
-                                        <video autoPlay loop muted playsInline key={slide.src}>
+                                        <video
+                                            autoPlay={index === 0}
+                                            loop
+                                            muted
+                                            playsInline
+                                            preload={index === 0 ? 'metadata' : 'none'}
+                                            key={slide.src}
+                                        >
                                             <source src={slide.src} type="video/mp4" />
                                         </video>
                                     </div>

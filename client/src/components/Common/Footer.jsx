@@ -80,7 +80,7 @@ const Footer = () => {
                             <div className={`${styles.footerWidget} ${styles.aboutWidget}`}>
                                 <div className={styles.footerLogo}>
                                     <Link to="/">
-                                        <img src={Logo} alt="SVASC College Logo" />
+                                        <img src={Logo} alt="SVASC College Logo" loading="lazy" decoding="async" />
                                     </Link>
                                 </div>
                                 <div className={styles.footerText}>

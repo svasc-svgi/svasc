@@ -18,6 +18,8 @@ const Accreditation = () => {
                     <img
                         src={ugcLogo}
                         alt="UGC Recognition"
+                        loading="lazy"
+                        decoding="async"
                     />
                     <div className="card-content">
                         <h3>UGC Recognition</h3>
@@ -28,6 +30,8 @@ const Accreditation = () => {
                     <img
                         src={buLogo}
                         alt="Affiliated to Bharathiar University"
+                        loading="lazy"
+                        decoding="async"
                     />
                     <div className="card-content">
                         <h3>Affiliated to Bharathiar University</h3>
@@ -38,6 +42,8 @@ const Accreditation = () => {
                     <img
                         src={svgiLogo}
                         alt="Shree Vengadeshwara Group of Institutions"
+                        loading="lazy"
+                        decoding="async"
                     />
                     <div className="card-content">
                         <h3>Shree Vengadeshwara Group of Institutions</h3>

@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Volkhov:wght@700&family=Inter:wght@300;400;500;600&family=Montserrat:wght@600;700&family=Rubik:wght@400;600;700&display=swap');
+/* Typography loaded non-blockingly from index.html */
 
 /* Custom Fade Up Animation */
 @keyframes fade-in-up {
