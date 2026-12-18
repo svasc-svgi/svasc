@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const ExamTimeTableService = require('../../services/exam/examTimeTable.service');
 const { uploadToCloudinary } = require('../../middlewares/uploadMiddleware');
 
@@ -20,6 +21,12 @@ const getAllExams = async (req, res) => {
 const getExamById = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid exam time table ID format"
+            });
+        }
         const exam = await ExamTimeTableService.getExamTimeTableById(id);
         if (!exam) {
             return res.status(404).json({
@@ -79,6 +86,12 @@ const createExam = async (req, res) => {
 const updateExam = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid exam time table ID format"
+            });
+        }
         const { title, examType, file: textFile } = req.body;
         let updateData = {};
         if (title) updateData.title = title;
@@ -115,6 +128,12 @@ const updateExam = async (req, res) => {
 const deleteExam = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid exam time table ID format"
+            });
+        }
         const deletedExam = await ExamTimeTableService.deleteExamTimeTable(id);
         if (!deletedExam) {
             return res.status(404).json({

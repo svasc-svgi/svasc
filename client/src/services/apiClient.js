@@ -54,6 +54,17 @@ apiClient.interceptors.response.use(
     const method = (response.config?.method || 'get').toLowerCase();
     if (method !== 'get') {
       getResponseCache.clear();
+      try {
+        // Clear stale public localStorage caches so admin updates appear immediately
+        const keysToClear = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('svasc_cached_')) keysToClear.push(k);
+        }
+        keysToClear.forEach((k) => localStorage.removeItem(k));
+      } catch (e) {
+        // Ignore storage errors
+      }
     }
     return response.data;
   },

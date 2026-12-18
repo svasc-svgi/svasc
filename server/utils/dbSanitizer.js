@@ -34,8 +34,11 @@ const {
     IQAC_ROLES_AND_MISSION_UPDATE,
     ECO_CLUB_UPDATE,
 } = require('../data/clubContentUpdates');
+const { DEFAULT_BLOGS } = require('../services/blogs.data');
+const { parseDateParts } = require('./dateUtils');
 
 const VM_SYNC_KEY = 'vision-mission-sync-2026-12-11';
+const BLOG_DATA_FIX_SYNC_KEY = 'blog-data-consistency-fix-2026-12-18';
 
 const resolvePageVisionMissionKey = (card) => {
     const rawLink = (card?.link || '').toLowerCase().trim().replace(/^\//, '').replace(/\/+$/, '');
@@ -506,7 +509,63 @@ const runStartupSanitization = async () => {
             );
         }
 
-        // 14. Sync content release timestamp when a new release is deployed
+        // 14. One-time idempotent cleanup for Blogs collection collision residue
+        //     - Removes legacy polluted `day`/`month` fields stamped from bulk-import `createdAt` (10 Nov)
+        //     - Restores truncated (<=185 char, no </p>) descriptions ONLY when prefix matches canonical DEFAULT_BLOGS verbatim
+        const blogFixAlreadyDone = await VisionMission.findOne({ key: BLOG_DATA_FIX_SYNC_KEY }).lean();
+        if (!blogFixAlreadyDone) {
+            const defaultByTitle = new Map(
+                DEFAULT_BLOGS.map((d) => [String(d.title || '').trim().toLowerCase(), d])
+            );
+            const allMainBlogs = await Blog.find().lean();
+            for (const b of allMainBlogs) {
+                const unsetFields = {};
+                const setFields = {};
+
+                if (b.date && parseDateParts(b.date)) {
+                    if (b.day !== undefined) unsetFields.day = '';
+                    if (b.month !== undefined) unsetFields.month = '';
+                }
+
+                const liveDesc = typeof b.description === 'string' ? b.description.trim() : '';
+                const looksTruncated = liveDesc.length > 0 && liveDesc.length <= 185 && !liveDesc.includes('</p>');
+                if (looksTruncated) {
+                    const def = defaultByTitle.get(String(b.title || '').trim().toLowerCase());
+                    if (def && def.description) {
+                        const defPlain = def.description.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+                        const livePlain = liveDesc.replace(/\s+/g, ' ').trim();
+                        if (defPlain.length > livePlain.length && defPlain.startsWith(livePlain.slice(0, 60))) {
+                            setFields.description = def.description;
+                            if (b.readTime === '1 min read' && def.readTime && def.readTime !== '1 min read') {
+                                setFields.readTime = def.readTime;
+                            }
+                        }
+                    }
+                }
+
+                const updateOps = {};
+                if (Object.keys(setFields).length > 0) updateOps.$set = setFields;
+                if (Object.keys(unsetFields).length > 0) updateOps.$unset = unsetFields;
+                if (Object.keys(updateOps).length > 0) {
+                    await Blog.updateOne({ _id: b._id }, updateOps);
+                }
+            }
+
+            await VisionMission.findOneAndUpdate(
+                { key: BLOG_DATA_FIX_SYNC_KEY },
+                {
+                    $setOnInsert: {
+                        key: BLOG_DATA_FIX_SYNC_KEY,
+                        visionTitle: 'sync',
+                        vision: 'synced',
+                        mission: 'synced',
+                    },
+                },
+                { upsert: true }
+            );
+        }
+
+        // 15. Sync content release timestamp when a new release is deployed
         await syncContentVersion();
     } catch (err) {
         console.warn('Startup text sanitization warning:', err.message);

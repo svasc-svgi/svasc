@@ -2,14 +2,15 @@ const mongoose = require('mongoose');
 const BlogsService = require('../services/blogs.service');
 const HomeBlog = require('../models/home/blog.model');
 const { uploadToCloudinary } = require('../middlewares/uploadMiddleware');
+const { parseDateParts } = require('../utils/dateUtils');
 
-// Helper to automatically sync blog updates to Home Page "SVASC Insightful Blogs"
+// Helper to automatically sync blog updates to the dedicated HomeBlog ('homeblogs') collection
 const syncToHomeBlog = async (blogDoc) => {
     try {
         if (!blogDoc) return;
-        const now = new Date(blogDoc.createdAt || Date.now());
+        const parsed = parseDateParts(blogDoc.date);
         const plainDesc = (blogDoc.description || '')
-            .replace(/<[^>]+>/g, '')
+            .replace(/<[^>]+>/g, ' ')
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 180);
@@ -20,13 +21,17 @@ const syncToHomeBlog = async (blogDoc) => {
         const blogTitle = blogDoc.title || blogDoc.category || 'Insightful Blog';
 
         await HomeBlog.findOneAndUpdate(
-            { title: blogTitle },
+            { $or: [{ sourceBlogId: blogDoc._id }, { title: blogTitle }] },
             {
+                sourceBlogId: blogDoc._id,
                 title: blogTitle,
+                category: blogDoc.category || '',
                 description: plainDesc || 'Discover insightful articles and updates from SVASC.',
                 image: img,
-                day: now.getDate() || 25,
-                month: now.toLocaleString('en-US', { month: 'short' }) || 'May'
+                date: typeof blogDoc.date === 'string' ? blogDoc.date.trim() : '',
+                day: parsed ? parsed.day : null,
+                month: parsed ? parsed.monthShort : '',
+                year: parsed ? parsed.year : null,
             },
             { upsert: true, new: true }
         );
@@ -133,6 +138,14 @@ const createBlog = async (req, res) => {
             imageUrl = uploadResult.secure_url;
         }
 
+        const normalizedDate = typeof date === 'string' ? date.trim() : '';
+        if (normalizedDate && !parseDateParts(normalizedDate)) {
+            return res.status(400).json({
+                success: false,
+                message: `Invalid publication date "${normalizedDate}". Use a format like "25 May 2026" or "2026-05-25".`
+            });
+        }
+
         const currentCount = await BlogsService.getBlogCount();
 
         const blog = await BlogsService.createBlog({
@@ -142,7 +155,7 @@ const createBlog = async (req, res) => {
             image: imageUrl,
             bannerImage: imageUrl,
             author: author || 'SVASC Editorial',
-            date: date || '25 May, 2026',
+            date: normalizedDate,
             readTime: readTime || '4 min read',
             order: order !== undefined ? Number(order) : currentCount
         });
@@ -181,7 +194,16 @@ const updateBlog = async (req, res) => {
         if (title !== undefined) updateData.title = title;
         if (description !== undefined) updateData.description = description;
         if (author !== undefined) updateData.author = author;
-        if (date !== undefined) updateData.date = date;
+        if (date !== undefined) {
+            const normalizedDate = typeof date === 'string' ? date.trim() : '';
+            if (normalizedDate && !parseDateParts(normalizedDate)) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Invalid publication date "${normalizedDate}". Use a format like "25 May 2026" or "2026-05-25".`
+                });
+            }
+            updateData.date = normalizedDate;
+        }
         if (readTime !== undefined) updateData.readTime = readTime;
         if (order !== undefined) updateData.order = Number(order);
 
@@ -233,6 +255,9 @@ const deleteBlog = async (req, res) => {
         if (!deletedBlog) {
             return res.status(404).json({ success: false, message: "Blog card not found" });
         }
+        await HomeBlog.deleteMany({
+            $or: [{ sourceBlogId: deletedBlog._id }, { title: deletedBlog.title }]
+        });
         res.status(200).json({ success: true, message: "Blog card deleted successfully" });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });

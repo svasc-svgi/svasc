@@ -29,6 +29,7 @@ import styles from './Admission.module.css';
 import FooterSVASC from '../components/Common/FooterSVASC';
 import { defaultBlogs } from '../data/blogsData';
 import { getBlogs } from '../services/blogService';
+import { formatDisplayDate, sortByPublicationDateDesc } from '../utils/dateUtils';
 import { submitAdmission } from '../services/admissionService';
 import csImg from '../assets/cs.jpg';
 
@@ -64,7 +65,7 @@ const RECRUITER_LOGOS = [
 const Admission = () => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [expandedFaq, setExpandedFaq] = useState(null);
-    const [blogsList, setBlogsList] = useState(() => defaultBlogs.slice(0, 8));
+    const [blogsList, setBlogsList] = useState(() => defaultBlogs.slice(0, 8).map((d) => ({ ...d, date: formatDisplayDate(d.date) })));
     const [formData, setFormData] = useState({
         studentName: "",
         phone: "",
@@ -89,13 +90,16 @@ const Admission = () => {
                             _id: item._id,
                             title: item.title || item.category || 'SVASC Blog',
                             category: item.category || 'SVASC News',
-                            date: item.date || '25 May, 2026',
+                            date: formatDisplayDate(item.date),
+                            order: item.order ?? 0,
                             image: resolveBlogImage(rawImg)
                         };
                     });
                     const existingTitles = new Set(mapped.map((b) => (b.title || '').toLowerCase().trim()));
-                    const remaining = defaultBlogs.filter((d) => !existingTitles.has((d.title || '').toLowerCase().trim()));
-                    setBlogsList([...mapped, ...remaining].slice(0, 8));
+                    const remaining = defaultBlogs
+                        .filter((d) => !existingTitles.has((d.title || '').toLowerCase().trim()))
+                        .map((d) => ({ ...d, date: formatDisplayDate(d.date) }));
+                    setBlogsList(sortByPublicationDateDesc([...mapped, ...remaining]).slice(0, 8));
                 }
             })
             .catch(() => {});
@@ -681,7 +685,8 @@ const Admission = () => {
                                     />
                                     <div className={styles.blogOverlay}>
                                         <div className={styles.blogMeta}>
-                                            <Calendar size={12} /> {b.date || '25 May, 2026'} | <MessageCircle size={12} /> {b.category || 'SVASC Blog'}
+                                            {b.date && (<><Calendar size={12} /> {b.date} | </>)}
+                                            <MessageCircle size={12} /> {b.category || 'SVASC Blog'}
                                         </div>
                                         <h3>{b.title}</h3>
                                         <Link to="/blogs">Read Full Article</Link>

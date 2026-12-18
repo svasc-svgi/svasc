@@ -201,21 +201,22 @@ const HomeTab = () => {
         columns={[
           { key: 'title', label: 'Title', type: 'text' },
           { key: 'category', label: 'Category', type: 'text' },
+          { key: 'publishedDate', label: 'Date', type: 'text' },
           { key: 'image', label: 'Image', type: 'image' }
         ]}
         onSave={(data, id) => handleSave('/api/home/blogs', 'image', data, id)}
         onDelete={(id) => handleDelete('/api/home/blogs', id)}
-        initialFormState={{ title: '', category: '', date: '', content: '', image: null }}
+        initialFormState={{ title: '', category: '', date: '', description: '', image: null }}
         renderForm={(formData, setFormData) => (
           <>
-            <FormInput label="Title" value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} required />
-            <FormInput label="Category" value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} required />
-            <FormInput label="Date (e.g. Mar 15, 2024)" value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} required />
-            <FormInput label="Content Snippet" type="textarea" value={formData.content} onChange={(e) => setFormData({...formData, content: e.target.value})} required />
+            <FormInput label="Title" value={formData.title || ''} onChange={(e) => setFormData({...formData, title: e.target.value})} required />
+            <FormInput label="Category" value={formData.category || ''} onChange={(e) => setFormData({...formData, category: e.target.value})} />
+            <FormInput label="Publication Date (e.g. 25 May 2026 or 2026-05-25)" value={formData.date || ''} onChange={(e) => setFormData({...formData, date: e.target.value})} />
+            <FormInput label="Description Snippet" type="textarea" value={formData.description || formData.content || ''} onChange={(e) => setFormData({...formData, description: e.target.value})} required />
             <FileUploader 
               label="Blog Image"
               onChange={(e) => setFormData({...formData, image: e.target.files[0]})} 
-              previewUrl={typeof formData.image === 'string' ? `${BASE_URL}/${formData.image.replace(/^\/+/, '')}` : (formData.image ? URL.createObjectURL(formData.image) : null)}
+              previewUrl={typeof formData.image === 'string' ? (formData.image.startsWith('http') || formData.image.startsWith('/') ? formData.image : `${BASE_URL}/${formData.image.replace(/^\/+/, '')}`) : (formData.image ? URL.createObjectURL(formData.image) : null)}
             />
           </>
         )}
@@ -241,7 +242,7 @@ const HomeTab = () => {
             <FileUploader 
               label="Alumni Image"
               onChange={(e) => setFormData({...formData, image: e.target.files[0]})} 
-              previewUrl={typeof formData.image === 'string' ? `${BASE_URL}/${formData.image.replace(/^\/+/, '')}` : (formData.image ? URL.createObjectURL(formData.image) : null)}
+              previewUrl={typeof formData.image === 'string' ? (formData.image.startsWith('http') || formData.image.startsWith('/') ? formData.image : `${BASE_URL}/${formData.image.replace(/^\/+/, '')}`) : (formData.image ? URL.createObjectURL(formData.image) : null)}
             />
           </>
         )}
@@ -270,7 +271,7 @@ const HomeTab = () => {
             <FileUploader 
               label="Event Image"
               onChange={(e) => setFormData({...formData, image: e.target.files[0]})} 
-              previewUrl={typeof formData.image === 'string' ? `${BASE_URL}/${formData.image.replace(/^\/+/, '')}` : (formData.image ? URL.createObjectURL(formData.image) : null)}
+              previewUrl={typeof formData.image === 'string' ? (formData.image.startsWith('http') || formData.image.startsWith('/') ? formData.image : `${BASE_URL}/${formData.image.replace(/^\/+/, '')}`) : (formData.image ? URL.createObjectURL(formData.image) : null)}
             />
           </>
         )}

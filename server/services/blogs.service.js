@@ -1,20 +1,21 @@
 const Blogs = require('../models/blogs.model');
 const { DEFAULT_BLOGS } = require('./blogs.data');
+const { sortByPublicationDateDesc } = require('../utils/dateUtils');
 const fs = require('fs');
 const path = require('path');
 
 const getAllBlogs = async () => {
-    return await Blogs.find().sort({ order: 1, createdAt: -1 }).lean();
+    const docs = await Blogs.find().lean();
+    return sortByPublicationDateDesc(docs);
 };
 
 const getPaginatedBlogs = async ({ page = 1, limit = 12 } = {}) => {
     const safePage = Math.max(1, parseInt(page, 10) || 1);
     const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 12));
+    const allSorted = await getAllBlogs();
+    const total = allSorted.length;
     const skip = (safePage - 1) * safeLimit;
-    const [items, total] = await Promise.all([
-        Blogs.find().sort({ order: 1, createdAt: -1 }).skip(skip).limit(safeLimit).lean(),
-        Blogs.countDocuments()
-    ]);
+    const items = allSorted.slice(skip, skip + safeLimit);
     return {
         items,
         pagination: {

@@ -3,6 +3,7 @@ import styles from './Blogs.module.css';
 import Hero from '../components/Common/Hero';
 import { getBlogsPageHero, getBlogs } from '../services/blogService';
 import { defaultBlogs } from '../data/blogsData';
+import { formatDisplayDate, sortByPublicationDateDesc } from '../utils/dateUtils';
 import { Calendar, User, ArrowRight, Search, X, Layers, Clock } from 'lucide-react';
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
@@ -15,7 +16,7 @@ const resolveBlogImage = (img) => {
 };
 
 const Blogs = () => {
-    const [blogs, setBlogs] = useState(defaultBlogs);
+    const [blogs, setBlogs] = useState(() => defaultBlogs.map(d => ({ ...d, date: formatDisplayDate(d.date) })));
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [readingBlog, setReadingBlog] = useState(null);
@@ -49,6 +50,7 @@ const Blogs = () => {
                     const mappedDbBlogs = data.map(item => {
                         const rawImg = item.image || item.bannerImage || (item.cards && item.cards[0] ? item.cards[0].image : '') || '';
                         const imgUrl = resolveBlogImage(rawImg);
+                        const formattedDate = formatDisplayDate(item.date);
 
                         return {
                             ID: item._id,
@@ -56,7 +58,8 @@ const Blogs = () => {
                             category: item.category || 'SVASC News',
                             title: item.title || item.category,
                             author: item.author || 'SVASC Editorial',
-                            date: item.date || '25 May, 2026',
+                            date: formattedDate,
+                            rawDate: item.date || '',
                             readTime: item.readTime || '4 min read',
                             image: imgUrl,
                             bImage: imgUrl,
@@ -69,8 +72,10 @@ const Blogs = () => {
 
                     // Merge dynamic DB blogs with default fallback cards so all cards are always accessible
                     const existingTitles = new Set(mappedDbBlogs.map(b => (b.title || '').toLowerCase().trim()));
-                    const remainingDefaults = defaultBlogs.filter(d => !existingTitles.has((d.title || '').toLowerCase().trim()));
-                    setBlogs([...mappedDbBlogs, ...remainingDefaults]);
+                    const remainingDefaults = defaultBlogs
+                        .filter(d => !existingTitles.has((d.title || '').toLowerCase().trim()))
+                        .map(d => ({ ...d, date: formatDisplayDate(d.date) }));
+                    setBlogs(sortByPublicationDateDesc([...mappedDbBlogs, ...remainingDefaults]));
                 }
             } catch (err) {
                 console.error('Error fetching blogs', err);
@@ -95,7 +100,7 @@ const Blogs = () => {
 
     const getCleanExcerpt = (htmlOrText) => {
         if (!htmlOrText) return '';
-        const plain = htmlOrText.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        const plain = htmlOrText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
         return plain.length > 175 ? plain.slice(0, 175) + '...' : plain;
     };
 
@@ -188,10 +193,12 @@ const Blogs = () => {
                             {/* Card Body */}
                             <div className={styles.cardBody}>
                                 <div className={styles.cardMetaRow}>
-                                    <span className={styles.metaItem}>
-                                        <Calendar size={14} color="#f4b706" />
-                                        <span>{blog.date || '25 May, 2026'}</span>
-                                    </span>
+                                    {blog.date && (
+                                        <span className={styles.metaItem}>
+                                            <Calendar size={14} color="#f4b706" />
+                                            <span>{blog.date}</span>
+                                        </span>
+                                    )}
                                     <span className={styles.metaItem}>
                                         <User size={14} color="#f4b706" />
                                         <span>{blog.author || 'SVASC Editorial'}</span>
@@ -251,9 +258,12 @@ const Blogs = () => {
                                     {readingBlog.category}
                                 </span>
                                 <span style={{ fontSize: '0.9rem', color: '#6b7280', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                    <User size={13} color="#f4b706" /> {readingBlog.author || 'SVASC Editorial'} • 
-                                    <Calendar size={13} color="#f4b706" /> {readingBlog.date || '25 May, 2026'} • 
-                                    <Clock size={13} color="#f4b706" /> {readingBlog.readTime || '4 min read'}
+                                    <User size={13} color="#f4b706" /> {readingBlog.author || 'SVASC Editorial'}
+                                    {readingBlog.date && (
+                                        <>
+                                            {' '}• <Calendar size={13} color="#f4b706" /> {readingBlog.date}
+                                        </>
+                                    )} • <Clock size={13} color="#f4b706" /> {readingBlog.readTime || '4 min read'}
                                 </span>
                             </div>
                             <button

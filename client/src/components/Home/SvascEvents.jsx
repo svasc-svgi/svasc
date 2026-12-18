@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getHomeEvents } from '../../services/homeService';
 import { getEventsGrid, getEventsMarquee } from '../../services/eventService';
+import { formatEventDateSafe } from '../../utils/dateUtils';
 import './SvascEvents.css';
 import eventImg1 from '../../assets/learning.jpg';
 import eventImg2 from '../../assets/dance.jpg';
@@ -51,19 +52,8 @@ const fallbackEvents = [
     }
 ];
 
-// Helper: format date to include day if parsable
-const formatEventDate = (dateStr) => {
-    if (!dateStr) return '';
-    try {
-        const d = new Date(dateStr);
-        if (!isNaN(d.getTime())) {
-            const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
-            const formatted = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            return `${formatted} • ${dayName}`;
-        }
-    } catch (e) {}
-    return dateStr;
-};
+// Helper: format date safely without timezone shifts (never fabricates missing dates)
+const formatEventDate = (dateStr) => formatEventDateSafe(dateStr, true);
 
 const cleanCommaBeforeAnd = (str) => (typeof str === 'string' ? str.replace(/,\s+and\b/gi, ' and') : str);
 
@@ -71,11 +61,12 @@ const cleanCommaBeforeAnd = (str) => (typeof str === 'string' ? str.replace(/,\s
 const normalizeEvent = (item, idx) => {
     const cleanImg = (item.image || '').replace(/^\/+/, '');
     const imgUrl = item.image?.startsWith('http') ? item.image : `${BASE_URL}/${cleanImg}`;
+    const rawDate = item.date || [item.day, item.month, item.year].filter(Boolean).join(' ').trim();
     return {
         _id: item._id || `event-${idx}`,
         title: cleanCommaBeforeAnd(item.title || 'Event'),
-        subtitle: cleanCommaBeforeAnd(item.subtitle || item.date || 'Campus Event'),
-        date: item.date || '',
+        subtitle: cleanCommaBeforeAnd(item.subtitle || rawDate || 'Campus Event'),
+        date: rawDate,
         description: cleanCommaBeforeAnd(item.description || item.desc || ''),
         image: imgUrl,
         author: item.author || 'SVASC',
@@ -92,10 +83,13 @@ const extractList = (raw) => {
     return [];
 };
 
+const EVENTS_CACHE_KEY = 'svasc_cached_home_events_v2';
+
 const SvascEvents = () => {
     const [events, setEvents] = useState(() => {
         try {
-            const cached = localStorage.getItem('svasc_cached_home_events');
+            localStorage.removeItem('svasc_cached_home_events');
+            const cached = localStorage.getItem(EVENTS_CACHE_KEY);
             if (cached) {
                 const parsed = JSON.parse(cached);
                 if (Array.isArray(parsed) && parsed.length > 0) {
@@ -149,8 +143,8 @@ const SvascEvents = () => {
                     }));
                     setEvents(latest4);
                     try {
-                        localStorage.setItem('svasc_cached_home_events', JSON.stringify(latest4));
-                    } catch (e) {}
+                        localStorage.setItem(EVENTS_CACHE_KEY, JSON.stringify(latest4));
+                    } catch (e) { }
                 }
             } catch (error) {
                 console.error('Error fetching events:', error);

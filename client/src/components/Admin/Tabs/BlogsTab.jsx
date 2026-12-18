@@ -136,7 +136,7 @@ const BlogsTab = () => {
         bannerImage: imageUrl || '',
         description: formData.description || '',
         author: (formData.author || 'SVASC Editorial').trim(),
-        date: (formData.date || '25 May, 2026').trim(),
+        date: (formData.date || '').trim(),
         readTime: (formData.readTime || '4 min read').trim(),
         order: formData.order !== undefined ? Number(formData.order) : 0
       };
@@ -187,7 +187,7 @@ const BlogsTab = () => {
     bannerImage: null,
     description: '',
     author: 'SVASC Editorial',
-    date: '25 May, 2026',
+    date: '',
     readTime: '4 min read',
     order: 0
   };
@@ -379,8 +379,8 @@ const BlogsTab = () => {
                 onChange={(e) => setFormData({ ...formData, author: e.target.value })}
               />
               <FormInput
-                label="Date"
-                placeholder="25 May, 2026"
+                label="Publication Date (e.g. 25 May 2026 or 2026-05-25)"
+                placeholder="DD Month YYYY"
                 value={formData.date || ''}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
               />

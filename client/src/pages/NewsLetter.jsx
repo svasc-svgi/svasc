@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Hero from '../components/Common/Hero';
 import { getNewsletters } from '../services/newsletterService';
+import { formatDisplayDate } from '../utils/dateUtils';
 import hero from '../assets/newsletter hero.png';
 import './NewsLetter.css';
 import {
@@ -27,7 +28,7 @@ const DEFAULT_NEWSLETTERS = [
     title: "SVASC Campus Newsletter – Official Release",
     description: "Discover the comprehensive highlights, academic dispatches, student milestones, department symposiums and key institutional achievements published in this official SVASC bulletin.",
     byline: "CAMPUS EDITORIAL DESK",
-    date: "NOVEMBER 7, 2026",
+    date: "",
     pdf: "https://res.cloudinary.com/kfaxaxag/image/upload/v1794059795/svasc/newsletters/qq3papptgwl8lgbk68ha.pdf",
     fallbackPdf: "/newsletter/newsletter_2026.pdf",
     coverImage: "/newsletter/newsletter_cover.jpg",
@@ -74,16 +75,16 @@ const NewsLetter = () => {
                 ? item.pdf
                 : `${BASE_URL}/${cleanPdf}`;
 
-              const d = item.createdAt ? new Date(item.createdAt) : null;
-              const dateFormatted = d && !isNaN(d.getTime())
-                ? d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase()
-                : 'NOVEMBER 7, 2026';
+              // Strictly use the stored newsletter publication `date` (never substitute upload `createdAt` or a hardcoded date).
+              const rawDate = typeof item.date === 'string' ? item.date.trim() : '';
+              const parsedDate = formatDisplayDate(rawDate);
+              const dateFormatted = (parsedDate || rawDate).toUpperCase();
 
               return {
                 _id: item._id || `db-news-${idx}`,
                 title: item.title === 'NEWS LETTER' ? 'SVASC Campus Newsletter – Official Release' : item.title,
                 description: item.description || "Discover the comprehensive highlights, academic dispatches, student milestones, department symposiums and key institutional achievements published in this official SVASC bulletin.",
-                byline: "CAMPUS EDITORIAL DESK",
+                byline: (item.byline || '').trim() || "CAMPUS EDITORIAL DESK",
                 date: dateFormatted,
                 pdf: fileSrc,
                 fallbackPdf: "/newsletter/newsletter_2026.pdf",
@@ -225,10 +226,12 @@ const NewsLetter = () => {
                     <span className="card-desk-tag">
                       {item.byline || 'CAMPUS EDITORIAL DESK'}
                     </span>
-                    <span className="card-date-tag">
-                      <Calendar size={13} style={{ display: 'inline', marginRight: 5, verticalAlign: -1 }} />
-                      {item.date}
-                    </span>
+                    {item.date && (
+                      <span className="card-date-tag">
+                        <Calendar size={13} style={{ display: 'inline', marginRight: 5, verticalAlign: -1 }} />
+                        {item.date}
+                      </span>
+                    )}
                   </div>
 
                   <h3 className="card-headline">{item.title}</h3>
@@ -289,7 +292,8 @@ const NewsLetter = () => {
             <div className="modal-header-bar">
               <div className="modal-title-area">
                 <span className="modal-desk-pill">
-                  {selectedPdfItem.byline || 'CAMPUS EDITORIAL DESK'} · {selectedPdfItem.date}
+                  {selectedPdfItem.byline || 'CAMPUS EDITORIAL DESK'}
+                  {selectedPdfItem.date ? ` · ${selectedPdfItem.date}` : ''}
                 </span>
                 <h4 className="modal-heading">{selectedPdfItem.title}</h4>
               </div>

@@ -116,6 +116,7 @@ const NewsletterTab = () => {
         data={newsletters}
         columns={[
           { key: 'title', label: 'Title', type: 'text' },
+          { key: 'date', label: 'Publication Date', type: 'text' },
           { key: 'coverImage', label: 'Card Image (UI)', type: 'image' },
           { key: 'pdf', label: 'PDF Document Link', type: 'text' }
         ]}
@@ -123,6 +124,8 @@ const NewsletterTab = () => {
         onDelete={handleDelete}
         initialFormState={{
           title: '',
+          date: '',
+          byline: 'CAMPUS EDITORIAL DESK',
           description: '',
           coverImage: '',
           pdf: '',
@@ -136,6 +139,16 @@ const NewsletterTab = () => {
               value={formData.title || ''}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               required
+            />
+            <FormInput
+              label="Publication Date (e.g. 15 May 2025 or January - May 2025)"
+              value={formData.date || ''}
+              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+            />
+            <FormInput
+              label="Byline / Desk"
+              value={formData.byline || ''}
+              onChange={(e) => setFormData({ ...formData, byline: e.target.value })}
             />
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.4rem', color: '#1e293b' }}>

@@ -9,6 +9,7 @@ import {
     getEventsMarquee
 } from '../services/eventService';
 import { getHomeEvents } from '../services/homeService';
+import { parseDateParts } from '../utils/dateUtils';
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
 
@@ -77,29 +78,16 @@ const Events = () => {
                     if (homeEventsList.length > 0) {
                         const mappedHomeEvents = homeEventsList.map(item => {
                             const cleanImg = (item.image || '').replace(/^\/+/, '');
-                            
-                            let day = '01';
-                            let month = 'Jan';
-                            if (item.date) {
-                                // Try parsing "Sep. 24, 2026" or regular date string
-                                const parsedDate = new Date(item.date.replace('.', '')); 
-                                if (!isNaN(parsedDate.getTime())) {
-                                    day = String(parsedDate.getDate()).padStart(2, '0');
-                                    month = parsedDate.toLocaleString('default', { month: 'short' });
-                                } else {
-                                    // Fallback text split if parsing fails
-                                    const parts = item.date.split(' ');
-                                    if (parts.length >= 2) {
-                                        month = parts[0].substring(0, 3);
-                                        day = parts[1].replace(',', '').padStart(2, '0');
-                                    }
-                                }
-                            }
+                            const parsed = parseDateParts(item.date);
+                            const day = parsed ? String(parsed.day).padStart(2, '0') : '';
+                            const month = parsed
+                                ? (parsed.year ? `${parsed.monthShort} ${parsed.year}` : parsed.monthShort)
+                                : '';
 
                             return {
                                 ...item,
-                                day: day,
-                                month: month,
+                                day,
+                                month,
                                 title: item.title || "Event",
                                 desc: item.description || "",
                                 image: item.image?.startsWith('http') ? item.image : `${BASE_URL}/${cleanImg}`,
@@ -126,8 +114,8 @@ const Events = () => {
                             const cleanImg = (item.image || '').replace(/^\/+/, '');
                             return {
                                 ...item,
-                                day: item.day || "01",
-                                month: item.month || "Jan",
+                                day: item.day ? String(item.day).trim() : "",
+                                month: item.month ? String(item.month).trim() : "",
                                 title: item.title || "Event",
                                 desc: item.description || "",
                                 image: item.image?.startsWith('http') ? item.image : `${BASE_URL}/${cleanImg}`,
@@ -219,7 +207,7 @@ const Events = () => {
                         <div className={`${styles.eventsGrid} ${styles.revealOnScroll}`}>
                             {gridEvents.map((event, index) => (
                                 <div 
-                                    key={index} 
+                                    key={event._id || `${event.title}-${index}`} 
                                     className={`${styles.eventCard} ${event.spanTwoCols ? styles.span2Cols : ''}`} 
                                     style={{ transitionDelay: `${index * 50}ms` }} 
                                     onClick={() => handleEventClick(event.title, event.date, event.description)}
@@ -253,13 +241,15 @@ const Events = () => {
                         <div className={styles.marqueeTrack}>
                             {/* Render Marquee Items duplicated for seamless infinite scrolling */}
                             {[...marqueeEvents, ...marqueeEvents].map((item, index) => (
-                                <figure key={index} className={styles.snip1529} onClick={(e) => handleMarqueeClick(e, item.url)}>
+                                <figure key={`${item._id || item.title}-${index < marqueeEvents.length ? 'a' : 'b'}-${index}`} className={styles.snip1529} onClick={(e) => handleMarqueeClick(e, item.url)}>
                                     <div className={styles.cardImageWrapper}>
                                         <img src={item.image} alt={item.title} />
-                                        <div className={styles.date}>
-                                            <span>{item.day}</span>
-                                            <span className={styles.month}>{item.month}</span>
-                                        </div>
+                                        {(item.day || item.month) && (
+                                            <div className={styles.date}>
+                                                {item.day && <span>{item.day}</span>}
+                                                {item.month && <span className={styles.month}>{item.month}</span>}
+                                            </div>
+                                        )}
                                         <div className={styles.hover}>
                                             <ExternalLink color="white" size={28} />
                                         </div>

@@ -4,6 +4,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const Blogs = require('../models/blogs.model');
 const HomeBlog = require('../models/home/blog.model');
 const { DEFAULT_BLOGS } = require('../services/blogs.data');
+const { parseDateParts } = require('../utils/dateUtils');
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/college-website';
 
@@ -63,14 +64,19 @@ async function seedAllBlogs() {
 
                 const blogTitle = blogDoc.title || blogDoc.category || 'Insightful Blog';
 
+                const parsed = parseDateParts(blogDoc.date);
                 await HomeBlog.findOneAndUpdate(
-                    { title: blogTitle },
+                    { $or: [{ sourceBlogId: blogDoc._id }, { title: blogTitle }] },
                     {
+                        sourceBlogId: blogDoc._id,
                         title: blogTitle,
+                        category: blogDoc.category || '',
                         description: plainDesc,
                         image: blogDoc.image || blogDoc.bannerImage,
-                        day: 25,
-                        month: 'May'
+                        date: blogDoc.date || '',
+                        day: parsed ? parsed.day : null,
+                        month: parsed ? parsed.monthShort : '',
+                        year: parsed ? parsed.year : null,
                     },
                     { upsert: true, new: true }
                 );

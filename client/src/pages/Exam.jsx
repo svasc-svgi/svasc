@@ -3,6 +3,7 @@ import { Calendar, CheckCircle2, MoreHorizontal, ArrowUpRight, X } from 'lucide-
 import './Exam.css';
 import Hero from '../components/Common/Hero';
 import { getExamPageHero, getExamPortalConfig, getExamTimeTables } from '../services/examService';
+import { formatDisplayDate } from '../utils/dateUtils';
 import examHeroImage from '../assets/exam hero.JPG';
 import exam1Image from '../assets/exam1.jpg';
 import exam3Image from '../assets/exam3.jpg';
@@ -388,8 +389,12 @@ const SVASCExamination = () => {
                                             <div className="sch-type-badge">{sch.examType}</div>
                                             <h3>{sch.department}</h3>
                                             <div className="sch-dates">
-                                                <span><strong>Start:</strong> {new Date(sch.startDate).toLocaleDateString()}</span>
-                                                <span><strong>End:</strong> {new Date(sch.endDate).toLocaleDateString()}</span>
+                                                {sch.startDate && (
+                                                    <span><strong>Start:</strong> {formatDisplayDate(sch.startDate) || sch.startDate}</span>
+                                                )}
+                                                {sch.endDate && (
+                                                    <span><strong>End:</strong> {formatDisplayDate(sch.endDate) || sch.endDate}</span>
+                                                )}
                                             </div>
                                             {sch.details && <p className="sch-details">{sch.details}</p>}
                                         </div>

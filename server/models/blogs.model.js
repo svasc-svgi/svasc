@@ -32,7 +32,7 @@ const blogsSchema = new mongoose.Schema({
     date: {
         type: String,
         trim: true,
-        default: '25 May, 2026'
+        default: ''
     },
     readTime: {
         type: String,

@@ -331,14 +331,7 @@ const ProjectsPortfolio = () => {
         {highlightedContent.cards && highlightedContent.cards.length > 0 && (
           <div className={styles.cardContainer}>
             <div className={styles.eventUniqueSection}>
-              <div className={styles.yearContainer}>
-                <span className={styles.yearPart}>20</span>
-                <span className={styles.yearPart}>26</span>
-              </div>
               <div className={styles.eventInfo}>
-                <div className={styles.eventDate}>
-                  {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}
-                </div>
                 <h2 className={styles.eventCategoryTitle}>
                   {highlightedContent.category}
                 </h2>
