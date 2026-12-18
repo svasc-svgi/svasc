@@ -12,6 +12,8 @@ import {
   createTeacherAward,
   updateTeacherAward,
   deleteTeacherAward,
+  getTeacherAwardsVisibility,
+  updateTeacherAwardsVisibility,
   getVisionMission,
   updateVisionMission,
 } from '../../../services/aboutService';
@@ -21,6 +23,9 @@ const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
 const AboutTab = () => {
   const [certifications, setCertifications] = useState([]);
   const [teacherAwards, setTeacherAwards] = useState([]);
+  const [awardsVisible, setAwardsVisible] = useState(false);
+  const [togglingAwardsVis, setTogglingAwardsVis] = useState(false);
+  const [awardsVisStatus, setAwardsVisStatus] = useState({ text: '', type: '' });
   const [certProgress, setCertProgress] = useState(0);
   const [isUploadingCert, setIsUploadingCert] = useState(false);
   const [visionForm, setVisionForm] = useState({ visionTitle: 'Our Aspiration', vision: '', mission: '' });
@@ -29,10 +34,11 @@ const AboutTab = () => {
 
   const loadData = async () => {
     try {
-      const [certRes, awardsRes, vmRes] = await Promise.allSettled([
+      const [certRes, awardsRes, vmRes, visRes] = await Promise.allSettled([
         getCertifications(),
         getAllTeacherAwards(),
         getVisionMission(),
+        getTeacherAwardsVisibility(),
       ]);
       if (certRes.status === 'fulfilled') {
         const val = certRes.value;
@@ -41,6 +47,10 @@ const AboutTab = () => {
       if (awardsRes.status === 'fulfilled') {
         const val = awardsRes.value;
         setTeacherAwards(val?.data ?? (Array.isArray(val) ? val : []));
+      }
+      if (visRes.status === 'fulfilled') {
+        const val = visRes.value?.data ?? visRes.value;
+        setAwardsVisible(val?.isVisible === true);
       }
       if (vmRes.status === 'fulfilled') {
         const val = vmRes.value?.data ?? vmRes.value;
@@ -131,6 +141,30 @@ const AboutTab = () => {
   const handleDeleteAward = async (id) => {
     await deleteTeacherAward(id);
     loadData();
+  };
+
+  const handleToggleAwardsVisibility = async () => {
+    const nextValue = !awardsVisible;
+    setTogglingAwardsVis(true);
+    setAwardsVisStatus({ text: '', type: '' });
+    try {
+      const res = await updateTeacherAwardsVisibility(nextValue);
+      const saved = res?.data?.isVisible === true;
+      setAwardsVisible(saved);
+      setAwardsVisStatus({
+        text: saved
+          ? 'Awards Received by Teachers section is now VISIBLE on the About Us page.'
+          : 'Awards Received by Teachers section is now HIDDEN on the About Us page.',
+        type: 'success',
+      });
+    } catch (err) {
+      setAwardsVisStatus({
+        text: err.message || 'Failed to update section visibility. Please sign in as admin.',
+        type: 'error',
+      });
+    } finally {
+      setTogglingAwardsVis(false);
+    }
   };
 
   return (
@@ -239,6 +273,65 @@ const AboutTab = () => {
           </>
         )}
       />
+
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderRadius: '10px',
+        padding: '1.25rem 1.5rem',
+        marginBottom: '1.5rem',
+        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '1rem',
+      }}>
+        <div>
+          <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.05rem', fontWeight: 700, color: '#0a1264' }}>
+            Awards Received by Teachers – Section Visibility
+          </h3>
+          <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569' }}>
+            Current status:{' '}
+            <strong style={{ color: awardsVisible ? '#15803d' : '#b45309' }}>
+              {awardsVisible ? 'VISIBLE (UNHIDDEN)' : 'HIDDEN'}
+            </strong>
+            . Existing award records remain safely preserved in the database when hidden.
+          </p>
+          {awardsVisStatus.text && (
+            <div style={{
+              marginTop: '0.6rem',
+              padding: '0.45rem 0.8rem',
+              borderRadius: '6px',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              background: awardsVisStatus.type === 'success' ? '#dcfce7' : '#fee2e2',
+              color: awardsVisStatus.type === 'success' ? '#166534' : '#991b1b',
+            }}>
+              {awardsVisStatus.text}
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={handleToggleAwardsVisibility}
+          disabled={togglingAwardsVis}
+          style={{
+            background: awardsVisible ? '#b45309' : '#0a1264',
+            color: '#ffffff',
+            border: 'none',
+            padding: '0.65rem 1.35rem',
+            borderRadius: '6px',
+            fontWeight: 700,
+            letterSpacing: '0.03em',
+            cursor: togglingAwardsVis ? 'not-allowed' : 'pointer',
+            opacity: togglingAwardsVis ? 0.7 : 1,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {togglingAwardsVis ? 'Saving...' : (awardsVisible ? 'HIDE SECTION' : 'UNHIDE SECTION')}
+        </button>
+      </div>
 
       <CrudManager
         title="Awards Received By Teachers"

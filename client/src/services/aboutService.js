@@ -42,6 +42,14 @@ export const getGroupedTeacherAwards = async () => {
   return await apiClient.get(`/about/teacher-awards/grouped?t=${new Date().getTime()}`);
 };
 
+export const getTeacherAwardsVisibility = async () => {
+  return await apiClient.get(`/about/teacher-awards/visibility?t=${new Date().getTime()}`);
+};
+
+export const updateTeacherAwardsVisibility = async (isVisible) => {
+  return await apiClient.put('/about/teacher-awards/visibility', { isVisible: Boolean(isVisible) });
+};
+
 export const createTeacherAward = async (data) => {
   return await apiClient.post('/about/teacher-awards', data);
 };

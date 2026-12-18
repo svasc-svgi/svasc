@@ -15,11 +15,19 @@ export default function DynamicClubDetail() {
       const cached = localStorage.getItem(`svasc_cached_club_${cleanSlug}`);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (cleanSlug === 'iqac' || cleanSlug === 'internal-quality-assurance-cell') {
-          const membersBlock = (parsed?.blocks || []).find((b) => b.kind === 'members');
-          if (!membersBlock || !membersBlock.subtitle) {
-            return null;
-          }
+        const updatedClubSlugs = new Set([
+          'iqac',
+          'internal-quality-assurance-cell',
+          'media-cell',
+          'social-media-media-cell',
+          'innovation-entrepreneurship',
+          'iiedc',
+          'institution-innovation-entrepreneurial-development-cell',
+          'fine-arts-club',
+          'eco-club',
+        ]);
+        if (updatedClubSlugs.has(cleanSlug)) {
+          return null;
         }
         if (parsed && parsed.intro) parsed.intro = cleanCommaBeforeAnd(parsed.intro);
         return parsed;
@@ -155,27 +163,107 @@ export default function DynamicClubDetail() {
               }
             }
 
+            const isIqac = normSlug === 'iqac' || normSlug === 'internal-quality-assurance-cell';
+            const isFineArts = normSlug === 'fine-arts-club' || /fine\s*arts/i.test(matchedCard.title || '');
+            const isMediaCell = normSlug === 'media-cell' || normSlug === 'social-media-media-cell' || /media\s*cell|social\s*media/i.test(matchedCard.title || '');
+            const isIiedc = normSlug === 'innovation-entrepreneurship' || normSlug === 'iiedc' || /innovation.*entrepreneur/i.test(matchedCard.title || '');
+            const isEcoClub = normSlug === 'eco-club' || /^eco\s*club$/i.test((matchedCard.title || '').trim());
+
+            const staticMatchSlug = isIqac
+              ? '/iqac'
+              : isFineArts
+                ? '/fine-arts-club'
+                : isMediaCell
+                  ? '/media-cell'
+                  : isIiedc
+                    ? '/innovation-entrepreneurship'
+                    : isEcoClub
+                      ? '/eco-club'
+                      : `/${normSlug}`;
+            const staticPage = (staticPages || []).find(
+              (p) => (p.slug || '').toLowerCase() === staticMatchSlug
+            );
+
+            // Replace vision/mission/objectives with complete versions if DB has sparse/empty data
+            if (isFineArts || isMediaCell || isIiedc || isIqac) {
+              const staticVisionBlock = staticPage?.blocks?.find((b) => b.kind === 'prose' && /vision/i.test(b.title || ''));
+              const staticMissionBlock = staticPage?.blocks?.find((b) => (b.kind === 'list' || b.kind === 'numbered') && /mission/i.test(b.title || ''));
+              const staticObjBlock = staticPage?.blocks?.find((b) => (b.kind === 'numbered' || b.kind === 'list') && /objective/i.test(b.title || ''));
+
+              const visionIdx = blocks.findIndex((b) => b.kind === 'prose' && /vision/i.test(b.title || ''));
+              if (visionIdx === -1 && staticVisionBlock) blocks.push(staticVisionBlock);
+
+              const missionIdx = blocks.findIndex((b) => b.kind === 'list' && /mission/i.test(b.title || ''));
+              if (staticMissionBlock) {
+                const existingMissionLen = missionIdx >= 0 ? (blocks[missionIdx].items || []).length : 0;
+                if (existingMissionLen < (staticMissionBlock.items || []).length) {
+                  if (missionIdx >= 0) blocks[missionIdx] = staticMissionBlock;
+                  else blocks.push(staticMissionBlock);
+                }
+              }
+
+              const objIdx = blocks.findIndex((b) => b.kind === 'numbered' && /objective/i.test(b.title || ''));
+              if (staticObjBlock) {
+                const existingObjLen = objIdx >= 0 ? (blocks[objIdx].items || []).length : 0;
+                if (existingObjLen < (staticObjBlock.items || []).length) {
+                  if (objIdx >= 0) blocks[objIdx] = staticObjBlock;
+                  else blocks.push(staticObjBlock);
+                }
+              }
+            }
+
             if (matchedCard.roles && matchedCard.roles.length > 0) {
-              blocks.push({
-                kind: 'cards',
-                title: 'Roles & Responsibilities',
-                items: matchedCard.roles.map(r => ({
-                  title: r.role || 'Role',
-                  body: r.responsibility || ''
-                }))
+              const hasBlankRoles = matchedCard.roles.some((r) => !(r.responsibility || '').trim());
+              const staticRolesBlock = staticPage?.blocks?.find((b) => b.kind === 'cards' && /role|responsibilit/i.test(b.title || ''));
+              if (hasBlankRoles && staticRolesBlock) {
+                blocks.push(staticRolesBlock);
+              } else {
+                blocks.push({
+                  kind: 'cards',
+                  title: 'Roles & Responsibilities',
+                  items: matchedCard.roles.map(r => ({
+                    title: r.role || 'Role',
+                    body: r.responsibility || ''
+                  }))
+                });
+              }
+            } else if (isMediaCell || isIqac || isFineArts || isIiedc) {
+              const staticRolesBlock = staticPage?.blocks?.find((b) => b.kind === 'cards' && /role|responsibilit/i.test(b.title || ''));
+              if (staticRolesBlock) blocks.push(staticRolesBlock);
+            }
+
+            // Extra structured sections (e.g. Media Cell coordinator role, outcomes, resolution, conditions; IIEDC plan)
+            if (Array.isArray(matchedCard.extraSections) && matchedCard.extraSections.length > 0) {
+              matchedCard.extraSections.forEach((sec) => {
+                if (!sec) return;
+                if (sec.kind === 'prose' && Array.isArray(sec.body) && sec.body.length > 0) {
+                  blocks.push({ kind: 'prose', title: sec.title || '', body: sec.body });
+                } else if ((sec.kind === 'list' || sec.kind === 'numbered' || sec.kind === 'cards') && Array.isArray(sec.items) && sec.items.length > 0) {
+                  blocks.push({ kind: sec.kind, title: sec.title || '', items: sec.items });
+                }
+              });
+            } else if ((isMediaCell || isIiedc) && Array.isArray(staticPage?.blocks)) {
+              staticPage.blocks.forEach((sb) => {
+                if (sb.kind === 'prose' && /role of the social media|academic year 2026|resolution/i.test(sb.title || '')) {
+                  blocks.push(sb);
+                } else if (sb.kind === 'list' && /expected outcomes|conditions/i.test(sb.title || '')) {
+                  blocks.push(sb);
+                }
               });
             }
 
             // Members
             let membersList = [];
             if (matchedCard.members && matchedCard.members.length > 0) {
-              membersList = matchedCard.members.map(m => ({
-                name: m.name,
-                role: m.designation,
-                category: m.category || '',
-                email: m.email || '',
-                phone: m.phone || ''
-              }));
+              membersList = matchedCard.members
+                .filter((m) => (m.name || '').trim().length > 0)
+                .map(m => ({
+                  name: m.name,
+                  role: m.designation,
+                  category: m.category || '',
+                  email: m.email || '',
+                  phone: m.phone || ''
+                }));
             } else if (matchedCard.coordinator || matchedCard.memberList) {
               if (matchedCard.coordinator) {
                 membersList.push({
@@ -198,23 +286,42 @@ export default function DynamicClubDetail() {
               }
             }
 
-            const isIqac = normSlug === 'iqac' || normSlug === 'internal-quality-assurance-cell';
             const hasLegacyIqac = isIqac && membersList.some((m) => /^Criteria\s+[IVX]+\s+Manager$/i.test((m.role || '').trim()));
             const iqacFallbackBlock = isIqac
               ? staticPages.find((p) => p.slug === '/iqac')?.blocks?.find((b) => b.kind === 'members')
               : null;
-            const resolvedMembers = hasLegacyIqac && iqacFallbackBlock ? iqacFallbackBlock.items : membersList;
-            const membersSubtitle = matchedCard.membersSubtitle || (isIqac ? 'IQAC reconstituted with effect from 04.06.2026.' : '');
+            const staticMembersBlock = staticPage?.blocks?.find((b) => b.kind === 'members');
+
+            let resolvedMembers = hasLegacyIqac && iqacFallbackBlock ? iqacFallbackBlock.items : membersList;
+            if ((isFineArts || isIiedc) && staticMembersBlock && resolvedMembers.length < (staticMembersBlock.items || []).length) {
+              resolvedMembers = staticMembersBlock.items;
+            }
+            const membersSubtitle =
+              matchedCard.membersSubtitle ||
+              (isIqac ? 'IQAC reconstituted with effect from 04.06.2026.' : (staticMembersBlock?.subtitle || ''));
 
             if (resolvedMembers.length > 0) {
               blocks.push({
                 kind: 'members',
                 title: hasLegacyIqac
                   ? (iqacFallbackBlock?.title || 'IQAC Committee Members')
-                  : (matchedCard.membersTitle || (isIqac ? 'IQAC Committee Members' : 'Committee Members & Coordinators')),
+                  : (matchedCard.membersTitle || staticMembersBlock?.title || (isIqac ? 'IQAC Committee Members' : 'Committee Members & Coordinators')),
                 subtitle: membersSubtitle,
                 items: resolvedMembers
               });
+            }
+
+            // Activity Gallery (e.g. Eco Club 2026–2027 photographs & descriptions)
+            if (Array.isArray(matchedCard.gallery) && matchedCard.gallery.length > 0) {
+              blocks.push({
+                kind: 'gallery',
+                title: matchedCard.galleryTitle || 'Activities Gallery',
+                subtitle: matchedCard.gallerySubtitle || '',
+                items: matchedCard.gallery,
+              });
+            } else if (isEcoClub) {
+              const staticGallery = staticPage?.blocks?.find((b) => b.kind === 'gallery');
+              if (staticGallery) blocks.push(staticGallery);
             }
 
             const CLUB_INTROS = {

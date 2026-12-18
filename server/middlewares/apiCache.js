@@ -14,6 +14,7 @@ const BYPASS_PREFIXES = [
     '/api/auth',
     '/api/admissions',
     '/api/upload',
+    '/api/about/teacher-awards',
 ];
 
 const shouldBypass = (req) => {

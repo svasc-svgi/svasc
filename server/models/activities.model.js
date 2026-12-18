@@ -43,7 +43,29 @@ const activityCardSchema = new mongoose.Schema({
     membersSubtitle: { type: String, default: '' },
     coordinator: { type: String, default: '' },
     memberList: { type: String, default: '' },
-    members: { type: [memberSchema], default: [] }
+    members: { type: [memberSchema], default: [] },
+    galleryTitle: { type: String, default: '' },
+    gallerySubtitle: { type: String, default: '' },
+    gallery: {
+        type: [{
+            title: { type: String, trim: true, default: '' },
+            category: { type: String, trim: true, default: '' },
+            date: { type: String, trim: true, default: '' },
+            image: { type: String, trim: true, default: '' },
+            description: { type: String, default: '' },
+        }],
+        default: [],
+    },
+    extraSections: {
+        type: [{
+            kind: { type: String, enum: ['prose', 'list', 'numbered', 'cards'], default: 'prose' },
+            title: { type: String, trim: true, default: '' },
+            subtitle: { type: String, trim: true, default: '' },
+            body: { type: [String], default: [] },
+            items: { type: [mongoose.Schema.Types.Mixed], default: [] },
+        }],
+        default: [],
+    }
 }, { _id: false });
 
 const activitiesSchema = new mongoose.Schema({

@@ -44,6 +44,10 @@ const buildCardPayload = (c, imageUrl, existingCard) => ({
     coordinator: c.coordinator || '',
     memberList: c.memberList || '',
     members: normalizeMembers(c.members),
+    galleryTitle: c.galleryTitle !== undefined ? c.galleryTitle : (existingCard?.galleryTitle || ''),
+    gallerySubtitle: c.gallerySubtitle !== undefined ? c.gallerySubtitle : (existingCard?.gallerySubtitle || ''),
+    gallery: Array.isArray(c.gallery) ? c.gallery : (existingCard?.gallery || []),
+    extraSections: Array.isArray(c.extraSections) ? c.extraSections : (existingCard?.extraSections || []),
 });
 
 const getAllActivities = async (req, res) => {
@@ -82,6 +86,20 @@ const createActivity = async (req, res) => {
             cardTitles, 
             cardDescriptions 
         } = req.body;
+
+        const trimmedCategory = (category || '').trim();
+        if (trimmedCategory) {
+            const existingCategories = await ActivitiesService.getAllActivities();
+            const duplicate = existingCategories.find(
+                (a) => (a.category || '').trim().toLowerCase() === trimmedCategory.toLowerCase()
+            );
+            if (duplicate) {
+                return res.status(409).json({
+                    success: false,
+                    message: `Category "${trimmedCategory}" already exists. Please edit the existing category instead of creating a duplicate.`,
+                });
+            }
+        }
 
         const currentCount = await ActivitiesService.getActivityCount();
 

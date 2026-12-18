@@ -4,6 +4,7 @@ const certificationController = require('../controllers/about/certification.cont
 const teacherAwardController = require('../controllers/about/teacher-award.controller');
 const visionMissionController = require('../controllers/about/vision-mission.controller');
 const upload = require('../middlewares/uploadMiddleware');
+const { requireAdmin } = require('../utils/adminAuth');
 
 // Certification Routes
 router.get('/certifications', certificationController.getAllCertifications);
@@ -12,6 +13,8 @@ router.put('/certifications/:id', upload.single('image'), certificationControlle
 router.delete('/certifications/:id', certificationController.deleteCertification);
 
 // Teacher Award Routes
+router.get('/teacher-awards/visibility', teacherAwardController.getAwardsVisibility);
+router.put('/teacher-awards/visibility', requireAdmin, teacherAwardController.updateAwardsVisibility);
 router.get('/teacher-awards', teacherAwardController.getAllAwards);
 router.get('/teacher-awards/grouped', teacherAwardController.getGroupedAwards);
 router.post('/teacher-awards', teacherAwardController.createAward);

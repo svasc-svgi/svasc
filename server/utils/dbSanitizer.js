@@ -25,6 +25,15 @@ const {
     OFFICIAL_PAGE_VISION_MISSION,
     OFFICIAL_DEPARTMENT_VISION_MISSION,
 } = require('../data/visionMissionData');
+const AboutSettings = require('../models/about/about-settings.model');
+const {
+    CLUB_CONTENT_SYNC_KEY,
+    MEDIA_CELL_UPDATE,
+    IIEDC_UPDATE,
+    FINE_ARTS_UPDATE,
+    IQAC_ROLES_AND_MISSION_UPDATE,
+    ECO_CLUB_UPDATE,
+} = require('../data/clubContentUpdates');
 
 const VM_SYNC_KEY = 'vision-mission-sync-2026-12-11';
 
@@ -403,7 +412,101 @@ const runStartupSanitization = async () => {
             );
         }
 
-        // 11. Sync content release timestamp when a new release is deployed
+        // 11. Ensure Teacher Awards visibility defaults to HIDDEN (never overwrites admin preference)
+        await AboutSettings.findOneAndUpdate(
+            { key: 'teacher-awards-visibility' },
+            { $setOnInsert: { key: 'teacher-awards-visibility', isVisible: false } },
+            { upsert: true }
+        );
+
+        // 12. Remove duplicate "College Club" activity records & duplicate cards (keep first rich entry)
+        const allActsDedup = await Activities.find().sort({ order: 1, createdAt: 1 }).lean();
+        const seenCollegeClubs = [];
+        for (const act of allActsDedup) {
+            if ((act.category || '').trim().toLowerCase() === 'college club') {
+                seenCollegeClubs.push(act);
+            }
+        }
+        if (seenCollegeClubs.length > 1) {
+            // Keep the first College Club document (preferring the one with the richest card list if tied)
+            seenCollegeClubs.sort((a, b) => {
+                const aCount = Array.isArray(a.cards) ? a.cards.length : 0;
+                const bCount = Array.isArray(b.cards) ? b.cards.length : 0;
+                if (aCount > 1 && bCount <= 1) return -1;
+                if (bCount > 1 && aCount <= 1) return 1;
+                return String(a._id).localeCompare(String(b._id));
+            });
+            const duplicateIds = seenCollegeClubs.slice(1).map((d) => d._id);
+            await Activities.deleteMany({ _id: { $in: duplicateIds } });
+        }
+
+        // 13. Deduplicate duplicate cards within College Club (e.g. blank "Sample" Eco Club) and apply official club content updates
+        const clubSyncAlreadyDone = await VisionMission.findOne({ key: CLUB_CONTENT_SYNC_KEY }).lean();
+        if (!clubSyncAlreadyDone) {
+            const currentActivities = await Activities.find().sort({ order: 1, createdAt: 1 }).lean();
+            for (const act of currentActivities) {
+                if (!Array.isArray(act.cards)) continue;
+                let changed = false;
+
+                // Deduplicate cards inside each category by normalized title (preserving the first richer entry)
+                const dedupedCards = [];
+                const seenCardTitles = new Set();
+                for (const card of act.cards) {
+                    const normTitle = (card.title || '').trim().toLowerCase();
+                    if (normTitle && seenCardTitles.has(normTitle)) {
+                        changed = true;
+                        continue;
+                    }
+                    if (normTitle) seenCardTitles.add(normTitle);
+
+                    let nextCard = { ...card };
+                    const isMediaCell = /media\s*cell|social\s*media/i.test(normTitle);
+                    const isIiedc = /institution\s*innovation|iiedc|ii\s*&\s*edc/i.test(normTitle);
+                    const isFineArts = /fine\s*arts/i.test(normTitle);
+                    const isIqac = /internal\s*quality\s*assurance|\biqac\b/i.test(normTitle);
+                    const isEcoClub = /^eco\s*club$/i.test(normTitle);
+
+                    if (isMediaCell) {
+                        nextCard = { ...nextCard, ...MEDIA_CELL_UPDATE };
+                        changed = true;
+                    } else if (isIiedc) {
+                        nextCard = { ...nextCard, ...IIEDC_UPDATE };
+                        changed = true;
+                    } else if (isFineArts) {
+                        nextCard = { ...nextCard, ...FINE_ARTS_UPDATE };
+                        changed = true;
+                    } else if (isIqac) {
+                        // Preserve existing 17 reconstituted IQAC members (04.06.2026); update roles & mission
+                        nextCard = { ...nextCard, ...IQAC_ROLES_AND_MISSION_UPDATE };
+                        changed = true;
+                    } else if (isEcoClub) {
+                        nextCard = { ...nextCard, ...ECO_CLUB_UPDATE };
+                        changed = true;
+                    }
+
+                    dedupedCards.push(nextCard);
+                }
+
+                if (changed) {
+                    await Activities.updateOne({ _id: act._id }, { $set: { cards: dedupedCards } });
+                }
+            }
+
+            await VisionMission.findOneAndUpdate(
+                { key: CLUB_CONTENT_SYNC_KEY },
+                {
+                    $setOnInsert: {
+                        key: CLUB_CONTENT_SYNC_KEY,
+                        visionTitle: 'sync',
+                        vision: 'synced',
+                        mission: 'synced',
+                    },
+                },
+                { upsert: true }
+            );
+        }
+
+        // 14. Sync content release timestamp when a new release is deployed
         await syncContentVersion();
     } catch (err) {
         console.warn('Startup text sanitization warning:', err.message);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, ArrowRightCircle } from 'lucide-react';
-import { getCertifications, getGroupedTeacherAwards } from '../services/aboutService';
+import { getCertifications, getGroupedTeacherAwards, getTeacherAwardsVisibility } from '../services/aboutService';
 import styles from './AboutSVASC.module.css';
 import Hero from '../components/Common/Hero';
 import aboutHeroImg from '../assets/Abouthero.jpg';
@@ -338,10 +338,17 @@ const TeacherAwardsSection = () => {
 
     const [awardData, setAwardData] = useState(defaultAwardData);
     const [selectedYear, setSelectedYear] = useState(2019);
+    // Hidden by default; only shown when backend explicitly returns isVisible: true
+    const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
         const fetchTeacherAwards = async () => {
             try {
+                const visRes = await getTeacherAwardsVisibility();
+                const visibleFlag = visRes?.data?.isVisible === true || visRes?.isVisible === true;
+                setIsVisible(visibleFlag);
+                if (!visibleFlag) return;
+
                 const response = await getGroupedTeacherAwards();
                 const grouped = response?.data ?? response;
                 if (grouped && Object.keys(grouped).length > 0) {
@@ -359,10 +366,15 @@ const TeacherAwardsSection = () => {
                 }
             } catch (error) {
                 console.error('Error fetching teacher awards:', error);
+                setIsVisible(false);
             }
         };
         fetchTeacherAwards();
     }, []);
+
+    if (!isVisible) {
+        return null;
+    }
 
     const currentAwards = awardData[selectedYear] || [];
 
