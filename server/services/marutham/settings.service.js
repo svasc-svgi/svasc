@@ -1,16 +1,71 @@
 const MaruthamSettings = require('../../models/marutham/settings.model');
+const MaruthamCounter = require('../../models/marutham/counter.model');
+const MaruthamAuditLog = require('../../models/marutham/audit-log.model');
 
-const COUNTER_KEY = 'counter-mv27';
+const REG_COUNTER_ID = 'registration-mv27';
 const CELEBRITY_KEY = 'celebrity-reveal';
 
+const getEventIdPrefix = () =>
+    (process.env.MARUTHAM_EVENT_ID_PREFIX || 'MAR-2026').trim().toUpperCase();
+
+/**
+ * Atomically generates internal registration reference (e.g., MV27-0001).
+ */
 const getNextRegistrationId = async () => {
-    const doc = await MaruthamSettings.findOneAndUpdate(
-        { key: COUNTER_KEY },
-        { $inc: { seq: 1 }, $setOnInsert: { key: COUNTER_KEY } },
+    const doc = await MaruthamCounter.findOneAndUpdate(
+        { _id: REG_COUNTER_ID },
+        { $inc: { seq: 1 }, $setOnInsert: { _id: REG_COUNTER_ID } },
         { upsert: true, new: true }
     ).lean();
     const padded = String(doc?.seq || 1).padStart(4, '0');
     return `MV27-${padded}`;
+};
+
+/**
+ * Atomically generates permanent unique Marutham Event ID (e.g., MAR-2026-000001).
+ * MUST ONLY be called by backend after verified payment SUCCESS.
+ */
+const getNextEventId = async () => {
+    const prefix = getEventIdPrefix();
+    const counterId = `event-id-${prefix}`;
+    const doc = await MaruthamCounter.findOneAndUpdate(
+        { _id: counterId },
+        { $inc: { seq: 1 }, $setOnInsert: { _id: counterId } },
+        { upsert: true, new: true }
+    ).lean();
+    const padded = String(doc?.seq || 1).padStart(6, '0');
+    return `${prefix}-${padded}`;
+};
+
+/**
+ * Writes an immutable audit log entry for registration, payment, or Event ID changes.
+ */
+const logMaruthamAudit = async ({
+    registrationId = '',
+    eventId = '',
+    orderId = '',
+    action,
+    previousStatus = '',
+    newStatus = '',
+    actor = 'system',
+    message = '',
+    meta = null,
+}) => {
+    try {
+        await MaruthamAuditLog.create({
+            registrationId,
+            eventId,
+            orderId,
+            action,
+            previousStatus,
+            newStatus,
+            actor,
+            message,
+            meta,
+        });
+    } catch (err) {
+        console.error('[Marutham Audit] Failed to write audit log:', err?.message || err);
+    }
 };
 
 const getCelebritySettings = async () => {
@@ -78,7 +133,10 @@ const updateCelebritySettings = async (payload = {}) => {
 };
 
 module.exports = {
+    getEventIdPrefix,
     getNextRegistrationId,
+    getNextEventId,
+    logMaruthamAudit,
     getCelebritySettings,
     updateCelebritySettings,
 };

@@ -12,9 +12,9 @@ const SilhouetteSvg = ({ className }) => (
     {/* Anonymous human silhouette — no facial features */}
     <path
       d="M90 18C68 18 52 36 52 60C52 78 60 92 71 99C71 107 69 114 63 118C38 128 19 148 15 178L4 276H176L165 178C161 148 142 128 117 118C111 114 109 107 109 99C120 92 128 78 128 60C128 36 112 18 90 18Z"
-      fill="#070606"
-      stroke="rgba(220, 38, 38, 0.32)"
-      strokeWidth="1.5"
+      fill="#050d17"
+      stroke="rgba(245, 180, 0, 0.36)"
+      strokeWidth="1.6"
     />
   </svg>
 );
@@ -28,10 +28,9 @@ const MysteryCelebrityReveal = ({ data }) => {
   return (
     <section id="celebrity-reveal" className="mv-mystery" aria-labelledby="mv-mystery-heading">
       <div className="mv-mystery__smoke" aria-hidden="true" />
-      <div className="mv-mystery__glow" aria-hidden="true" />
 
       <div className="mv-container mv-mystery__inner mv-reveal">
-        <p className="mv-kicker mv-mystery__kicker">Special Celebrity Guest</p>
+        <span className="mv-kicker mv-mystery__kicker">Special Celebrity Guest</span>
         <h2 id="mv-mystery-heading" className="mv-mystery__heading">
           {cfg.heading}
         </h2>
@@ -56,7 +55,11 @@ const MysteryCelebrityReveal = ({ data }) => {
           </div>
         ) : (
           <>
-            <div className="mv-mystery__stage" role="img" aria-label="Three anonymous human silhouettes standing side by side with a glowing red question mark">
+            <div
+              className="mv-mystery__stage"
+              role="img"
+              aria-label="Three anonymous human silhouettes standing side by side with a glowing red question mark"
+            >
               <SilhouetteSvg className="mv-mystery__sil mv-mystery__sil--side" />
               <SilhouetteSvg className="mv-mystery__sil mv-mystery__sil--center" />
               <SilhouetteSvg className="mv-mystery__sil mv-mystery__sil--side" />

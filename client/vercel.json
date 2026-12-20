@@ -24,7 +24,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!robots\\.txt$|sitemap\\.xml$|assets/|comapanies/|badges/|alumni/|bba/|blogs_images/|chemistry/|commercephd/|eco-club/|facilities/|library_images/|marutham/|sports/|testimonials/|wec/|.*\\.[a-zA-Z0-9]+$).*)",
+      "source": "/((?!robots\\.txt$|sitemap\\.xml$|assets/|comapanies/|badges/|alumni/|bba/|blogs_images/|chemistry/|commercephd/|eco-club/|facilities/|library_images/|marutham/(?:poster\\.jpg$|events/)|sports/|testimonials/|wec/|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }
   ]

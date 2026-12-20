@@ -8,6 +8,7 @@ router.get('/events', ctrl.getEvents);
 router.get('/celebrity', ctrl.getCelebrity);
 router.post('/registrations', ctrl.createRegistration);
 router.post('/payments/webhook', ctrl.handlePaymentWebhook);
+router.post('/lookup', ctrl.lookupRegistration);
 router.get('/receipt/:id', ctrl.getReceipt);
 
 // Protected Admin routes (reuses existing SVASC requireAdmin auth/RBAC)

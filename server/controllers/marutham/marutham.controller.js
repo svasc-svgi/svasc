@@ -2,9 +2,12 @@ const MaruthamRegistration = require('../../models/marutham/registration.model')
 const MaruthamParticipant = require('../../models/marutham/participant.model');
 const MaruthamEventEntry = require('../../models/marutham/event-entry.model');
 const MaruthamPayment = require('../../models/marutham/payment.model');
+const MaruthamAuditLog = require('../../models/marutham/audit-log.model');
 const EVENTS_DATA = require('../../data/maruthamEvents.json');
 const {
     getNextRegistrationId,
+    getNextEventId,
+    logMaruthamAudit,
     getCelebritySettings,
     updateCelebritySettings,
 } = require('../../services/marutham/settings.service');
@@ -22,8 +25,57 @@ const FEE_PER_PARTICIPANT = 250;
 const MAX_EVENTS_PER_PARTICIPANT = 3;
 const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REG_ID_RE = /^MV27-\d{4,}$/;
+const EVENT_ID_RE = /^[A-Z]+-\d{4}-\d{4,}$/;
 
 const EVENTS_BY_ID = new Map(EVENTS_DATA.map((e) => [e.id, e]));
+
+const VALID_PAYMENT_STATUSES = [
+    'NOT_INITIATED',
+    'PENDING',
+    'SUCCESS',
+    'FAILED',
+    'CANCELLED',
+    'REFUNDED',
+];
+
+const normalizePaymentStatus = (raw) => {
+    const up = String(raw || '').trim().toUpperCase();
+    if (up === 'PAID' || up === 'SUCCESS' || up === 'CAPTURED') return 'SUCCESS';
+    if (up === 'PENDING' || up === 'CREATED') return 'PENDING';
+    if (up === 'NOT_INITIATED') return 'NOT_INITIATED';
+    if (up === 'FAILED') return 'FAILED';
+    if (up === 'CANCELLED' || up === 'CANCELED') return 'CANCELLED';
+    if (up === 'REFUNDED') return 'REFUNDED';
+    return '';
+};
+
+const normalizeRegStatus = (raw) => {
+    const up = String(raw || '').trim().toUpperCase();
+    if (['PENDING_PAYMENT', 'CONFIRMED', 'FAILED', 'CANCELLED'].includes(up)) return up;
+    return '';
+};
+
+const maskMobile = (mobile = '') => {
+    const s = String(mobile);
+    if (s.length < 4) return '******';
+    return `${'*'.repeat(Math.max(4, s.length - 4))}${s.slice(-4)}`;
+};
+
+const maskEmail = (email = '') => {
+    const s = String(email);
+    const [local, domain] = s.split('@');
+    if (!domain) return '***';
+    return `${local ? local[0] : '*'}***@${domain}`;
+};
+
+const maskName = (name = '') => {
+    const parts = String(name).trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'Participant';
+    return parts.map((part) => `${part[0]}${'*'.repeat(Math.max(2, Math.min(4, part.length - 1)))}`).join(' ');
+};
+
+const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const escapeCsv = (val) => {
     const s = val === null || val === undefined ? '' : String(val);
@@ -62,6 +114,56 @@ const buildWorksheetXml = (sheetName, headers, rows) => {
     return `<Worksheet ss:Name="${escapeXml(sanitizeSheetName(sheetName))}"><Table>${headerRow}${bodyRows}</Table></Worksheet>`;
 };
 
+const findRegistrationByAnyId = async (rawId) => {
+    const id = String(rawId || '').trim().toUpperCase();
+    if (!id) return null;
+    if (!REG_ID_RE.test(id) && !EVENT_ID_RE.test(id)) return { invalid: true, id };
+    const doc = await MaruthamRegistration.findOne({
+        $or: [{ registrationId: id }, { eventId: id }],
+    }).lean();
+    return doc;
+};
+
+const checkOwnership = (registration, rawContact) => {
+    const contact = String(rawContact || '').trim();
+    if (!contact) return { provided: false, matched: false };
+    const cleanEmail = contact.toLowerCase();
+    const cleanDigits = contact.replace(/\D/g, '');
+    const emailMatch = Boolean(registration.email && cleanEmail === registration.email.toLowerCase());
+    const mobileMatch = Boolean(
+        cleanDigits.length === 10 &&
+            registration.mobile &&
+            cleanDigits === String(registration.mobile).replace(/\D/g, '')
+    );
+    return { provided: true, matched: emailMatch || mobileMatch };
+};
+
+const buildRedactedPayload = (registration) => ({
+    verified: false,
+    registration: {
+        registrationId: registration.registrationId,
+        eventId: registration.eventId || null,
+        contactName: maskName(registration.contactName),
+        mobile: maskMobile(registration.mobile),
+        email: maskEmail(registration.email),
+        collegeName: registration.collegeName,
+        department: registration.department,
+        yearOfStudy: registration.yearOfStudy || '',
+        selectedEvents: registration.selectedEvents || [],
+        totalParticipants: registration.totalParticipants,
+        feePerParticipant: registration.feePerParticipant,
+        amount: registration.amount,
+        registrationStatus: registration.registrationStatus || 'PENDING_PAYMENT',
+        paymentStatus: normalizePaymentStatus(registration.paymentStatus) || 'PENDING',
+        paymentGatewayMode: registration.paymentGatewayMode || 'pending_credentials',
+        confirmedAt: registration.confirmedAt || null,
+        createdAt: registration.createdAt,
+    },
+    participants: [],
+    eventEntries: [],
+    payments: [],
+});
+
 // PUBLIC: Events JSON + public config
 const getEvents = async (req, res) => {
     try {
@@ -90,7 +192,7 @@ const getEvents = async (req, res) => {
     }
 };
 
-// PUBLIC: Celebrity reveal settings (never leaks hidden identity before reveal!)
+// PUBLIC: Celebrity reveal settings (never leaks hidden identity before reveal)
 const getCelebrity = async (req, res) => {
     try {
         res.set('Cache-Control', 'no-store');
@@ -110,7 +212,7 @@ const getCelebrity = async (req, res) => {
     }
 };
 
-// PUBLIC: Create registration (strict server-side validation, NEVER marks paid!)
+// PUBLIC: Create registration (strict server-side validation, idempotent, NEVER marks paid!)
 const createRegistration = async (req, res) => {
     try {
         const {
@@ -119,11 +221,41 @@ const createRegistration = async (req, res) => {
             email,
             collegeName,
             department,
+            yearOfStudy,
             facultyInCharge,
             participants,
             eventEntries,
             acceptedRules,
+            idempotencyKey: bodyIdemKey,
         } = req.body || {};
+
+        const rawIdemKey = String(req.headers['x-idempotency-key'] || bodyIdemKey || '').trim();
+        const idempotencyKey = rawIdemKey && rawIdemKey.length <= 128 ? rawIdemKey : undefined;
+
+        // Idempotency return for retried POST requests
+        if (idempotencyKey) {
+            const existingByKey = await MaruthamRegistration.findOne({ idempotencyKey }).lean();
+            if (existingByKey) {
+                return res.status(200).json({
+                    success: true,
+                    idempotentReplay: true,
+                    message:
+                        existingByKey.registrationStatus === 'CONFIRMED'
+                            ? 'Registration already confirmed.'
+                            : 'Registration already saved as PENDING PAYMENT. Online payment gateway activation is awaiting bank merchant credentials.',
+                    data: {
+                        registrationId: existingByKey.registrationId,
+                        eventId: existingByKey.eventId || null,
+                        registrationStatus: existingByKey.registrationStatus || 'PENDING_PAYMENT',
+                        paymentStatus: normalizePaymentStatus(existingByKey.paymentStatus) || 'PENDING',
+                        totalParticipants: existingByKey.totalParticipants,
+                        feePerParticipant: existingByKey.feePerParticipant,
+                        amount: existingByKey.amount,
+                        receiptUrl: `/marutham/receipt/${existingByKey.registrationId}`,
+                    },
+                });
+            }
+        }
 
         const errors = {};
         const cleanContact = String(contactName || '').trim();
@@ -131,15 +263,17 @@ const createRegistration = async (req, res) => {
         const cleanEmail = String(email || '').trim().toLowerCase();
         const cleanCollege = String(collegeName || '').trim();
         const cleanDept = String(department || '').trim();
+        const cleanYear = String(yearOfStudy || '').trim();
         const cleanFaculty = String(facultyInCharge || '').trim();
 
-        if (!cleanContact) errors.contactName = 'Contact person name is required.';
+        if (!cleanContact) errors.contactName = 'Student / contact person full name is required.';
         if (!INDIAN_MOBILE_RE.test(cleanMobile)) {
             errors.mobile = 'Enter a valid 10-digit Indian mobile number.';
         }
         if (!EMAIL_RE.test(cleanEmail)) errors.email = 'Enter a valid email address.';
         if (!cleanCollege) errors.collegeName = 'College name is required.';
         if (!cleanDept) errors.department = 'Department is required.';
+        if (!cleanYear) errors.yearOfStudy = 'Select your year of study.';
         if (acceptedRules !== true) {
             errors.acceptedRules = 'You must read and agree to the General Rules.';
         }
@@ -172,7 +306,12 @@ const createRegistration = async (req, res) => {
             const pCollegeId = String(p.collegeIdNumber || '').trim();
             const pKey = String(p.key || pCollegeId || `${pName}-${pMobile}`).trim();
 
-            if (!pName) return res.status(400).json({ success: false, message: `Participant ${i + 1}: full name is required.` });
+            if (!pName) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Participant ${i + 1}: full name is required.`,
+                });
+            }
             if (!INDIAN_MOBILE_RE.test(pMobile)) {
                 return res.status(400).json({
                     success: false,
@@ -280,7 +419,6 @@ const createRegistration = async (req, res) => {
                 });
             }
 
-            // Validate required roles for Designer/Model events
             if (Array.isArray(ev.roles) && ev.roles.length > 0) {
                 for (const requiredRole of ev.roles) {
                     const hasRole = mappedMembers.some(
@@ -295,7 +433,6 @@ const createRegistration = async (req, res) => {
                 }
             }
 
-            // Validate required extra fields
             const extra = entry.extraFields || {};
             const cleanedExtra = {};
             for (const f of ev.extraFields || []) {
@@ -322,15 +459,33 @@ const createRegistration = async (req, res) => {
         // Duplicate detection (same mobile + college submitting overlapping events)
         const existingSameContact = await MaruthamRegistration.findOne({
             mobile: cleanMobile,
-            collegeName: new RegExp(`^${cleanCollege.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+            collegeName: new RegExp(`^${escapeRegex(cleanCollege)}$`, 'i'),
             'selectedEvents.eventId': { $in: validatedEntries.map((e) => e.eventId) },
         }).lean();
 
-        let duplicateFlag = false;
-        let duplicateNote = '';
         if (existingSameContact) {
-            duplicateFlag = true;
-            duplicateNote = `Matches existing registration ${existingSameContact.registrationId} (mobile ${cleanMobile}, college ${cleanCollege}).`;
+            const note = `Duplicate submission blocked for mobile ${cleanMobile}, college ${cleanCollege}, overlapping event(s).`;
+            await MaruthamRegistration.updateOne(
+                { registrationId: existingSameContact.registrationId },
+                {
+                    $set: {
+                        duplicateFlag: true,
+                        duplicateNote: note,
+                        lastDuplicateAttemptAt: new Date(),
+                    },
+                    $inc: { duplicateAttemptCount: 1 },
+                }
+            );
+            await logMaruthamAudit({
+                registrationId: existingSameContact.registrationId,
+                eventId: existingSameContact.eventId || '',
+                action: 'DUPLICATE_ATTEMPT',
+                previousStatus: existingSameContact.paymentStatus || '',
+                newStatus: existingSameContact.paymentStatus || '',
+                actor: cleanEmail,
+                message: note,
+                meta: { attemptedEvents: validatedEntries.map((e) => e.eventId) },
+            });
             return res.status(409).json({
                 success: false,
                 duplicate: true,
@@ -339,20 +494,22 @@ const createRegistration = async (req, res) => {
             });
         }
 
-        // Strictly recompute fee on server (never trust client-sent total!)
+        // Strictly recompute fee on server (never trust client-sent total)
         const totalParticipants = normalizedParticipants.length;
         const amount = totalParticipants * FEE_PER_PARTICIPANT;
 
         const registrationId = await getNextRegistrationId();
-        const order = await createPaymentOrder({ registrationId, amount });
+        const order = await createPaymentOrder({ registrationId, amount, idempotencyKey });
 
-        const registration = await MaruthamRegistration.create({
+        const docPayload = {
             registrationId,
+            // Do NOT set eventId yet — generated atomically ONLY after verified payment SUCCESS
             contactName: cleanContact,
             mobile: cleanMobile,
             email: cleanEmail,
             collegeName: cleanCollege,
             department: cleanDept,
+            yearOfStudy: cleanYear,
             facultyInCharge: cleanFaculty,
             selectedEvents: validatedEntries.map((e) => ({
                 eventId: e.eventId,
@@ -363,12 +520,14 @@ const createRegistration = async (req, res) => {
             feePerParticipant: FEE_PER_PARTICIPANT,
             amount,
             acceptedRules: true,
-            paymentStatus: 'pending',
+            registrationStatus: 'PENDING_PAYMENT',
+            paymentStatus: order.status === 'PENDING' ? 'PENDING' : 'NOT_INITIATED',
             paymentOrderId: order.orderId,
             paymentGatewayMode: order.gatewayMode,
-            duplicateFlag,
-            duplicateNote,
-        });
+        };
+        if (idempotencyKey) docPayload.idempotencyKey = idempotencyKey;
+
+        const registration = await MaruthamRegistration.create(docPayload);
 
         await MaruthamParticipant.insertMany(
             normalizedParticipants.map((p) => ({
@@ -398,21 +557,38 @@ const createRegistration = async (req, res) => {
             }))
         );
 
-        await MaruthamPayment.create({
+        const paymentDoc = {
             registrationRef: registration._id,
             registrationId,
             orderId: order.orderId,
             amount,
             currency: order.currency,
-            status: 'pending',
+            status: order.status,
             gateway: order.gateway,
             gatewayMode: order.gatewayMode,
             notes: order.notes,
-        });
+        };
+        if (idempotencyKey) paymentDoc.idempotencyKey = idempotencyKey;
+        await MaruthamPayment.create(paymentDoc);
 
-        // Hook placeholders (do not claim SMS/email was delivered)
-        sendRegistrationConfirmationEmail({ registration, receiptUrl: `/marutham/receipt/${registrationId}` }).catch(() => {});
-        sendRegistrationConfirmationSms({ registration }).catch(() => {});
+        await logMaruthamAudit({
+            registrationId,
+            orderId: order.orderId,
+            action: 'REGISTRATION_CREATED',
+            previousStatus: '',
+            newStatus: 'PENDING_PAYMENT',
+            actor: cleanEmail,
+            message: `Created pending registration for ${cleanCollege} (${totalParticipants} participants, INR ${amount}).`,
+        });
+        await logMaruthamAudit({
+            registrationId,
+            orderId: order.orderId,
+            action: 'PAYMENT_ORDER_CREATED',
+            previousStatus: 'NOT_INITIATED',
+            newStatus: order.status,
+            actor: 'payment_service',
+            message: `Order created in mode: ${order.gatewayMode}.`,
+        });
 
         return res.status(201).json({
             success: true,
@@ -420,7 +596,9 @@ const createRegistration = async (req, res) => {
                 'Registration saved as PENDING PAYMENT. Online payment gateway activation is awaiting bank merchant credentials.',
             data: {
                 registrationId,
-                paymentStatus: 'pending',
+                eventId: null,
+                registrationStatus: 'PENDING_PAYMENT',
+                paymentStatus: docPayload.paymentStatus,
                 totalParticipants,
                 feePerParticipant: FEE_PER_PARTICIPANT,
                 amount,
@@ -429,6 +607,13 @@ const createRegistration = async (req, res) => {
             },
         });
     } catch (error) {
+        if (error && error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                duplicate: true,
+                message: 'Duplicate request detected. Please check your existing registration status.',
+            });
+        }
         return res.status(500).json({ success: false, message: error.message });
     }
 };
@@ -442,77 +627,334 @@ const handlePaymentWebhook = async (req, res) => {
             return res.status(401).json({ success: false, message: check.reason });
         }
 
-        const { orderId, transactionId, gatewayReferenceId, status } = req.body || {};
-        if (!orderId || !['paid', 'failed', 'cancelled'].includes(status)) {
+        const { orderId, transactionId, gatewayReferenceId, status: rawStatus } = req.body || {};
+        const status = normalizePaymentStatus(rawStatus);
+        if (!orderId || !['SUCCESS', 'FAILED', 'CANCELLED', 'REFUNDED'].includes(status)) {
             return res.status(400).json({ success: false, message: 'Invalid webhook payload.' });
         }
 
-        const payment = await MaruthamPayment.findOneAndUpdate(
-            { orderId },
-            {
-                $set: {
-                    status,
-                    transactionId: transactionId || '',
-                    gatewayReferenceId: gatewayReferenceId || '',
-                    webhookVerified: true,
-                    webhookPayload: req.body,
-                },
-            },
-            { new: true }
-        );
-        if (!payment) {
+        const existingPayment = await MaruthamPayment.findOne({ orderId }).lean();
+        if (!existingPayment) {
             return res.status(404).json({ success: false, message: 'Payment order not found.' });
         }
 
-        const registration = await MaruthamRegistration.findOneAndUpdate(
+        const cleanTxnId = transactionId ? String(transactionId).trim() : '';
+
+        // Check transactionId collision across different orders
+        if (cleanTxnId) {
+            const otherTxn = await MaruthamPayment.findOne({
+                transactionId: cleanTxnId,
+                orderId: { $ne: orderId },
+            }).lean();
+            if (otherTxn) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Transaction reference already bound to another payment order.',
+                });
+            }
+        }
+
+        // Helper: atomically confirms registration and assigns ONE permanent Event ID (crash/race-safe)
+        const ensureConfirmedWithEventId = async (regId, txnId, gwRef) => {
+            const currentReg = await MaruthamRegistration.findOne({ registrationId: regId }).lean();
+            if (!currentReg) return { notFound: true };
+            if (currentReg.eventId && currentReg.registrationStatus === 'CONFIRMED') {
+                return { registration: currentReg, eventId: currentReg.eventId, newlyAssigned: false };
+            }
+
+            if (!currentReg.eventId) {
+                const candidateEventId = await getNextEventId();
+                const atomicRes = await MaruthamRegistration.findOneAndUpdate(
+                    { registrationId: regId, eventId: { $exists: false } },
+                    {
+                        $set: {
+                            eventId: candidateEventId,
+                            registrationStatus: 'CONFIRMED',
+                            paymentStatus: 'SUCCESS',
+                            transactionId: txnId || currentReg.transactionId || '',
+                            gatewayReferenceId: gwRef || currentReg.gatewayReferenceId || '',
+                            confirmedAt: new Date(),
+                        },
+                    },
+                    { new: true }
+                );
+                if (atomicRes) {
+                    await logMaruthamAudit({
+                        registrationId: regId,
+                        eventId: atomicRes.eventId,
+                        orderId,
+                        action: 'EVENT_ID_GENERATED',
+                        previousStatus: '',
+                        newStatus: atomicRes.eventId,
+                        actor: 'backend_counter',
+                        message: `Generated permanent unique Event ID ${atomicRes.eventId}.`,
+                    });
+                    return { registration: atomicRes, eventId: atomicRes.eventId, newlyAssigned: true };
+                }
+            }
+
+            const existingFinal = await MaruthamRegistration.findOneAndUpdate(
+                { registrationId: regId },
+                {
+                    $set: {
+                        registrationStatus: 'CONFIRMED',
+                        paymentStatus: 'SUCCESS',
+                        transactionId: txnId || currentReg.transactionId || '',
+                        gatewayReferenceId: gwRef || currentReg.gatewayReferenceId || '',
+                        confirmedAt: currentReg.confirmedAt || new Date(),
+                    },
+                },
+                { new: true }
+            );
+            return {
+                registration: existingFinal,
+                eventId: existingFinal?.eventId || null,
+                newlyAssigned: false,
+            };
+        };
+
+        // Idempotency: if already verified as SUCCESS, ensure Event ID exists and return without double-processing
+        if (existingPayment.status === 'SUCCESS' && status === 'SUCCESS') {
+            const ensured = await ensureConfirmedWithEventId(
+                existingPayment.registrationId,
+                cleanTxnId,
+                gatewayReferenceId
+            );
+            await logMaruthamAudit({
+                registrationId: existingPayment.registrationId,
+                eventId: ensured.eventId || '',
+                orderId,
+                action: 'DUPLICATE_WEBHOOK_IGNORED',
+                previousStatus: 'SUCCESS',
+                newStatus: 'SUCCESS',
+                actor: 'payment_webhook',
+                message: 'Duplicate SUCCESS callback ignored (idempotent).',
+                meta: { transactionId: cleanTxnId },
+            });
+            return res.status(200).json({
+                success: true,
+                idempotent: true,
+                eventId: ensured.eventId || null,
+                message: 'Webhook already processed.',
+            });
+        }
+
+        // Never downgrade a verified SUCCESS payment to FAILED/CANCELLED
+        if (existingPayment.status === 'SUCCESS' && (status === 'FAILED' || status === 'CANCELLED')) {
+            return res.status(200).json({
+                success: true,
+                ignored: true,
+                message: 'Verified SUCCESS payment cannot be reverted to FAILED/CANCELLED.',
+            });
+        }
+
+        const paymentUpdate = {
+            status,
+            gatewayReferenceId: gatewayReferenceId || existingPayment.gatewayReferenceId || '',
+            webhookVerified: true,
+            verificationMethod: 'hmac_webhook',
+            verifiedAt: new Date(),
+            webhookPayload: req.body,
+        };
+        if (cleanTxnId) paymentUpdate.transactionId = cleanTxnId;
+
+        const payment = await MaruthamPayment.findOneAndUpdate(
+            { orderId },
+            { $set: paymentUpdate },
+            { new: true }
+        );
+
+        let updatedRegistration;
+        if (status === 'SUCCESS') {
+            const ensured = await ensureConfirmedWithEventId(
+                payment.registrationId,
+                cleanTxnId,
+                gatewayReferenceId
+            );
+            if (ensured.notFound) {
+                return res.status(404).json({ success: false, message: 'Registration not found.' });
+            }
+            updatedRegistration = ensured.registration;
+            const finalEventId = ensured.eventId;
+
+            if (ensured.newlyAssigned) {
+                await logMaruthamAudit({
+                    registrationId: payment.registrationId,
+                    eventId: finalEventId || '',
+                    orderId,
+                    action: 'PAYMENT_VERIFIED_SUCCESS',
+                    previousStatus: existingPayment.status,
+                    newStatus: 'SUCCESS',
+                    actor: 'payment_webhook',
+                    message: 'Payment verified via HMAC-SHA256 webhook; registration CONFIRMED.',
+                    meta: { transactionId: cleanTxnId },
+                });
+
+                if (updatedRegistration) {
+                    sendRegistrationConfirmationEmail({
+                        registration: updatedRegistration,
+                        receiptUrl: `/marutham/receipt/${updatedRegistration.eventId || updatedRegistration.registrationId}`,
+                    }).catch(() => {});
+                    sendRegistrationConfirmationSms({ registration: updatedRegistration }).catch(() => {});
+                }
+            }
+
+            return res.status(200).json({
+                success: true,
+                eventId: finalEventId || null,
+                idempotent: !ensured.newlyAssigned,
+                message: 'Payment verified and registration confirmed.',
+            });
+        }
+
+        // FAILED / CANCELLED / REFUNDED
+        const nextRegStatus =
+            status === 'FAILED' ? 'FAILED' : 'CANCELLED';
+        updatedRegistration = await MaruthamRegistration.findOneAndUpdate(
             { registrationId: payment.registrationId },
             {
                 $set: {
+                    registrationStatus: nextRegStatus,
                     paymentStatus: status,
-                    transactionId: transactionId || '',
+                    transactionId: cleanTxnId || '',
                     gatewayReferenceId: gatewayReferenceId || '',
                 },
             },
             { new: true }
         );
 
-        if (status === 'paid' && registration) {
-            sendRegistrationConfirmationEmail({
-                registration,
-                receiptUrl: `/marutham/receipt/${registration.registrationId}`,
-            }).catch(() => {});
-            sendRegistrationConfirmationSms({ registration }).catch(() => {});
-        }
+        await logMaruthamAudit({
+            registrationId: payment.registrationId,
+            eventId: updatedRegistration?.eventId || '',
+            orderId,
+            action: `PAYMENT_${status}`,
+            previousStatus: existingPayment.status,
+            newStatus: status,
+            actor: 'payment_webhook',
+            message: `Payment status updated to ${status} via verified webhook.`,
+            meta: { transactionId: cleanTxnId },
+        });
 
-        return res.status(200).json({ success: true, message: 'Webhook processed.' });
+        return res.status(200).json({ success: true, message: `Webhook processed (${status}).` });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
     }
 };
 
-// PUBLIC: Receipt lookup by Registration ID (e.g. MV27-0001)
+// PUBLIC: Receipt lookup by Registration ID (MV27-XXXX) or Event ID (MAR-2026-XXXXXX)
+// Full private details require ownership check via registered mobile or email.
 const getReceipt = async (req, res) => {
     try {
         res.set('Cache-Control', 'no-store');
-        const id = String(req.params.id || '').trim().toUpperCase();
-        if (!/^MV27-\d{4,}$/.test(id)) {
-            return res.status(400).json({ success: false, message: 'Invalid registration ID format.' });
+        const registration = await findRegistrationByAnyId(req.params.id);
+        if (registration?.invalid) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid Registration ID or Event ID format.',
+            });
         }
-
-        const registration = await MaruthamRegistration.findOne({ registrationId: id }).lean();
         if (!registration) {
             return res.status(404).json({ success: false, message: 'Registration not found.' });
         }
 
+        const rawContact = req.query.contact || req.headers['x-registration-contact'] || '';
+        const ownership = checkOwnership(registration, rawContact);
+
+        if (ownership.provided && !ownership.matched) {
+            return res.status(403).json({
+                success: false,
+                message: 'The mobile number or email does not match this registration.',
+            });
+        }
+
+        if (!ownership.matched) {
+            return res.status(200).json({
+                success: true,
+                data: buildRedactedPayload(registration),
+            });
+        }
+
         const [participants, eventEntries, payments] = await Promise.all([
-            MaruthamParticipant.find({ registrationId: id }).lean(),
-            MaruthamEventEntry.find({ registrationId: id }).lean(),
-            MaruthamPayment.find({ registrationId: id }).sort({ createdAt: -1 }).lean(),
+            MaruthamParticipant.find({ registrationId: registration.registrationId }).lean(),
+            MaruthamEventEntry.find({ registrationId: registration.registrationId }).lean(),
+            MaruthamPayment.find({ registrationId: registration.registrationId })
+                .sort({ createdAt: -1 })
+                .select('-webhookPayload')
+                .lean(),
         ]);
 
         return res.status(200).json({
             success: true,
-            data: { registration, participants, eventEntries, payments },
+            data: {
+                verified: true,
+                registration: {
+                    ...registration,
+                    registrationStatus: registration.registrationStatus || 'PENDING_PAYMENT',
+                    paymentStatus: normalizePaymentStatus(registration.paymentStatus) || 'PENDING',
+                },
+                participants,
+                eventEntries,
+                payments,
+            },
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// PUBLIC: Explicit student lookup requiring ID + matching Mobile or Email
+const lookupRegistration = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const { referenceId, contact } = req.body || {};
+        if (!referenceId || !contact) {
+            return res.status(400).json({
+                success: false,
+                message: 'Enter both your Registration/Event ID and registered mobile number or email.',
+            });
+        }
+
+        const registration = await findRegistrationByAnyId(referenceId);
+        if (registration?.invalid) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid Registration ID or Event ID format.',
+            });
+        }
+        if (!registration) {
+            return res.status(404).json({ success: false, message: 'Registration not found.' });
+        }
+
+        const ownership = checkOwnership(registration, contact);
+        if (!ownership.matched) {
+            return res.status(403).json({
+                success: false,
+                message: 'The mobile number or email does not match this registration.',
+            });
+        }
+
+        const [participants, eventEntries, payments] = await Promise.all([
+            MaruthamParticipant.find({ registrationId: registration.registrationId }).lean(),
+            MaruthamEventEntry.find({ registrationId: registration.registrationId }).lean(),
+            MaruthamPayment.find({ registrationId: registration.registrationId })
+                .sort({ createdAt: -1 })
+                .select('-webhookPayload')
+                .lean(),
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                verified: true,
+                registration: {
+                    ...registration,
+                    registrationStatus: registration.registrationStatus || 'PENDING_PAYMENT',
+                    paymentStatus: normalizePaymentStatus(registration.paymentStatus) || 'PENDING',
+                },
+                participants,
+                eventEntries,
+                payments,
+            },
         });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
@@ -525,19 +967,24 @@ const getAdminStats = async (req, res) => {
         res.set('Cache-Control', 'no-store');
         const [
             totalRegistrations,
+            confirmedRegistrations,
             paidRegistrations,
             pendingPayments,
             failedPayments,
-            cancelledPayments,
+            cancelledRegistrations,
+            refundedPayments,
             duplicateAttempts,
             totalParticipants,
             eventAgg,
+            collegeAgg,
         ] = await Promise.all([
             MaruthamRegistration.countDocuments(),
-            MaruthamRegistration.countDocuments({ paymentStatus: 'paid' }),
-            MaruthamRegistration.countDocuments({ paymentStatus: 'pending' }),
-            MaruthamRegistration.countDocuments({ paymentStatus: 'failed' }),
-            MaruthamRegistration.countDocuments({ paymentStatus: 'cancelled' }),
+            MaruthamRegistration.countDocuments({ registrationStatus: 'CONFIRMED' }),
+            MaruthamRegistration.countDocuments({ paymentStatus: { $in: ['SUCCESS', 'paid'] } }),
+            MaruthamRegistration.countDocuments({ paymentStatus: { $in: ['PENDING', 'NOT_INITIATED', 'pending'] } }),
+            MaruthamRegistration.countDocuments({ paymentStatus: { $in: ['FAILED', 'failed'] } }),
+            MaruthamRegistration.countDocuments({ paymentStatus: { $in: ['CANCELLED', 'cancelled'] } }),
+            MaruthamRegistration.countDocuments({ paymentStatus: 'REFUNDED' }),
             MaruthamRegistration.countDocuments({ duplicateFlag: true }),
             MaruthamParticipant.countDocuments(),
             MaruthamEventEntry.aggregate([
@@ -551,6 +998,20 @@ const getAdminStats = async (req, res) => {
                     },
                 },
             ]),
+            MaruthamRegistration.aggregate([
+                {
+                    $group: {
+                        _id: '$collegeName',
+                        registrations: { $sum: 1 },
+                        confirmed: {
+                            $sum: { $cond: [{ $eq: ['$registrationStatus', 'CONFIRMED'] }, 1, 0] },
+                        },
+                        participants: { $sum: '$totalParticipants' },
+                    },
+                },
+                { $sort: { registrations: -1, _id: 1 } },
+                { $limit: 50 },
+            ]),
         ]);
 
         const countMap = new Map(eventAgg.map((e) => [e._id, e]));
@@ -562,18 +1023,29 @@ const getAdminStats = async (req, res) => {
             members: countMap.get(ev.id)?.members || 0,
         }));
 
+        const collegeCounts = collegeAgg.map((c) => ({
+            collegeName: c._id,
+            registrations: c.registrations,
+            confirmed: c.confirmed,
+            participants: c.participants,
+        }));
+
         return res.status(200).json({
             success: true,
             data: {
                 totalRegistrations,
+                confirmedRegistrations,
                 successfulRegistrations: paidRegistrations,
                 paidRegistrations,
                 pendingPayments,
                 failedPayments,
-                cancelledPayments,
+                cancelledRegistrations,
+                cancelledPayments: cancelledRegistrations,
+                refundedPayments,
                 duplicateAttempts,
                 totalParticipants,
                 eventCounts,
+                collegeCounts,
                 paymentGatewayMode: getGatewayConfig().mode,
             },
         });
@@ -591,6 +1063,8 @@ const listAdminRegistrations = async (req, res) => {
             eventId = '',
             college = '',
             paymentStatus = '',
+            registrationStatus = '',
+            duplicateOnly = '',
             dateFrom = '',
             dateTo = '',
             page = 1,
@@ -598,20 +1072,34 @@ const listAdminRegistrations = async (req, res) => {
         } = req.query;
 
         const filter = {};
-        if (paymentStatus && paymentStatus !== 'all') filter.paymentStatus = paymentStatus;
+        if (paymentStatus && paymentStatus !== 'all') {
+            const normPay = normalizePaymentStatus(paymentStatus);
+            if (normPay && VALID_PAYMENT_STATUSES.includes(normPay)) {
+                filter.paymentStatus = normPay;
+            }
+        }
+        if (registrationStatus && registrationStatus !== 'all') {
+            const normReg = normalizeRegStatus(registrationStatus);
+            if (normReg) filter.registrationStatus = normReg;
+        }
+        if (duplicateOnly === 'true' || duplicateOnly === '1') {
+            filter.duplicateFlag = true;
+        }
         if (eventId && eventId !== 'all') filter['selectedEvents.eventId'] = eventId;
         if (college && college.trim()) {
-            filter.collegeName = new RegExp(college.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            filter.collegeName = new RegExp(escapeRegex(college.trim()), 'i');
         }
         if (search && search.trim()) {
-            const rx = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            const rx = new RegExp(escapeRegex(search.trim()), 'i');
             filter.$or = [
+                { eventId: rx },
                 { registrationId: rx },
                 { contactName: rx },
                 { collegeName: rx },
                 { mobile: rx },
                 { email: rx },
                 { department: rx },
+                { yearOfStudy: rx },
             ];
         }
         if (dateFrom || dateTo) {
@@ -648,23 +1136,30 @@ const listAdminRegistrations = async (req, res) => {
     }
 };
 
-// ADMIN: Full single registration details
+// ADMIN: Full single registration details + payment history + audit logs
 const getAdminRegistrationDetail = async (req, res) => {
     try {
         res.set('Cache-Control', 'no-store');
         const id = String(req.params.id || '').trim().toUpperCase();
-        const registration = await MaruthamRegistration.findOne({ registrationId: id }).lean();
+        const registration = await MaruthamRegistration.findOne({
+            $or: [{ registrationId: id }, { eventId: id }],
+        }).lean();
         if (!registration) {
             return res.status(404).json({ success: false, message: 'Registration not found.' });
         }
-        const [participants, eventEntries, payments] = await Promise.all([
-            MaruthamParticipant.find({ registrationId: id }).lean(),
-            MaruthamEventEntry.find({ registrationId: id }).lean(),
-            MaruthamPayment.find({ registrationId: id }).sort({ createdAt: -1 }).lean(),
+        const [participants, eventEntries, payments, auditLogs] = await Promise.all([
+            MaruthamParticipant.find({ registrationId: registration.registrationId }).lean(),
+            MaruthamEventEntry.find({ registrationId: registration.registrationId }).lean(),
+            MaruthamPayment.find({ registrationId: registration.registrationId })
+                .sort({ createdAt: -1 })
+                .lean(),
+            MaruthamAuditLog.find({ registrationId: registration.registrationId })
+                .sort({ createdAt: -1 })
+                .lean(),
         ]);
         return res.status(200).json({
             success: true,
-            data: { registration, participants, eventEntries, payments },
+            data: { registration, participants, eventEntries, payments, auditLogs },
         });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
@@ -678,9 +1173,17 @@ const exportAdminRegistrations = async (req, res) => {
         const format = String(req.query.format || 'csv').toLowerCase();
         const eventId = String(req.query.eventId || 'all').trim();
         const paymentStatus = String(req.query.paymentStatus || 'all').trim();
+        const registrationStatus = String(req.query.registrationStatus || 'all').trim();
 
         const regFilter = {};
-        if (paymentStatus && paymentStatus !== 'all') regFilter.paymentStatus = paymentStatus;
+        if (paymentStatus && paymentStatus !== 'all') {
+            const normPay = normalizePaymentStatus(paymentStatus);
+            if (normPay) regFilter.paymentStatus = normPay;
+        }
+        if (registrationStatus && registrationStatus !== 'all') {
+            const normReg = normalizeRegStatus(registrationStatus);
+            if (normReg) regFilter.registrationStatus = normReg;
+        }
         if (eventId && eventId !== 'all') regFilter['selectedEvents.eventId'] = eventId;
 
         const [registrations, entries] = await Promise.all([
@@ -695,37 +1198,48 @@ const exportAdminRegistrations = async (req, res) => {
 
         if (format === 'xls' || format === 'xlsx' || format === 'excel') {
             const regHeaders = [
+                'Event ID',
                 'Registration ID',
-                'Contact Name',
+                'Student / Contact Name',
                 'College',
                 'Department',
+                'Year of Study',
                 'Mobile',
                 'Email',
-                'Events',
+                'Selected Events',
                 'Participants',
                 'Amount (INR)',
                 'Payment Status',
+                'Confirmation Status',
                 'Transaction Ref',
+                'Confirmed At',
                 'Registered At',
+                'Duplicate Attempts',
             ];
             const regRows = registrations.map((r) => [
+                r.eventId || 'Pending Payment',
                 r.registrationId,
                 r.contactName,
                 r.collegeName,
                 r.department,
+                r.yearOfStudy || '',
                 r.mobile,
                 r.email,
                 (r.selectedEvents || []).map((e) => e.eventName).join(', '),
                 r.totalParticipants,
                 r.amount,
-                r.paymentStatus,
+                normalizePaymentStatus(r.paymentStatus) || 'PENDING',
+                r.registrationStatus || 'PENDING_PAYMENT',
                 r.transactionId || r.paymentOrderId || '',
+                r.confirmedAt ? new Date(r.confirmedAt).toISOString() : '',
                 r.createdAt ? new Date(r.createdAt).toISOString() : '',
+                r.duplicateAttemptCount || 0,
             ]);
 
             const sheets = [buildWorksheetXml('All Registrations', regHeaders, regRows)];
 
             const entryHeaders = [
+                'Event ID',
                 'Registration ID',
                 'Event',
                 'Category',
@@ -738,6 +1252,7 @@ const exportAdminRegistrations = async (req, res) => {
                 'College ID',
                 'Extra Details',
                 'Payment Status',
+                'Confirmation Status',
             ];
 
             const targetEvents =
@@ -754,6 +1269,7 @@ const exportAdminRegistrations = async (req, res) => {
                         .join(' | ');
                     for (const m of entry.members || []) {
                         evRows.push([
+                            reg?.eventId || 'Pending Payment',
                             entry.registrationId,
                             entry.eventName,
                             entry.category,
@@ -765,7 +1281,8 @@ const exportAdminRegistrations = async (req, res) => {
                             m.mobile || '',
                             m.collegeIdNumber || '',
                             extraStr,
-                            reg?.paymentStatus || 'pending',
+                            normalizePaymentStatus(reg?.paymentStatus) || 'PENDING',
+                            reg?.registrationStatus || 'PENDING_PAYMENT',
                         ]);
                     }
                 }
@@ -779,7 +1296,7 @@ const exportAdminRegistrations = async (req, res) => {
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
  <Styles>
-  <Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#14110F" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0B1C2D" ss:Pattern="Solid"/></Style>
  </Styles>
  ${sheets.join('\n')}
 </Workbook>`;
@@ -798,6 +1315,7 @@ const exportAdminRegistrations = async (req, res) => {
         let rows;
         if (eventId && eventId !== 'all') {
             headers = [
+                'Event ID',
                 'Registration ID',
                 'Event',
                 'College',
@@ -809,6 +1327,7 @@ const exportAdminRegistrations = async (req, res) => {
                 'College ID',
                 'Extra Details',
                 'Payment Status',
+                'Confirmation Status',
                 'Transaction Ref',
             ];
             rows = [];
@@ -819,6 +1338,7 @@ const exportAdminRegistrations = async (req, res) => {
                     .join(' | ');
                 for (const m of entry.members || []) {
                     rows.push([
+                        reg?.eventId || 'Pending Payment',
                         entry.registrationId,
                         entry.eventName,
                         entry.collegeName,
@@ -829,39 +1349,50 @@ const exportAdminRegistrations = async (req, res) => {
                         m.mobile || '',
                         m.collegeIdNumber || '',
                         extraStr,
-                        reg?.paymentStatus || 'pending',
+                        normalizePaymentStatus(reg?.paymentStatus) || 'PENDING',
+                        reg?.registrationStatus || 'PENDING_PAYMENT',
                         reg?.transactionId || reg?.paymentOrderId || '',
                     ]);
                 }
             }
         } else {
             headers = [
+                'Event ID',
                 'Registration ID',
-                'Contact Name',
+                'Student / Contact Name',
                 'College',
                 'Department',
+                'Year of Study',
                 'Mobile',
                 'Email',
                 'Selected Events',
                 'Participants',
                 'Amount (INR)',
                 'Payment Status',
+                'Confirmation Status',
                 'Transaction Ref',
+                'Confirmed At',
                 'Registered At',
+                'Duplicate Attempts',
             ];
             rows = registrations.map((r) => [
+                r.eventId || 'Pending Payment',
                 r.registrationId,
                 r.contactName,
                 r.collegeName,
                 r.department,
+                r.yearOfStudy || '',
                 r.mobile,
                 r.email,
                 (r.selectedEvents || []).map((e) => e.eventName).join(' | '),
                 r.totalParticipants,
                 r.amount,
-                r.paymentStatus,
+                normalizePaymentStatus(r.paymentStatus) || 'PENDING',
+                r.registrationStatus || 'PENDING_PAYMENT',
                 r.transactionId || r.paymentOrderId || '',
+                r.confirmedAt ? new Date(r.confirmedAt).toISOString() : '',
                 r.createdAt ? new Date(r.createdAt).toISOString() : '',
+                r.duplicateAttemptCount || 0,
             ]);
         }
 
@@ -887,6 +1418,11 @@ const updateAdminCelebrity = async (req, res) => {
     try {
         res.set('Cache-Control', 'no-store');
         const updated = await updateCelebritySettings(req.body || {});
+        await logMaruthamAudit({
+            action: 'CELEBRITY_UPDATED',
+            actor: req.user?.email || 'admin',
+            message: updated.isRevealed ? 'Celebrity reveal set LIVE.' : 'Celebrity mystery settings updated.',
+        });
         return res.status(200).json({
             success: true,
             data: updated,
@@ -915,6 +1451,7 @@ module.exports = {
     createRegistration,
     handlePaymentWebhook,
     getReceipt,
+    lookupRegistration,
     getAdminStats,
     listAdminRegistrations,
     getAdminRegistrationDetail,

@@ -82,16 +82,6 @@ const MaruthamPopup = () => {
             loading="eager"
           />
         </div>
-
-        <div className="marutham-popup-footer">
-          <button
-            type="button"
-            className="marutham-popup-cta"
-            onClick={handleOpenMarutham}
-          >
-            REGISTER NOW
-          </button>
-        </div>
       </div>
     </div>
   );

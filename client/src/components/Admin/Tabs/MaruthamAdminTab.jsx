@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Folder, FolderOpen, Download, Search, Eye, X, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  Folder,
+  FolderOpen,
+  Download,
+  Search,
+  Eye,
+  X,
+  RefreshCw,
+  Sparkles,
+  History,
+  AlertTriangle,
+} from 'lucide-react';
 import {
   getMaruthamAdminStats,
   getMaruthamAdminRegistrations,
@@ -9,6 +20,30 @@ import {
   downloadMaruthamExport,
 } from '../../../services/maruthamService';
 import defaultEvents from '../../../data/maruthamEvents.json';
+
+const badgeStyle = (status) => {
+  const s = String(status || '').toUpperCase();
+  if (s === 'SUCCESS' || s === 'PAID' || s === 'CONFIRMED') {
+    return { background: '#dcfce7', color: '#166534', border: '1px solid #86efac' };
+  }
+  if (s === 'FAILED' || s === 'CANCELLED' || s === 'REFUNDED') {
+    return { background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5' };
+  }
+  return { background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' };
+};
+
+const formatDate = (val) => {
+  if (!val) return '—';
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
 const MaruthamAdminTab = () => {
   const [folderOpen, setFolderOpen] = useState(true);
@@ -24,6 +59,8 @@ const MaruthamAdminTab = () => {
   const [eventFilter, setEventFilter] = useState('all');
   const [collegeFilter, setCollegeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [regStatusFilter, setRegStatusFilter] = useState('all');
+  const [duplicateOnly, setDuplicateOnly] = useState(false);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
@@ -70,6 +107,8 @@ const MaruthamAdminTab = () => {
         eventId: eventFilter,
         college: collegeFilter,
         paymentStatus: statusFilter,
+        registrationStatus: regStatusFilter,
+        duplicateOnly: duplicateOnly ? 'true' : '',
         dateFrom,
         dateTo,
         page,
@@ -82,7 +121,17 @@ const MaruthamAdminTab = () => {
     } finally {
       setLoading(false);
     }
-  }, [search, eventFilter, collegeFilter, statusFilter, dateFrom, dateTo, page]);
+  }, [
+    search,
+    eventFilter,
+    collegeFilter,
+    statusFilter,
+    regStatusFilter,
+    duplicateOnly,
+    dateFrom,
+    dateTo,
+    page,
+  ]);
 
   useEffect(() => {
     loadStatsAndCelebrity();
@@ -92,10 +141,10 @@ const MaruthamAdminTab = () => {
     if (folderOpen) loadRegistrations();
   }, [folderOpen, loadRegistrations]);
 
-  const handleOpenDetail = async (regId) => {
+  const handleOpenDetail = async (id) => {
     try {
       setDetailLoading(true);
-      const res = await getMaruthamAdminRegistrationDetail(regId);
+      const res = await getMaruthamAdminRegistrationDetail(id);
       if (res?.data) setDetail(res.data);
     } catch (err) {
       setError(err.message || 'Could not load registration detail.');
@@ -108,7 +157,12 @@ const MaruthamAdminTab = () => {
     try {
       setExporting(true);
       setError('');
-      await downloadMaruthamExport({ format, eventId: evId, paymentStatus: statusFilter });
+      await downloadMaruthamExport({
+        format,
+        eventId: evId,
+        paymentStatus: statusFilter,
+        registrationStatus: regStatusFilter,
+      });
     } catch (err) {
       setError(err.message || 'Export failed.');
     } finally {
@@ -140,8 +194,16 @@ const MaruthamAdminTab = () => {
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      {/* Header folder toggle */}
-      <div style={{ ...cardStyle, borderColor: '#c9a24b', background: '#14110f', color: '#faf6ec' }}>
+      {/* Header Folder Toggle (SVASC Navy + Gold) */}
+      <div
+        style={{
+          ...cardStyle,
+          borderColor: '#f5b400',
+          borderWidth: 2,
+          background: 'linear-gradient(120deg, #0b1c2d 0%, #003366 100%)',
+          color: '#ffffff',
+        }}
+      >
         <button
           type="button"
           onClick={() => setFolderOpen((v) => !v)}
@@ -152,32 +214,45 @@ const MaruthamAdminTab = () => {
             justifyContent: 'space-between',
             background: 'transparent',
             border: 'none',
-            color: '#faf6ec',
+            color: '#ffffff',
             cursor: 'pointer',
             padding: 0,
             textAlign: 'left',
             gap: 12,
           }}
         >
-          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {folderOpen ? <FolderOpen size={22} color="#c9a24b" /> : <Folder size={22} color="#c9a24b" />}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {folderOpen ? (
+              <FolderOpen size={24} color="#f5b400" />
+            ) : (
+              <Folder size={24} color="#f5b400" />
+            )}
             <span>
-              <strong style={{ display: 'block', fontSize: '1.05rem', letterSpacing: '0.04em' }}>
+              <strong style={{ display: 'block', fontSize: '1.05rem', letterSpacing: '0.03em' }}>
                 MARUTHAM – NATIONAL LEVEL INTER-COLLEGE MEET
               </strong>
-              <small style={{ color: '#cfc6b5' }}>
-                Live registrations from dedicated MongoDB collections (gateway mode: {stats?.paymentGatewayMode || 'pending_credentials'})
+              <small style={{ color: '#cbd5e1' }}>
+                Live registrations from MongoDB · Gateway mode: {stats?.paymentGatewayMode || 'pending_credentials'}
               </small>
             </span>
           </span>
-          <span style={{ fontSize: '0.82rem', color: '#c9a24b', fontWeight: 700 }}>
+          <span style={{ fontSize: '0.84rem', color: '#ffc70b', fontWeight: 700 }}>
             {folderOpen ? 'Hide Folder' : 'Open Folder'}
           </span>
         </button>
       </div>
 
       {error && (
-        <div style={{ padding: '12px 14px', borderRadius: 8, background: '#fef2f2', border: '1px solid #dc2626', color: '#991b1b', fontWeight: 600 }}>
+        <div
+          style={{
+            padding: '12px 14px',
+            borderRadius: 8,
+            background: '#fef2f2',
+            border: '1px solid #dc2626',
+            color: '#991b1b',
+            fontWeight: 600,
+          }}
+        >
           {error}
         </div>
       )}
@@ -187,30 +262,118 @@ const MaruthamAdminTab = () => {
           {/* Summary Stats */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
             {[
-              { label: 'Total Registrations', val: stats?.totalRegistrations ?? 0, color: '#0f172a' },
-              { label: 'Successful / Paid', val: stats?.paidRegistrations ?? 0, color: '#15803d' },
+              { label: 'Total Registrations', val: stats?.totalRegistrations ?? 0, color: '#0b1c2d' },
+              { label: 'Confirmed Registrations', val: stats?.confirmedRegistrations ?? 0, color: '#15803d' },
+              { label: 'Paid Registrations', val: stats?.paidRegistrations ?? 0, color: '#166534' },
               { label: 'Pending Payments', val: stats?.pendingPayments ?? 0, color: '#b45309' },
               { label: 'Failed Payments', val: stats?.failedPayments ?? 0, color: '#b91c1c' },
-              { label: 'Cancelled', val: stats?.cancelledPayments ?? 0, color: '#64748b' },
-              { label: 'Unique Participants', val: stats?.totalParticipants ?? 0, color: '#1d4ed8' },
-              { label: 'Duplicate Flags', val: stats?.duplicateAttempts ?? 0, color: '#7c2d12' },
+              { label: 'Cancelled Registrations', val: stats?.cancelledRegistrations ?? 0, color: '#64748b' },
+              { label: 'Unique Participants', val: stats?.totalParticipants ?? 0, color: '#003366' },
+              { label: 'Duplicate Attempts', val: stats?.duplicateAttempts ?? 0, color: '#9a3412' },
             ].map((s) => (
-              <div key={s.label} style={cardStyle}>
+              <div key={s.label} style={{ ...cardStyle, borderTop: `3px solid ${s.color}` }}>
                 <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>{s.label}</div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: s.color, marginTop: 4 }}>{s.val}</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: s.color, marginTop: 4 }}>
+                  {s.val}
+                </div>
               </div>
             ))}
+          </div>
+
+          {/* Competition-wise & College-wise Breakdown */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
+            <div style={cardStyle}>
+              <h3 style={{ margin: '0 0 12px', fontSize: '1rem', color: '#0b1c2d' }}>
+                Competition-wise Registration Count
+              </h3>
+              <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                  <thead>
+                    <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                      <th style={{ padding: '7px 8px' }}>Competition</th>
+                      <th style={{ padding: '7px 8px', textAlign: 'right' }}>Teams</th>
+                      <th style={{ padding: '7px 8px', textAlign: 'right' }}>Members</th>
+                      <th style={{ padding: '7px 8px', textAlign: 'right' }}>CSV</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(stats?.eventCounts || []).map((ev) => (
+                      <tr key={ev.eventId} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '6px 8px', fontWeight: 600 }}>{ev.eventName}</td>
+                        <td style={{ padding: '6px 8px', textAlign: 'right' }}>{ev.entries}</td>
+                        <td style={{ padding: '6px 8px', textAlign: 'right' }}>{ev.members}</td>
+                        <td style={{ padding: '6px 8px', textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            disabled={exporting}
+                            onClick={() => handleExport('csv', ev.eventId)}
+                            style={{
+                              padding: '3px 7px',
+                              fontSize: '0.72rem',
+                              borderRadius: 4,
+                              border: '1px solid #cbd5e1',
+                              background: '#fff',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Export
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div style={cardStyle}>
+              <h3 style={{ margin: '0 0 12px', fontSize: '1rem', color: '#0b1c2d' }}>
+                College-wise Registration Count
+              </h3>
+              <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+                {!stats?.collegeCounts?.length ? (
+                  <p style={{ margin: 0, color: '#64748b', fontSize: '0.88rem' }}>
+                    No college registrations recorded yet.
+                  </p>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                    <thead>
+                      <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                        <th style={{ padding: '7px 8px' }}>College</th>
+                        <th style={{ padding: '7px 8px', textAlign: 'right' }}>Regs</th>
+                        <th style={{ padding: '7px 8px', textAlign: 'right' }}>Confirmed</th>
+                        <th style={{ padding: '7px 8px', textAlign: 'right' }}>Participants</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stats.collegeCounts.map((c) => (
+                        <tr key={c.collegeName} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '6px 8px', fontWeight: 600 }}>{c.collegeName}</td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right' }}>{c.registrations}</td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right', color: '#15803d', fontWeight: 700 }}>
+                            {c.confirmed}
+                          </td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right' }}>{c.participants}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Filters & Export Bar */}
           <div style={{ ...cardStyle, display: 'grid', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Registrations ({pagination.total})</h3>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0b1c2d' }}>
+                Registrations ({pagination.total})
+              </h3>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => { loadStatsAndCelebrity(); loadRegistrations(); }}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontWeight: 600 }}
                 >
                   <RefreshCw size={14} /> Refresh
                 </button>
@@ -218,32 +381,33 @@ const MaruthamAdminTab = () => {
                   type="button"
                   disabled={exporting}
                   onClick={() => handleExport('csv', 'all')}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 6, border: '1px solid #14110f', background: '#14110f', color: '#faf6ec', cursor: 'pointer' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 6, border: '1px solid #0b1c2d', background: '#0b1c2d', color: '#fff', cursor: 'pointer', fontWeight: 600 }}
                 >
-                  <Download size={14} /> Export All CSV
+                  <Download size={14} /> Export CSV
                 </button>
                 <button
                   type="button"
                   disabled={exporting}
                   onClick={() => handleExport('xls', 'all')}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 6, border: '1px solid #15803d', background: '#15803d', color: '#fff', cursor: 'pointer' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 6, border: '1px solid #15803d', background: '#15803d', color: '#fff', cursor: 'pointer', fontWeight: 600 }}
                 >
-                  <Download size={14} /> Export All Excel
+                  <Download size={14} /> Export Excel
                 </button>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: 10 }}>
               <div style={{ position: 'relative' }}>
                 <Search size={15} style={{ position: 'absolute', left: 10, top: 12, color: '#64748b' }} />
                 <input
                   type="text"
-                  placeholder="Search ID, name, mobile, email"
+                  placeholder="Event ID, Reg ID, Name, College"
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                   style={{ width: '100%', padding: '9px 10px 9px 32px', borderRadius: 6, border: '1px solid #cbd5e1' }}
                 />
               </div>
+
               <select
                 value={eventFilter}
                 onChange={(e) => { setEventFilter(e.target.value); setPage(1); }}
@@ -254,278 +418,439 @@ const MaruthamAdminTab = () => {
                   <option key={ev.id} value={ev.id}>{ev.name}</option>
                 ))}
               </select>
-              <input
-                type="text"
-                placeholder="Filter by college"
-                value={collegeFilter}
-                onChange={(e) => { setCollegeFilter(e.target.value); setPage(1); }}
-                style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-              />
+
               <select
                 value={statusFilter}
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
                 style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
               >
                 <option value="all">All Payment Statuses</option>
-                <option value="paid">Paid</option>
-                <option value="pending">Pending</option>
-                <option value="failed">Failed</option>
-                <option value="cancelled">Cancelled</option>
+                <option value="NOT_INITIATED">NOT_INITIATED</option>
+                <option value="PENDING">PENDING</option>
+                <option value="SUCCESS">SUCCESS (PAID)</option>
+                <option value="FAILED">FAILED</option>
+                <option value="CANCELLED">CANCELLED</option>
+                <option value="REFUNDED">REFUNDED</option>
               </select>
+
+              <select
+                value={regStatusFilter}
+                onChange={(e) => { setRegStatusFilter(e.target.value); setPage(1); }}
+                style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
+              >
+                <option value="all">All Confirmation Statuses</option>
+                <option value="PENDING_PAYMENT">PENDING_PAYMENT</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="FAILED">FAILED</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+
+              <input
+                type="text"
+                placeholder="Filter college"
+                value={collegeFilter}
+                onChange={(e) => { setCollegeFilter(e.target.value); setPage(1); }}
+                style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
+              />
+
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-                aria-label="From date"
+                title="From date"
                 style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
               />
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-                aria-label="To date"
+                title="To date"
                 style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
               />
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 10px',
+                  borderRadius: 6,
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={duplicateOnly}
+                  onChange={(e) => { setDuplicateOnly(e.target.checked); setPage(1); }}
+                />
+                Duplicates Only
+              </label>
             </div>
 
-            {eventFilter !== 'all' && (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={exporting}
-                  onClick={() => handleExport('csv', eventFilter)}
-                  style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #c9a24b', background: '#fdf9ef', cursor: 'pointer', fontSize: '0.84rem' }}
-                >
-                  Export Selected Event CSV
-                </button>
-                <button
-                  type="button"
-                  disabled={exporting}
-                  onClick={() => handleExport('xls', eventFilter)}
-                  style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #c9a24b', background: '#fdf9ef', cursor: 'pointer', fontSize: '0.84rem' }}
-                >
-                  Export Selected Event Excel
-                </button>
-              </div>
-            )}
-
-            {/* Table */}
+            {/* Data Table (all 13 required columns) */}
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem', minWidth: 920 }}>
+              <table style={{ width: '100%', minWidth: 1180, borderCollapse: 'collapse', fontSize: '0.83rem' }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '2px solid #e2e8f0' }}>
-                    {['Reg ID', 'Contact', 'College / Dept', 'Mobile / Email', 'Events', 'Participants / Fee', 'Date', 'Payment Status', 'Ref', 'Action'].map((h) => (
-                      <th key={h} style={{ padding: '10px 8px', whiteSpace: 'nowrap' }}>{h}</th>
-                    ))}
+                  <tr style={{ background: '#0b1c2d', color: '#fff', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 10px' }}>Event ID</th>
+                    <th style={{ padding: '10px 10px' }}>Registration ID</th>
+                    <th style={{ padding: '10px 10px' }}>Student Name</th>
+                    <th style={{ padding: '10px 10px' }}>College</th>
+                    <th style={{ padding: '10px 10px' }}>Dept</th>
+                    <th style={{ padding: '10px 10px' }}>Year</th>
+                    <th style={{ padding: '10px 10px' }}>Mobile</th>
+                    <th style={{ padding: '10px 10px' }}>Email</th>
+                    <th style={{ padding: '10px 10px' }}>Selected Competition</th>
+                    <th style={{ padding: '10px 10px' }}>Reg Date</th>
+                    <th style={{ padding: '10px 10px' }}>Payment Status</th>
+                    <th style={{ padding: '10px 10px' }}>Txn Ref</th>
+                    <th style={{ padding: '10px 10px' }}>Confirmation</th>
+                    <th style={{ padding: '10px 10px' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {loading && (
-                    <tr><td colSpan={10} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>Loading registrations...</td></tr>
-                  )}
-                  {!loading && rows.length === 0 && (
-                    <tr><td colSpan={10} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>No Marutham registrations match the current filters.</td></tr>
-                  )}
-                  {!loading && rows.map((r) => (
-                    <tr key={r._id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: '10px 8px', fontFamily: 'monospace', fontWeight: 700 }}>{r.registrationId}</td>
-                      <td style={{ padding: '10px 8px' }}>{r.contactName}</td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <strong>{r.collegeName}</strong>
-                        <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{r.department}</div>
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <div>{r.mobile}</div>
-                        <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{r.email}</div>
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        {(r.selectedEvents || []).map((e) => e.eventName).join(', ')}
-                      </td>
-                      <td style={{ padding: '10px 8px', whiteSpace: 'nowrap' }}>
-                        {r.totalParticipants} · ₹{r.amount}
-                      </td>
-                      <td style={{ padding: '10px 8px', whiteSpace: 'nowrap' }}>
-                        {r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN') : '—'}
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <span style={{
-                          padding: '3px 8px',
-                          borderRadius: 999,
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          background: r.paymentStatus === 'paid' ? '#dcfce7' : r.paymentStatus === 'failed' ? '#fee2e2' : '#fef3c7',
-                          color: r.paymentStatus === 'paid' ? '#166534' : r.paymentStatus === 'failed' ? '#991b1b' : '#92400e',
-                        }}>
-                          {r.paymentStatus}
-                        </span>
-                      </td>
-                      <td style={{ padding: '10px 8px', fontSize: '0.78rem', fontFamily: 'monospace' }}>
-                        {r.transactionId || r.paymentOrderId || '—'}
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDetail(r.registrationId)}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
-                        >
-                          <Eye size={14} /> View
-                        </button>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={14} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
+                        Loading registrations...
                       </td>
                     </tr>
-                  ))}
+                  ) : rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={14} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
+                        No Marutham registrations match the current filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((r) => (
+                      <tr key={r.registrationId} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                        <td style={{ padding: '9px 10px', fontFamily: 'monospace', fontWeight: 700, color: r.eventId ? '#15803d' : '#94a3b8' }}>
+                          {r.eventId || '—'}
+                        </td>
+                        <td style={{ padding: '9px 10px', fontFamily: 'monospace', fontWeight: 700, color: '#0b1c2d' }}>
+                          {r.registrationId}
+                          {r.duplicateFlag && (
+                            <span
+                              title={r.duplicateNote || 'Duplicate attempt flagged'}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 3,
+                                marginLeft: 6,
+                                padding: '1px 5px',
+                                borderRadius: 4,
+                                background: '#ffedd5',
+                                color: '#9a3412',
+                                fontSize: '0.7rem',
+                                fontFamily: 'sans-serif',
+                              }}
+                            >
+                              <AlertTriangle size={10} /> {r.duplicateAttemptCount || 1}
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: '9px 10px', fontWeight: 600 }}>{r.contactName}</td>
+                        <td style={{ padding: '9px 10px' }}>{r.collegeName}</td>
+                        <td style={{ padding: '9px 10px' }}>{r.department}</td>
+                        <td style={{ padding: '9px 10px' }}>{r.yearOfStudy || '—'}</td>
+                        <td style={{ padding: '9px 10px' }}>{r.mobile}</td>
+                        <td style={{ padding: '9px 10px' }}>{r.email}</td>
+                        <td style={{ padding: '9px 10px' }}>
+                          {(r.selectedEvents || []).map((e) => e.eventName).join(', ')}
+                        </td>
+                        <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>{formatDate(r.createdAt)}</td>
+                        <td style={{ padding: '9px 10px' }}>
+                          <span style={{ ...badgeStyle(r.paymentStatus), padding: '3px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                            {r.paymentStatus}
+                          </span>
+                        </td>
+                        <td style={{ padding: '9px 10px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
+                          {r.transactionId || r.paymentOrderId || '—'}
+                        </td>
+                        <td style={{ padding: '9px 10px' }}>
+                          <span style={{ ...badgeStyle(r.registrationStatus), padding: '3px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                            {r.registrationStatus || 'PENDING_PAYMENT'}
+                          </span>
+                        </td>
+                        <td style={{ padding: '9px 10px' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDetail(r.registrationId)}
+                            disabled={detailLoading}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '5px 9px',
+                              borderRadius: 6,
+                              border: '1px solid #cbd5e1',
+                              background: '#fff',
+                              cursor: 'pointer',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <Eye size={13} /> View
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
 
+            {/* Pagination */}
             {pagination.totalPages > 1 && (
               <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
-                <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} style={{ padding: '6px 12px' }}>Prev</button>
-                <span>Page {pagination.page} / {pagination.totalPages}</span>
-                <button type="button" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)} style={{ padding: '6px 12px' }}>Next</button>
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
+                >
+                  Prev
+                </button>
+                <span style={{ fontSize: '0.84rem', color: '#475569' }}>
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={page >= pagination.totalPages}
+                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                  style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
+                >
+                  Next
+                </button>
               </div>
             )}
-          </div>
-
-          {/* Competition-wise counts */}
-          <div style={cardStyle}>
-            <h3 style={{ margin: '0 0 12px', fontSize: '1.05rem' }}>Competition-wise Live Counts</h3>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-                <thead>
-                  <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
-                    <th style={{ padding: '8px' }}>Competition</th>
-                    <th style={{ padding: '8px' }}>Category</th>
-                    <th style={{ padding: '8px' }}>Teams / Entries</th>
-                    <th style={{ padding: '8px' }}>Members</th>
-                    <th style={{ padding: '8px' }}>Coordinator Export</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(stats?.eventCounts || []).map((ec) => (
-                    <tr key={ec.eventId} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '8px', fontWeight: 600 }}>{ec.eventName}</td>
-                      <td style={{ padding: '8px', color: '#475569' }}>{ec.category}</td>
-                      <td style={{ padding: '8px' }}>{ec.entries}</td>
-                      <td style={{ padding: '8px' }}>{ec.members}</td>
-                      <td style={{ padding: '8px', display: 'flex', gap: 6 }}>
-                        <button type="button" onClick={() => handleExport('csv', ec.eventId)} style={{ padding: '4px 8px', fontSize: '0.78rem', cursor: 'pointer' }}>CSV</button>
-                        <button type="button" onClick={() => handleExport('xls', ec.eventId)} style={{ padding: '4px 8px', fontSize: '0.78rem', cursor: 'pointer' }}>Excel</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Celebrity Mystery Reveal Admin Control */}
-          <div style={{ ...cardStyle, borderColor: '#7a1f1f' }}>
-            <h3 style={{ margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Sparkles size={18} color="#7a1f1f" /> Special Celebrity Guest – Mystery Reveal Control
-            </h3>
-            <form onSubmit={handleSaveCelebrity} style={{ display: 'grid', gap: 10 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
-                <label style={{ display: 'grid', gap: 4, fontSize: '0.86rem', fontWeight: 600 }}>
-                  Heading
-                  <input value={celebrity.heading || ''} onChange={(e) => setCelebrity({ ...celebrity, heading: e.target.value })} style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
-                </label>
-                <label style={{ display: 'grid', gap: 4, fontSize: '0.86rem', fontWeight: 600 }}>
-                  CTA Label
-                  <input value={celebrity.ctaLabel || ''} onChange={(e) => setCelebrity({ ...celebrity, ctaLabel: e.target.value })} style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
-                </label>
-              </div>
-              <label style={{ display: 'grid', gap: 4, fontSize: '0.86rem', fontWeight: 600 }}>
-                Promotional One-Line Copy
-                <input value={celebrity.promoLine || ''} onChange={(e) => setCelebrity({ ...celebrity, promoLine: e.target.value })} style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
-              </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: '0.86rem', fontWeight: 600 }}>
-                Supporting Text
-                <textarea rows={2} value={celebrity.supportingText || ''} onChange={(e) => setCelebrity({ ...celebrity, supportingText: e.target.value })} style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
-              </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
-                <label style={{ display: 'grid', gap: 4, fontSize: '0.86rem', fontWeight: 600 }}>
-                  Official Celebrity Name (shown only after reveal)
-                  <input value={celebrity.celebrityName || ''} onChange={(e) => setCelebrity({ ...celebrity, celebrityName: e.target.value })} style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
-                </label>
-                <label style={{ display: 'grid', gap: 4, fontSize: '0.86rem', fontWeight: 600 }}>
-                  Official Celebrity Image URL
-                  <input value={celebrity.celebrityImage || ''} onChange={(e) => setCelebrity({ ...celebrity, celebrityImage: e.target.value })} style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
-                </label>
-              </div>
-              <label style={{ display: 'grid', gap: 4, fontSize: '0.86rem', fontWeight: 600 }}>
-                Reveal Announcement Text
-                <textarea rows={2} value={celebrity.revealAnnouncement || ''} onChange={(e) => setCelebrity({ ...celebrity, revealAnnouncement: e.target.value })} style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
-              </label>
-              <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
-                  <input type="checkbox" checked={Boolean(celebrity.isVisible)} onChange={(e) => setCelebrity({ ...celebrity, isVisible: e.target.checked })} />
-                  Show Section on /marutham
-                </label>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600, color: '#991b1b' }}>
-                  <input type="checkbox" checked={Boolean(celebrity.isRevealed)} onChange={(e) => setCelebrity({ ...celebrity, isRevealed: e.target.checked })} />
-                  Officially Reveal Celebrity Identity (OFF = 3 anonymous silhouettes)
-                </label>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <button type="submit" disabled={celebSaving} style={{ padding: '9px 18px', background: '#14110f', color: '#faf6ec', border: '1px solid #c9a24b', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>
-                  {celebSaving ? 'Saving...' : 'Save Celebrity Settings'}
-                </button>
-                {celebMsg && <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#166534' }}>{celebMsg}</span>}
-              </div>
-            </form>
           </div>
         </>
       )}
 
-      {/* Registration detail modal */}
-      {(detail || detailLoading) && (
+      {/* Mystery Celebrity Reveal Settings */}
+      <div style={cardStyle}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          <Sparkles size={18} color="#f5b400" />
+          <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0b1c2d' }}>
+            Mystery Celebrity Reveal Controls
+          </h3>
+        </div>
+        <form onSubmit={handleSaveCelebrity} style={{ display: 'grid', gap: 12 }}>
+          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.88rem' }}>
+              <input
+                type="checkbox"
+                checked={celebrity.isVisible}
+                onChange={(e) => setCelebrity({ ...celebrity, isVisible: e.target.checked })}
+              />
+              Show Section on /marutham
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.88rem' }}>
+              <input
+                type="checkbox"
+                checked={celebrity.isRevealed}
+                onChange={(e) => setCelebrity({ ...celebrity, isRevealed: e.target.checked })}
+              />
+              Officially Reveal Celebrity
+            </label>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            <input
+              type="text"
+              placeholder="Heading (e.g. A LEGEND IS COMING…)"
+              value={celebrity.heading}
+              onChange={(e) => setCelebrity({ ...celebrity, heading: e.target.value })}
+              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
+            />
+            <input
+              type="text"
+              placeholder="Celebrity Name (hidden until revealed)"
+              value={celebrity.celebrityName}
+              onChange={(e) => setCelebrity({ ...celebrity, celebrityName: e.target.value })}
+              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
+            />
+            <input
+              type="text"
+              placeholder="Celebrity Title / Role"
+              value={celebrity.celebrityTitle}
+              onChange={(e) => setCelebrity({ ...celebrity, celebrityTitle: e.target.value })}
+              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
+            />
+            <input
+              type="text"
+              placeholder="Celebrity Image URL"
+              value={celebrity.celebrityImage}
+              onChange={(e) => setCelebrity({ ...celebrity, celebrityImage: e.target.value })}
+              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <button
+              type="submit"
+              disabled={celebSaving}
+              style={{
+                padding: '9px 18px',
+                borderRadius: 6,
+                border: 'none',
+                background: '#003366',
+                color: '#fff',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {celebSaving ? 'Saving...' : 'Save Reveal Settings'}
+            </button>
+            {celebMsg && (
+              <span style={{ fontSize: '0.86rem', fontWeight: 600, color: celebMsg.startsWith('Error') ? '#b91c1c' : '#15803d' }}>
+                {celebMsg}
+              </span>
+            )}
+          </div>
+        </form>
+      </div>
+
+      {/* Registration Detail Modal (with Payment Transactions & Audit Log History) */}
+      {detail && (
         <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10050,
+            background: 'rgba(11, 28, 45, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
           onClick={() => setDetail(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
         >
           <div
+            style={{
+              width: '100%',
+              maxWidth: 860,
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              background: '#fff',
+              borderRadius: 14,
+              borderTop: '5px solid #f5b400',
+              padding: 24,
+            }}
             onClick={(e) => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 720, maxHeight: '88vh', overflowY: 'auto', background: '#fff', borderRadius: 10, padding: 24 }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h3 style={{ margin: 0 }}>
-                {detail ? `Registration ${detail.registration.registrationId}` : 'Loading...'}
-              </h3>
-              <button type="button" onClick={() => setDetail(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }} aria-label="Close detail modal">
-                <X size={20} />
+              <div>
+                <h3 style={{ margin: 0, color: '#0b1c2d' }}>
+                  {detail.registration.registrationId}{' '}
+                  {detail.registration.eventId && (
+                    <span style={{ color: '#15803d', fontFamily: 'monospace' }}>
+                      · {detail.registration.eventId}
+                    </span>
+                  )}
+                </h3>
+                <small style={{ color: '#64748b' }}>
+                  {detail.registration.collegeName} · {detail.registration.department} ({detail.registration.yearOfStudy || '—'})
+                </small>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: 999, width: 36, height: 36, cursor: 'pointer' }}
+              >
+                <X size={18} />
               </button>
             </div>
-            {detail && (
-              <div style={{ display: 'grid', gap: 14, fontSize: '0.92rem' }}>
-                <div>
-                  <strong>{detail.registration.collegeName}</strong> — {detail.registration.department}<br />
-                  Contact: {detail.registration.contactName} · {detail.registration.mobile} · {detail.registration.email}<br />
-                  Payment: <strong>{detail.registration.paymentStatus.toUpperCase()}</strong> · ₹{detail.registration.amount} ({detail.registration.totalParticipants} participants)
-                </div>
-                <div>
-                  <h4>Event Entries & Teams</h4>
-                  {(detail.eventEntries || []).map((ev) => (
-                    <div key={ev._id} style={{ padding: 10, border: '1px solid #e2e8f0', borderRadius: 6, marginBottom: 8 }}>
-                      <strong>{ev.eventName}</strong> {ev.teamName ? `— ${ev.teamName}` : ''}
-                      <div>Members: {(ev.members || []).map((m) => `${m.fullName}${m.role ? ` (${m.role})` : ''} [${m.collegeIdNumber}]`).join(', ')}</div>
-                      {ev.extraFields && Object.keys(ev.extraFields).length > 0 && (
-                        <div style={{ color: '#475569', fontSize: '0.84rem' }}>
-                          Extra: {Object.entries(ev.extraFields).map(([k, v]) => `${k}=${v}`).join(', ')}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div>
-                  <h4>Payment Transactions</h4>
-                  {(detail.payments || []).map((pay) => (
-                    <div key={pay._id} style={{ padding: 8, border: '1px solid #e2e8f0', borderRadius: 6, marginBottom: 6, fontSize: '0.84rem' }}>
-                      Order: <code>{pay.orderId}</code> · Status: <strong>{pay.status}</strong> · ₹{pay.amount} · Gateway: {pay.gateway}
-                      {pay.transactionId && <div>Txn: <code>{pay.transactionId}</code></div>}
-                    </div>
-                  ))}
-                </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginBottom: 16, fontSize: '0.88rem' }}>
+              <div><strong>Student:</strong> {detail.registration.contactName}</div>
+              <div><strong>Mobile:</strong> {detail.registration.mobile}</div>
+              <div><strong>Email:</strong> {detail.registration.email}</div>
+              <div><strong>Amount:</strong> ₹{detail.registration.amount}</div>
+              <div><strong>Payment Status:</strong> {detail.registration.paymentStatus}</div>
+              <div><strong>Confirmation:</strong> {detail.registration.registrationStatus}</div>
+              <div><strong>Duplicate Attempts:</strong> {detail.registration.duplicateAttemptCount || 0}</div>
+              <div><strong>Confirmed At:</strong> {formatDate(detail.registration.confirmedAt)}</div>
+            </div>
+
+            <h4 style={{ margin: '16px 0 8px', color: '#003366' }}>
+              Participants ({detail.participants?.length || 0})
+            </h4>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', marginBottom: 14 }}>
+              <thead>
+                <tr style={{ background: '#f8fafc', textAlign: 'left' }}>
+                  <th style={{ padding: 8 }}>Name</th>
+                  <th style={{ padding: 8 }}>Gender</th>
+                  <th style={{ padding: 8 }}>Mobile</th>
+                  <th style={{ padding: 8 }}>College ID</th>
+                  <th style={{ padding: 8 }}>Events</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(detail.participants || []).map((p) => (
+                  <tr key={p._id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                    <td style={{ padding: 8, fontWeight: 600 }}>{p.fullName}</td>
+                    <td style={{ padding: 8 }}>{p.gender}</td>
+                    <td style={{ padding: 8 }}>{p.mobile}</td>
+                    <td style={{ padding: 8 }}>{p.collegeIdNumber}</td>
+                    <td style={{ padding: 8 }}>{(p.eventNames || []).join(', ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <h4 style={{ margin: '16px 0 8px', color: '#003366' }}>
+              Payment Transactions ({detail.payments?.length || 0})
+            </h4>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', marginBottom: 14 }}>
+              <thead>
+                <tr style={{ background: '#f8fafc', textAlign: 'left' }}>
+                  <th style={{ padding: 8 }}>Order ID</th>
+                  <th style={{ padding: 8 }}>Amount</th>
+                  <th style={{ padding: 8 }}>Status</th>
+                  <th style={{ padding: 8 }}>Txn Ref</th>
+                  <th style={{ padding: 8 }}>Verified</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(detail.payments || []).map((pay) => (
+                  <tr key={pay._id || pay.orderId} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                    <td style={{ padding: 8, fontFamily: 'monospace' }}>{pay.orderId}</td>
+                    <td style={{ padding: 8 }}>₹{pay.amount}</td>
+                    <td style={{ padding: 8 }}>{pay.status}</td>
+                    <td style={{ padding: 8, fontFamily: 'monospace' }}>{pay.transactionId || '—'}</td>
+                    <td style={{ padding: 8 }}>{pay.webhookVerified ? `Yes (${pay.verificationMethod || 'hmac'})` : 'No'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <h4 style={{ margin: '16px 0 8px', color: '#003366', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <History size={15} /> Registration &amp; Payment History ({detail.auditLogs?.length || 0})
+            </h4>
+            {!detail.auditLogs?.length ? (
+              <p style={{ margin: 0, color: '#64748b', fontSize: '0.84rem' }}>No audit entries yet.</p>
+            ) : (
+              <div style={{ display: 'grid', gap: 8 }}>
+                {detail.auditLogs.map((log, i) => (
+                  <div
+                    key={log._id || i}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 8,
+                      background: '#f8fafc',
+                      borderLeft: '3px solid #003366',
+                      fontSize: '0.82rem',
+                    }}
+                  >
+                    <strong>{log.action}</strong>{' '}
+                    <span style={{ color: '#64748b' }}>· {formatDate(log.createdAt)} · by {log.actor}</span>
+                    {log.message && <div style={{ color: '#334155', marginTop: 2 }}>{log.message}</div>}
+                  </div>
+                ))}
               </div>
             )}
           </div>

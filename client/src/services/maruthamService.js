@@ -12,12 +12,21 @@ const getBaseApiUrl = () => {
 // Public endpoints
 export const getMaruthamEvents = () => apiClient.get('/marutham/events');
 export const getMaruthamCelebrity = () => apiClient.get(`/marutham/celebrity?t=${Date.now()}`);
-export const submitMaruthamRegistration = (payload) =>
-  apiClient.post('/marutham/registrations', payload);
-export const getMaruthamReceipt = (id) =>
-  apiClient.get(`/marutham/receipt/${encodeURIComponent(id)}?t=${Date.now()}`);
 
-// Protected Admin endpoints (uses existing Bearer token via apiClient interceptor)
+export const submitMaruthamRegistration = (payload, idempotencyKey) =>
+  apiClient.post('/marutham/registrations', payload, {
+    headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {},
+  });
+
+export const getMaruthamReceipt = (id, contact = '') =>
+  apiClient.get(`/marutham/receipt/${encodeURIComponent(id)}`, {
+    params: { t: Date.now(), ...(contact ? { contact } : {}) },
+  });
+
+export const lookupMaruthamRegistration = (referenceId, contact) =>
+  apiClient.post('/marutham/lookup', { referenceId, contact });
+
+// Protected Admin endpoints (reuses existing Bearer token via apiClient interceptor)
 export const getMaruthamAdminStats = () =>
   apiClient.get(`/marutham/admin/stats?t=${Date.now()}`);
 
@@ -33,9 +42,19 @@ export const getMaruthamAdminCelebrity = () =>
 export const updateMaruthamAdminCelebrity = (payload) =>
   apiClient.put('/marutham/admin/celebrity', payload);
 
-export const downloadMaruthamExport = async ({ format = 'csv', eventId = 'all', paymentStatus = 'all' } = {}) => {
+export const downloadMaruthamExport = async ({
+  format = 'csv',
+  eventId = 'all',
+  paymentStatus = 'all',
+  registrationStatus = 'all',
+} = {}) => {
   const token = localStorage.getItem('token') || '';
-  const qs = new URLSearchParams({ format, eventId, paymentStatus }).toString();
+  const qs = new URLSearchParams({
+    format,
+    eventId,
+    paymentStatus,
+    registrationStatus,
+  }).toString();
   const url = `${getBaseApiUrl()}/marutham/admin/export?${qs}`;
   const res = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -50,7 +69,10 @@ export const downloadMaruthamExport = async ({ format = 'csv', eventId = 'all', 
   }
   const blob = await res.blob();
   const ext = format === 'csv' ? 'csv' : 'xls';
-  const filename = eventId && eventId !== 'all' ? `marutham-${eventId}.${ext}` : `marutham-all-registrations.${ext}`;
+  const filename =
+    eventId && eventId !== 'all'
+      ? `marutham-${eventId}.${ext}`
+      : `marutham-all-registrations.${ext}`;
   const blobUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = blobUrl;

@@ -34,6 +34,7 @@ const WhySvasc = lazy(() => import('./pages/WhySvasc'));
 const Admission = lazy(() => import('./pages/Admission'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const Marutham = lazy(() => import('./pages/Marutham'));
+const MaruthamRegister = lazy(() => import('./pages/MaruthamRegister'));
 const MaruthamReceipt = lazy(() => import('./pages/MaruthamReceipt'));
 const Cafeteria = lazy(() => import('./components/Facilities/Cafeteria'));
 const LMS = lazy(() => import('./components/Facilities/LMS'));
@@ -114,13 +115,14 @@ function App() {
               <Route path="/transport" element={<Transport />} />
               <Route path="/laboratory" element={<Laboratory />} />
               <Route path="/library" element={<LibraryPortal />} />
+              <Route path="/marutham" element={<Marutham />} />
+              <Route path="/marutham/register" element={<MaruthamRegister />} />
+              <Route path="/marutham/receipt/:id" element={<MaruthamReceipt />} />
               {/* Dynamic Route for ALL current & future Clubs, Cells & Committees */}
               <Route path="/:slug" element={<DynamicClubDetail />} />
             </Route>
             <Route path="/admission" element={<Admission />} />
             <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/marutham" element={<Marutham />} />
-            <Route path="/marutham/receipt/:id" element={<MaruthamReceipt />} />
           </Routes>
           <ConditionalChatbot enabled={showChatbot} />
         </Suspense>

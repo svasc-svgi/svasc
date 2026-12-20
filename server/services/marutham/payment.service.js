@@ -5,9 +5,9 @@ const crypto = require('crypto');
  *
  * SECURITY RULE:
  * - Default mode is `pending_credentials`.
- * - Never simulates a successful payment or marks any registration `paid`
- *   without a cryptographically verified server-side gateway webhook.
- * - Drop bank-provided credentials into server `.env` to activate live checkout.
+ * - Never simulates a successful payment or marks any registration `SUCCESS`/`CONFIRMED`
+ *   without a cryptographically verified server-side gateway verification.
+ * - Add bank-provided credentials to server `.env` to activate live checkout.
  */
 const getGatewayConfig = () => ({
     mode: (process.env.MARUTHAM_PAYMENT_MODE || 'pending_credentials').trim(),
@@ -24,7 +24,7 @@ const isGatewayConfigured = () => {
     return Boolean(cfg.mode === 'live' && cfg.keyId && cfg.keySecret && cfg.webhookSecret);
 };
 
-const createPaymentOrder = async ({ registrationId, amount }) => {
+const createPaymentOrder = async ({ registrationId, amount, idempotencyKey }) => {
     const cfg = getGatewayConfig();
     const orderSuffix = crypto.randomBytes(4).toString('hex').toUpperCase();
     const orderId = `ORD-${registrationId}-${orderSuffix}`;
@@ -32,29 +32,31 @@ const createPaymentOrder = async ({ registrationId, amount }) => {
     if (!isGatewayConfigured()) {
         return {
             orderId,
+            idempotencyKey: idempotencyKey || undefined,
             amount,
             currency: cfg.currency,
-            status: 'pending',
+            status: 'PENDING',
             gateway: cfg.gatewayName,
             gatewayMode: 'pending_credentials',
             checkoutUrl: null,
             notes:
-                'Payment gateway activation is pending bank merchant credentials. Registration is saved as pending and will only be confirmed after verified payment.',
+                'Payment gateway activation is pending bank merchant credentials. Registration is saved as PENDING PAYMENT and will only be confirmed after verified payment.',
         };
     }
 
     // LIVE BANK GATEWAY INTEGRATION POINT:
-    // Replace this block with the official bank SDK/API order creation call using
-    // cfg.keyId, cfg.keySecret, amount (in paise/INR), orderId, and cfg.callbackUrl.
+    // Plug in the official bank SDK/API order creation call here using
+    // cfg.keyId, cfg.keySecret, amount (INR/paise), orderId, and cfg.callbackUrl.
     return {
         orderId,
+        idempotencyKey: idempotencyKey || undefined,
         amount,
         currency: cfg.currency,
-        status: 'pending',
+        status: 'PENDING',
         gateway: cfg.gatewayName,
         gatewayMode: 'live_pending_adapter',
         checkoutUrl: null,
-        notes: 'Bank gateway credentials detected; plug in provider SDK order call here.',
+        notes: 'Bank gateway credentials detected; connect official provider SDK order call here.',
     };
 };
 
@@ -81,9 +83,29 @@ const verifyWebhookSignature = (rawBody, signatureHeader) => {
     return { valid: true };
 };
 
+/**
+ * Server-to-server payment status verification hook.
+ * Implement with the bank gateway's order status query API once credentials arrive.
+ */
+const verifyServerToServerPayment = async ({ orderId }) => {
+    if (!isGatewayConfigured()) {
+        return {
+            verified: false,
+            reason: 'Gateway credentials pending — server-to-server verification unavailable.',
+            orderId,
+        };
+    }
+    return {
+        verified: false,
+        reason: 'Connect bank gateway status API here.',
+        orderId,
+    };
+};
+
 module.exports = {
     getGatewayConfig,
     isGatewayConfigured,
     createPaymentOrder,
     verifyWebhookSignature,
+    verifyServerToServerPayment,
 };
