@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
 import SeoManager from './components/Common/SeoManager';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -33,6 +33,8 @@ const NewsLetter = lazy(() => import('./pages/NewsLetter'));
 const WhySvasc = lazy(() => import('./pages/WhySvasc'));
 const Admission = lazy(() => import('./pages/Admission'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const Marutham = lazy(() => import('./pages/Marutham'));
+const MaruthamReceipt = lazy(() => import('./pages/MaruthamReceipt'));
 const Cafeteria = lazy(() => import('./components/Facilities/Cafeteria'));
 const LMS = lazy(() => import('./components/Facilities/LMS'));
 const Hostel = lazy(() => import('./components/Facilities/Hostel'));
@@ -52,6 +54,12 @@ const PageLoader = () => (
 );
 
 import { warmUpBackend } from './services/apiClient';
+
+function ConditionalChatbot({ enabled }) {
+  const { pathname } = useLocation();
+  if (!enabled || pathname.startsWith('/marutham')) return null;
+  return <ChatbotWidget />;
+}
 
 function App() {
   const [showChatbot, setShowChatbot] = useState(false);
@@ -111,8 +119,10 @@ function App() {
             </Route>
             <Route path="/admission" element={<Admission />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/marutham" element={<Marutham />} />
+            <Route path="/marutham/receipt/:id" element={<MaruthamReceipt />} />
           </Routes>
-          {showChatbot && <ChatbotWidget />}
+          <ConditionalChatbot enabled={showChatbot} />
         </Suspense>
       </ErrorBoundary>
     </Router>

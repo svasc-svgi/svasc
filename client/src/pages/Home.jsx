@@ -5,6 +5,7 @@ import Marquee from '../components/Home/Marquee';
 import Accreditation from '../components/Home/Accreditation';
 import AboutHero from '../components/Home/AboutHero';
 import LazySection from '../components/Common/LazySection';
+import MaruthamPopup from '../components/Marutham/MaruthamPopup';
 
 const StatsCounter = lazy(() => import('../components/Home/StatsCounter'));
 const AcademicProgramsHero = lazy(() => import('../components/Home/AcademicProgramsHero'));
@@ -23,6 +24,7 @@ const Home = () => {
 
   return (
     <div>
+      <MaruthamPopup />
       <div className="home-components-wrapper" style={{ overflowX: 'hidden', width: '100%', position: 'relative' }}>
         <HeroSlider />
         <Marquee />

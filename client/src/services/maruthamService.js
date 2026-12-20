@@ -1,0 +1,62 @@
+import apiClient from './apiClient';
+
+const getBaseApiUrl = () => {
+  if (import.meta.env.VITE_API_URL) {
+    const raw = import.meta.env.VITE_API_URL.trim().replace(/\/+$/, '');
+    return raw.endsWith('/api') ? raw : `${raw}/api`;
+  }
+  const base = (import.meta.env.VITE_BASE_URL || 'http://localhost:5000').trim().replace(/\/+$/, '');
+  return `${base}/api`;
+};
+
+// Public endpoints
+export const getMaruthamEvents = () => apiClient.get('/marutham/events');
+export const getMaruthamCelebrity = () => apiClient.get(`/marutham/celebrity?t=${Date.now()}`);
+export const submitMaruthamRegistration = (payload) =>
+  apiClient.post('/marutham/registrations', payload);
+export const getMaruthamReceipt = (id) =>
+  apiClient.get(`/marutham/receipt/${encodeURIComponent(id)}?t=${Date.now()}`);
+
+// Protected Admin endpoints (uses existing Bearer token via apiClient interceptor)
+export const getMaruthamAdminStats = () =>
+  apiClient.get(`/marutham/admin/stats?t=${Date.now()}`);
+
+export const getMaruthamAdminRegistrations = (params = {}) =>
+  apiClient.get('/marutham/admin/registrations', { params: { ...params, t: Date.now() } });
+
+export const getMaruthamAdminRegistrationDetail = (id) =>
+  apiClient.get(`/marutham/admin/registrations/${encodeURIComponent(id)}?t=${Date.now()}`);
+
+export const getMaruthamAdminCelebrity = () =>
+  apiClient.get(`/marutham/admin/celebrity?t=${Date.now()}`);
+
+export const updateMaruthamAdminCelebrity = (payload) =>
+  apiClient.put('/marutham/admin/celebrity', payload);
+
+export const downloadMaruthamExport = async ({ format = 'csv', eventId = 'all', paymentStatus = 'all' } = {}) => {
+  const token = localStorage.getItem('token') || '';
+  const qs = new URLSearchParams({ format, eventId, paymentStatus }).toString();
+  const url = `${getBaseApiUrl()}/marutham/admin/export?${qs}`;
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    let msg = 'Export failed.';
+    try {
+      const json = await res.json();
+      if (json?.message) msg = json.message;
+    } catch {}
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const ext = format === 'csv' ? 'csv' : 'xls';
+  const filename = eventId && eventId !== 'all' ? `marutham-${eventId}.${ext}` : `marutham-all-registrations.${ext}`;
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+};

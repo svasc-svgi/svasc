@@ -1,0 +1,396 @@
+[
+  {
+    "id": "group-dance",
+    "name": "Group Dance",
+    "category": "Performing Arts",
+    "teamType": "range",
+    "minMembers": 5,
+    "maxMembers": 10,
+    "teamSizeLabel": "5 to 10 members",
+    "roles": [],
+    "duration": "Do not exceed 5 minutes",
+    "theme": "Open theme — any style except fire dance",
+    "image": "/marutham/events/group-dance.jpg",
+    "rules": [
+      "Any style of dance is accepted, except fire dance.",
+      "Participants must be in proper dress code with full costume.",
+      "Choice of song is open, but vulgar songs are not allowed."
+    ],
+    "whatToBring": [
+      "Song in MP3 format, copied on a good-quality pen drive."
+    ],
+    "judging": [],
+    "extraFields": [
+      { "key": "teamName", "label": "Team Name", "type": "text", "required": true, "placeholder": "Enter your team name" },
+      { "key": "songTitle", "label": "Song Title", "type": "text", "required": true, "placeholder": "Title of the track (MP3)" }
+    ],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "solo-dance",
+    "name": "Solo Dance",
+    "category": "Performing Arts",
+    "teamType": "solo",
+    "minMembers": 1,
+    "maxMembers": 1,
+    "teamSizeLabel": "Solo",
+    "roles": [],
+    "duration": "Do not exceed 3.30 minutes",
+    "theme": "Open theme — any style except fire dance",
+    "image": "/marutham/events/solo-dance.jpg",
+    "rules": [
+      "Any style of dance is accepted, except fire dance.",
+      "Participants must be in proper dress code with full costume.",
+      "Choice of song is open, but vulgar songs are not allowed."
+    ],
+    "whatToBring": [
+      "Song in MP3 format, copied on a CD or pen drive of good quality."
+    ],
+    "judging": [],
+    "extraFields": [
+      { "key": "songTitle", "label": "Song Title", "type": "text", "required": true, "placeholder": "Title of the track (MP3)" }
+    ],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "mime",
+    "name": "Mime",
+    "category": "Performing Arts",
+    "teamType": "range",
+    "minMembers": 1,
+    "maxMembers": 6,
+    "teamSizeLabel": "Maximum 6 members",
+    "roles": [],
+    "duration": "Do not exceed 5 minutes",
+    "theme": "Own theme",
+    "image": "/marutham/events/mime.jpg",
+    "rules": [
+      "Dress code must be maintained.",
+      "The act must not contain any dialogues or lip sync.",
+      "Use of cigarettes, alcohol and any unfair items is strictly prohibited."
+    ],
+    "whatToBring": [],
+    "judging": [],
+    "extraFields": [
+      { "key": "teamName", "label": "Team Name", "type": "text", "required": true, "placeholder": "Enter your team name" },
+      { "key": "themeTitle", "label": "Theme Title", "type": "text", "required": true, "placeholder": "Brief title of your mime act" }
+    ],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "singing",
+    "name": "Singing",
+    "category": "Performing Arts",
+    "teamType": "solo",
+    "minMembers": 1,
+    "maxMembers": 1,
+    "teamSizeLabel": "Solo [Confirm]",
+    "roles": [],
+    "duration": "5 minutes for each performance",
+    "theme": "Open song choice (clean lyrics)",
+    "image": "/marutham/events/singing.jpg",
+    "rules": [
+      "Contestants are free to choose their own songs, but sarcastic or offensive slang is not allowed in the songs."
+    ],
+    "whatToBring": [
+      "Your own musical instruments, if required."
+    ],
+    "judging": [
+      "Song selection",
+      "Voice quality",
+      "Clarity",
+      "Rhythm",
+      "Appearance to the audience"
+    ],
+    "extraFields": [
+      { "key": "songTitle", "label": "Song Title", "type": "text", "required": true, "placeholder": "Title of the song" },
+      { "key": "instrumentsNeeded", "label": "Instruments Needed?", "type": "select", "options": ["No", "Yes"], "required": true }
+    ],
+    "needsConfirm": true,
+    "confirmNote": "Team size assumed Solo [Confirm]"
+  },
+  {
+    "id": "fashion-show",
+    "name": "Fashion Show",
+    "category": "Performing Arts",
+    "teamType": "tbc",
+    "minMembers": 1,
+    "maxMembers": 15,
+    "teamSizeLabel": "Team event, size to be confirmed [Confirm]",
+    "roles": [],
+    "duration": "Do not exceed 10 minutes",
+    "theme": "Open theme — judged on costumes, theme and stance",
+    "image": "/marutham/events/fashion-show.jpg",
+    "rules": [
+      "Team event; exact team size to be confirmed by organisers [Confirm]."
+    ],
+    "whatToBring": [],
+    "judging": [
+      "Costumes",
+      "Theme",
+      "Walking stance"
+    ],
+    "extraFields": [
+      { "key": "teamName", "label": "Team Name", "type": "text", "required": true, "placeholder": "Enter your team name" },
+      { "key": "themeTitle", "label": "Theme", "type": "text", "required": true, "placeholder": "Fashion show theme" }
+    ],
+    "needsConfirm": true,
+    "confirmNote": "Team size to be confirmed [Confirm]"
+  },
+  {
+    "id": "vegetable-carving",
+    "name": "Vegetable Carving",
+    "category": "Art and Craft",
+    "teamType": "fixed",
+    "minMembers": 2,
+    "maxMembers": 2,
+    "teamSizeLabel": "2 members per team",
+    "roles": [],
+    "duration": "60 minutes",
+    "theme": "Own theme",
+    "image": "/marutham/events/vegetable-carving.jpg",
+    "rules": [
+      "Participants must submit the carved sculpture."
+    ],
+    "whatToBring": [
+      "Participants must bring their own materials required for the event."
+    ],
+    "judging": [],
+    "extraFields": [
+      { "key": "themeTitle", "label": "Theme Title", "type": "text", "required": true, "placeholder": "Title or concept of your carving" }
+    ],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "art-from-waste",
+    "name": "Art from Waste",
+    "category": "Art and Craft",
+    "teamType": "fixed",
+    "minMembers": 2,
+    "maxMembers": 2,
+    "teamSizeLabel": "2 members per team",
+    "roles": [],
+    "duration": "30 minutes",
+    "theme": "Own theme with a positive concept",
+    "image": "/marutham/events/art-from-waste.jpg",
+    "rules": [
+      "Create artwork based on your own theme with a positive concept."
+    ],
+    "whatToBring": [
+      "Participants must bring their own materials required for the event."
+    ],
+    "judging": [],
+    "extraFields": [
+      { "key": "themeTitle", "label": "Theme Title", "type": "text", "required": true, "placeholder": "Positive concept / artwork title" }
+    ],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "poster-making",
+    "name": "Poster Making",
+    "category": "Art and Craft",
+    "teamType": "solo",
+    "minMembers": 1,
+    "maxMembers": 1,
+    "teamSizeLabel": "One participant per team",
+    "roles": [],
+    "duration": "60 minutes",
+    "theme": "Original hand-made A3 poster",
+    "image": "/marutham/events/poster-making.jpg",
+    "rules": [
+      "Each participant may submit only one poster.",
+      "Maximum poster size is A3.",
+      "Posters must be original. Digital posters will not be accepted.",
+      "Offensive or inappropriate content is strictly prohibited.",
+      "The judges' decision is final."
+    ],
+    "whatToBring": [
+      "Your own materials."
+    ],
+    "judging": [],
+    "extraFields": [],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "mehndi",
+    "name": "Mehndi",
+    "category": "Beauty and Styling",
+    "teamType": "fixed",
+    "minMembers": 2,
+    "maxMembers": 2,
+    "teamSizeLabel": "2 members per team (Designer and Model)",
+    "roles": ["Designer", "Model"],
+    "duration": "45 minutes",
+    "theme": "Bridal design",
+    "image": "/marutham/events/mehndi.jpg",
+    "rules": [
+      "Team of 2 consisting of a Designer and a Model."
+    ],
+    "whatToBring": [
+      "Your own materials."
+    ],
+    "judging": [],
+    "extraFields": [],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "nail-art",
+    "name": "Nail Art",
+    "category": "Beauty and Styling",
+    "teamType": "fixed",
+    "minMembers": 2,
+    "maxMembers": 2,
+    "teamSizeLabel": "2 members per team (Designer and Model)",
+    "roles": ["Designer", "Model"],
+    "duration": "30 minutes",
+    "theme": "Own theme",
+    "image": "/marutham/events/nail-art.jpg",
+    "rules": [
+      "Team of 2 consisting of a Designer and a Model."
+    ],
+    "whatToBring": [
+      "Your own materials."
+    ],
+    "judging": [],
+    "extraFields": [],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "face-painting",
+    "name": "Face Painting",
+    "category": "Beauty and Styling",
+    "teamType": "fixed",
+    "minMembers": 2,
+    "maxMembers": 2,
+    "teamSizeLabel": "2 members per team",
+    "roles": [],
+    "duration": "30 minutes",
+    "theme": "On the spot",
+    "image": "/marutham/events/face-painting.jpg",
+    "rules": [
+      "Theme will be given on the spot."
+    ],
+    "whatToBring": [
+      "Your own materials."
+    ],
+    "judging": [],
+    "extraFields": [],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "bridal-makeup",
+    "name": "Bridal Makeup",
+    "category": "Beauty and Styling",
+    "teamType": "fixed",
+    "minMembers": 2,
+    "maxMembers": 2,
+    "teamSizeLabel": "2 members per team (Designer and Model)",
+    "roles": ["Designer", "Model"],
+    "duration": "60 minutes",
+    "theme": "Indian culture",
+    "image": "/marutham/events/bridal-makeup.jpg",
+    "rules": [
+      "Team of 2 consisting of a Designer and a Model."
+    ],
+    "whatToBring": [
+      "Your own materials."
+    ],
+    "judging": [],
+    "extraFields": [],
+    "needsConfirm": false,
+    "confirmNote": ""
+  },
+  {
+    "id": "photography",
+    "name": "Photography",
+    "category": "Media",
+    "teamType": "solo",
+    "minMembers": 1,
+    "maxMembers": 1,
+    "teamSizeLabel": "Solo [Confirm]",
+    "roles": [],
+    "duration": "30 minutes",
+    "theme": "On the spot",
+    "image": "/marutham/events/photography.jpg",
+    "rules": [
+      "Photos must be clear and meaningful.",
+      "Photos must be taken on the campus only.",
+      "Only mobile phones may be used.",
+      "The picture must not be resized or edited."
+    ],
+    "whatToBring": [
+      "Mobile phone for capturing photographs on campus."
+    ],
+    "judging": [],
+    "extraFields": [],
+    "needsConfirm": true,
+    "confirmNote": "Team size assumed Solo [Confirm]"
+  },
+  {
+    "id": "short-film",
+    "name": "Short Film",
+    "category": "Media",
+    "teamType": "tbc",
+    "minMembers": 1,
+    "maxMembers": 15,
+    "teamSizeLabel": "Team event, size to be confirmed [Confirm]",
+    "roles": [],
+    "duration": "10 minutes, maximum 15 minutes",
+    "theme": "Any subject or concept",
+    "image": "/marutham/events/short-film.jpg",
+    "rules": [
+      "Any subject or concept is allowed.",
+      "Films must be in MP4 or AVI format and in Tamil or English.",
+      "A film showing vulgarity or a harmful theme will be rejected.",
+      "Copied films are not allowed."
+    ],
+    "whatToBring": [],
+    "judging": [],
+    "extraFields": [
+      { "key": "filmTitle", "label": "Film Title", "type": "text", "required": true, "placeholder": "Enter short film title" },
+      { "key": "language", "label": "Language", "type": "select", "options": ["Tamil", "English"], "required": true },
+      { "key": "format", "label": "Format", "type": "select", "options": ["MP4", "AVI"], "required": true },
+      { "key": "filmLink", "label": "Link to the Film", "type": "url", "required": true, "placeholder": "https://drive.google.com/..." }
+    ],
+    "needsConfirm": true,
+    "confirmNote": "Team size to be confirmed [Confirm]"
+  },
+  {
+    "id": "cooking-without-fire",
+    "name": "Cooking Without Fire",
+    "category": "Culinary",
+    "teamType": "fixed",
+    "minMembers": 2,
+    "maxMembers": 2,
+    "teamSizeLabel": "2 members per team",
+    "roles": [],
+    "duration": "45 minutes",
+    "theme": "Nutritious fireless dishes without artificial flavours",
+    "image": "/marutham/events/cooking-without-fire.jpg",
+    "rules": [
+      "Artificial flavours should be avoided and nutritional ingredients must be used.",
+      "Any number of items can be displayed."
+    ],
+    "whatToBring": [
+      "Participants must bring their own materials required for the event."
+    ],
+    "judging": [
+      "Good recipes",
+      "Neat presentation"
+    ],
+    "extraFields": [
+      { "key": "dishNames", "label": "Dish Names", "type": "text", "required": true, "placeholder": "List the dish names you plan to present" }
+    ],
+    "needsConfirm": false,
+    "confirmNote": ""
+  }
+]

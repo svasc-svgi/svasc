@@ -24,6 +24,7 @@ const admissionRoutes = require('./admission.route');
 const chatbotRoutes = require('./chatbot.route');
 const adminChatbotRoutes = require('./adminChatbot.route');
 const siteStatsRoutes = require('./site-stats.route');
+const maruthamRoutes = require('./marutham.route');
 const siteStatsService = require('../services/site-stats.service');
 const { apiCacheMiddleware, invalidateApiCache } = require('../middlewares/apiCache');
 
@@ -77,5 +78,6 @@ router.use('/library-activities', libraryActivityRoutes);
 router.use('/library-awards', libraryAwardRoutes);
 router.use('/chat', chatbotRoutes);
 router.use('/admin', adminChatbotRoutes);
+router.use('/marutham', maruthamRoutes);
 
 module.exports = router;
