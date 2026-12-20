@@ -23,6 +23,9 @@ import {
 } from '../services/maruthamService';
 import MysteryCelebrityReveal from '../components/Marutham/MysteryCelebrityReveal';
 import EventDetailModal from '../components/Marutham/EventDetailModal';
+import MaruthamEventsShowcase from '../components/Marutham/MaruthamEventsShowcase';
+import MaruthamTestimonials from '../components/Marutham/MaruthamTestimonials';
+import MaruthamFooter from '../components/Marutham/MaruthamFooter';
 import './Marutham.css';
 
 const Marutham = () => {
@@ -135,7 +138,7 @@ const Marutham = () => {
   const factIcons = [Calendar, IndianRupee, Trophy, Clock];
 
   return (
-    <div className="mv-page">
+    <div className="mv-page mv-page--landing">
       {/* 1. HERO (SVASC Navy + Gold Identity) */}
       <section className="mv-hero">
         <div className="mv-container mv-hero__grid">
@@ -259,7 +262,16 @@ const Marutham = () => {
         </div>
       </section>
 
-      {/* 4. COMPETITIONS */}
+      {/* 4. OUR EVENTS SHOWCASE (Reference: Trending Course's layout adapted to SVASC) */}
+      <MaruthamEventsShowcase
+        events={events}
+        failedImages={failedImages}
+        onImgError={handleImgError}
+        onViewRules={(ev) => setSelectedDetailEvent(ev)}
+        onRegister={handleRegisterForEvent}
+      />
+
+      {/* 4B. FULL FILTERABLE COMPETITIONS GRID */}
       <section className="mv-section mv-section--surface" id="events">
         <div className="mv-container">
           <div className="mv-section-head mv-reveal">
@@ -494,6 +506,12 @@ const Marutham = () => {
           </div>
         </div>
       </section>
+
+      {/* 9B. WHAT OUR STUDENTS SAY (Reference: Cloud + Scattered Dots Testimonial) */}
+      <MaruthamTestimonials />
+
+      {/* 10. MARUTHAM-ONLY FLOATING COUNTDOWN FOOTER */}
+      <MaruthamFooter />
 
       {/* PERSISTENT ANIMATED STICKY REGISTER NOW BUTTON */}
       <Link

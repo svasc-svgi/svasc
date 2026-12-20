@@ -4,6 +4,7 @@ import ScrollToTop from './components/Common/ScrollToTop';
 import SeoManager from './components/Common/SeoManager';
 import ErrorBoundary from './components/ErrorBoundary';
 import UserLayout from './pages/UserLayout';
+import Navbar from './components/Home/Navbar';
 
 const ChatbotWidget = lazy(() => import('./components/Chatbot/ChatbotWidget'));
 
@@ -115,12 +116,22 @@ function App() {
               <Route path="/transport" element={<Transport />} />
               <Route path="/laboratory" element={<Laboratory />} />
               <Route path="/library" element={<LibraryPortal />} />
-              <Route path="/marutham" element={<Marutham />} />
               <Route path="/marutham/register" element={<MaruthamRegister />} />
               <Route path="/marutham/receipt/:id" element={<MaruthamReceipt />} />
               {/* Dynamic Route for ALL current & future Clubs, Cells & Committees */}
               <Route path="/:slug" element={<DynamicClubDetail />} />
             </Route>
+            <Route
+              path="/marutham"
+              element={
+                <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', maxWidth: '100vw', overflowX: 'hidden' }}>
+                  <Navbar />
+                  <main style={{ flex: 1, width: '100%', maxWidth: '100vw', overflowX: 'hidden' }}>
+                    <Marutham />
+                  </main>
+                </div>
+              }
+            />
             <Route path="/admission" element={<Admission />} />
             <Route path="/admin" element={<AdminDashboard />} />
           </Routes>
