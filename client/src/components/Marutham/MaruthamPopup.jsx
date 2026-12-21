@@ -4,25 +4,18 @@ import { X } from 'lucide-react';
 import { MARUTHAM_CONFIG } from '../../config/maruthamConfig';
 import './MaruthamPopup.css';
 
-const SESSION_KEY = 'svasc_marutham_popup_dismissed';
-
 const MaruthamPopup = () => {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
+  // Trigger once per Home Page entry (no storage/cookie suppression)
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(SESSION_KEY) === '1') return undefined;
-    } catch {}
     const timer = setTimeout(() => setOpen(true), 1200);
     return () => clearTimeout(timer);
   }, []);
 
   const handleClose = useCallback(() => {
     setOpen(false);
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {}
   }, []);
 
   useEffect(() => {
@@ -35,9 +28,6 @@ const MaruthamPopup = () => {
   }, [open, handleClose]);
 
   const handleOpenMarutham = () => {
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {}
     setOpen(false);
     navigate('/marutham');
   };
