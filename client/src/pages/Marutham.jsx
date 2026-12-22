@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   Calendar,
   IndianRupee,
@@ -13,6 +15,8 @@ import {
   Search,
   AlertCircle,
   Sparkles,
+  FileText,
+  ArrowUpRight,
 } from 'lucide-react';
 import { MARUTHAM_CONFIG } from '../config/maruthamConfig';
 import defaultEvents from '../data/maruthamEvents.json';
@@ -23,13 +27,83 @@ import {
 } from '../services/maruthamService';
 import MysteryCelebrityReveal from '../components/Marutham/MysteryCelebrityReveal';
 import EventDetailModal from '../components/Marutham/EventDetailModal';
-import MaruthamEventsShowcase from '../components/Marutham/MaruthamEventsShowcase';
 import MaruthamTestimonials from '../components/Marutham/MaruthamTestimonials';
 import MaruthamFooter from '../components/Marutham/MaruthamFooter';
+import danceImg from '../assets/dance.jpg';
+import sportsImg from '../assets/sports1.jpg';
+import drawingImg from '../assets/drawing.jpg';
 import './Marutham.css';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const HERO_CARDS = [
+  {
+    src: '/marutham/events/group-dance.jpg',
+    alt: 'Group Dance competition at Marutham',
+    rot: -7,
+    depth: 12,
+    pos: 'pc-0',
+  },
+  {
+    src: sportsImg,
+    alt: 'SVASC indoor sports competition',
+    rot: 3,
+    depth: 14,
+    pos: 'pc-1',
+  },
+  {
+    src: danceImg,
+    alt: 'Cultural dance stage performance at SVASC',
+    rot: -3,
+    depth: 10,
+    pos: 'pc-2',
+  },
+  {
+    src: MARUTHAM_CONFIG.posterImage,
+    alt: 'Marutham – Vibrance 27 official event poster',
+    rot: 2,
+    depth: 6,
+    pos: 'pc-3',
+    isPoster: true,
+  },
+  {
+    src: '/marutham/events/fashion-show.jpg',
+    alt: 'Fashion Show competition at Marutham',
+    rot: -2,
+    depth: 9,
+    pos: 'pc-4',
+  },
+  {
+    src: drawingImg,
+    alt: 'Arts and craft student activity at SVASC',
+    rot: 4,
+    depth: 13,
+    pos: 'pc-5',
+  },
+  {
+    src: '/marutham/events/singing.jpg',
+    alt: 'Singing competition at Marutham',
+    rot: -5,
+    depth: 11,
+    pos: 'pc-6',
+  },
+];
+
+const HERO_SCROLL_MOVES = [
+  { x: -180, y: -50, rot: -22 },
+  { x: -130, y: -25, rot: -16 },
+  { x: -75, y: 24, rot: -8 },
+  { x: 0, y: 45, rot: 0 },
+  { x: 75, y: 24, rot: 8 },
+  { x: 130, y: -25, rot: 16 },
+  { x: 180, y: -50, rot: 22 },
+];
 
 const Marutham = () => {
   const navigate = useNavigate();
+  const pageRef = useRef(null);
+  const heroRef = useRef(null);
+
   const [events, setEvents] = useState(defaultEvents);
   const [celebrity, setCelebrity] = useState(MARUTHAM_CONFIG.defaultCelebrityReveal);
   const [activeCategory, setActiveCategory] = useState('All');
@@ -64,6 +138,7 @@ const Marutham = () => {
     };
   }, []);
 
+  // General scroll reveal observer for remaining fest sections
   useEffect(() => {
     const els = document.querySelectorAll('.mv-reveal');
     if (typeof IntersectionObserver === 'undefined') {
@@ -90,6 +165,193 @@ const Marutham = () => {
       clearTimeout(timer);
     };
   }, [activeCategory, events.length]);
+
+  // GSAP Hero Intro, Floating Cards, Mouse Parallax, 3D Hover Tilt, Scroll Scrub & Black CTA Reveal
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined;
+    }
+
+    const cleanups = [];
+    let rafId = null;
+
+    const ctx = gsap.context(() => {
+      const cards = gsap.utils.toArray('.mv-sh-card');
+
+      cards.forEach((card) => {
+        const rot = parseFloat(card.dataset.rot) || 0;
+        gsap.set(card, { rotation: rot + 18, y: -120, opacity: 0, scale: 0.8 });
+      });
+
+      gsap.set('.mv-sh-topleft .mv-sh-word > span', { y: '105%' });
+      gsap.set('.mv-sh-topright > div', { opacity: 0, x: 24 });
+      gsap.set('.mv-sh-listen', { y: 48, opacity: 0 });
+      gsap.set('.mv-sh-bottom', { opacity: 0, y: 18 });
+
+      const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      intro
+        .to('.mv-sh-topleft .mv-sh-word > span', { y: '0%', duration: 0.75, stagger: 0.08 }, 0.05)
+        .to('.mv-sh-topright > div', { opacity: 1, x: 0, duration: 0.6, stagger: 0.06 }, 0.18)
+        .to(
+          cards,
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            rotation: (_, el) => parseFloat(el.dataset.rot) || 0,
+            duration: 0.9,
+            stagger: { each: 0.06, from: 'center' },
+            ease: 'back.out(1.35)',
+          },
+          0.22
+        )
+        .to('.mv-sh-listen', { y: 0, opacity: 1, duration: 0.75, ease: 'back.out(1.3)' }, 0.48)
+        .to('.mv-sh-bottom', { opacity: 1, y: 0, duration: 0.65 }, 0.65);
+
+      // Gentle continuous float on cards
+      cards.forEach((card, i) => {
+        const rot = parseFloat(card.dataset.rot) || 0;
+        gsap.to(card, {
+          y: `+=${5 + (i % 3) * 3}`,
+          rotation: rot + (i % 2 === 0 ? 1.1 : -1.1),
+          duration: 3.1 + (i % 3) * 0.55,
+          delay: 1.1 + i * 0.1,
+          ease: 'sine.inOut',
+          yoyo: true,
+          repeat: -1,
+        });
+      });
+
+      // Mouse parallax inside Hero
+      const heroEl = heroRef.current;
+      let mx = 0;
+      let my = 0;
+      let tx = 0;
+      let ty = 0;
+
+      if (heroEl) {
+        const onMove = (e) => {
+          const r = heroEl.getBoundingClientRect();
+          mx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+          my = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        };
+        const onLeave = () => {
+          mx = 0;
+          my = 0;
+        };
+        heroEl.addEventListener('mousemove', onMove);
+        heroEl.addEventListener('mouseleave', onLeave);
+        cleanups.push(() => {
+          heroEl.removeEventListener('mousemove', onMove);
+          heroEl.removeEventListener('mouseleave', onLeave);
+        });
+
+        const loop = () => {
+          tx += (mx - tx) * 0.05;
+          ty += (my - ty) * 0.05;
+          cards.forEach((card) => {
+            const d = parseFloat(card.dataset.depth) || 8;
+            card.style.translate = `${tx * d}px ${ty * d * 0.6}px`;
+          });
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // 3D tilt hover per card
+      cards.forEach((card) => {
+        const restRot = parseFloat(card.dataset.rot) || 0;
+        const onCardMove = (e) => {
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          gsap.to(card, {
+            rotateX: -py * 12,
+            rotateY: px * 12,
+            rotation: restRot * 0.25,
+            scale: 1.08,
+            zIndex: 20,
+            duration: 0.35,
+            ease: 'power2.out',
+            transformPerspective: 700,
+            overwrite: 'auto',
+          });
+        };
+        const onCardLeave = () => {
+          gsap.to(card, {
+            rotateX: 0,
+            rotateY: 0,
+            rotation: restRot,
+            scale: 1,
+            zIndex: '',
+            duration: 0.7,
+            ease: 'elastic.out(1, 0.6)',
+            overwrite: 'auto',
+          });
+        };
+        card.addEventListener('mousemove', onCardMove);
+        card.addEventListener('mouseleave', onCardLeave);
+        cleanups.push(() => {
+          card.removeEventListener('mousemove', onCardMove);
+          card.removeEventListener('mouseleave', onCardLeave);
+        });
+      });
+
+      // Scroll-scrub parallax on Hero
+      if (heroEl) {
+        ScrollTrigger.create({
+          trigger: heroEl,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.8,
+          onUpdate: (self) => {
+            const p = self.progress;
+            cards.forEach((card, i) => {
+              const m = HERO_SCROLL_MOVES[i] || { x: 0, y: 0, rot: 0 };
+              const rest = parseFloat(card.dataset.rot) || 0;
+              gsap.set(card, {
+                x: m.x * p,
+                y: m.y * p,
+                rotation: rest + m.rot * p,
+              });
+            });
+            gsap.set('.mv-sh-listen', {
+              y: -24 * p,
+              opacity: Math.max(0.45, 1 - p * 0.45),
+            });
+          },
+        });
+      }
+
+      // Black CTA Box reveal
+      gsap.fromTo(
+        '.mv-sh-cta__box',
+        { opacity: 0.85, y: 36, scale: 0.98 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.85,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.mv-sh-cta',
+            start: 'top 85%',
+            once: true,
+          },
+        }
+      );
+    }, pageRef);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      cleanups.forEach((fn) => fn());
+      ctx.revert();
+    };
+  }, []);
 
   const filteredEvents = useMemo(() => {
     if (activeCategory === 'All') return events;
@@ -138,69 +400,91 @@ const Marutham = () => {
   const factIcons = [Calendar, IndianRupee, Trophy, Clock];
 
   return (
-    <div className="mv-page mv-page--landing">
-      {/* 1. HERO (SVASC Navy + Gold Identity) */}
-      <section className="mv-hero">
-        <div className="mv-container mv-hero__grid">
-          <div>
-            <span className="mv-hero__badge">
+    <div ref={pageRef} className="mv-page mv-page--landing">
+      {/* 1. UPDATED HERO SECTION (Reference floating-card GSAP layout with Marutham content) */}
+      <section ref={heroRef} className="mv-sh-hero" aria-label="Marutham Hero">
+        <div className="mv-sh-toprow">
+          <div className="mv-sh-topleft">
+            <span className="mv-hero__badge mv-sh-badge">
               <Sparkles size={14} aria-hidden="true" />
               {MARUTHAM_CONFIG.label}
             </span>
-            <h1 className="mv-hero__title">
-              MARUTHAM – <span>VIBRANCE 27</span>
-            </h1>
-            <p className="mv-hero__tagline">{MARUTHAM_CONFIG.tagline}</p>
-            <p className="mv-hero__organiser">{MARUTHAM_CONFIG.organiserLine}</p>
-
-            <div className="mv-hero__meta">
-              <span className="mv-hero__meta-item">
-                <Calendar size={17} aria-hidden="true" />
-                {MARUTHAM_CONFIG.dateDisplay}
+            <p className="mv-sh-kicker-title">
+              <span className="mv-sh-word">
+                <span>ONE STAGE. ENDLESS TALENTS.</span>
               </span>
-              <span className="mv-hero__meta-item">
-                <Clock size={17} aria-hidden="true" />
-                Reporting: {MARUTHAM_CONFIG.reportingTime}
+              <span className="mv-sh-word">
+                <span>UNLIMITED VIBRANCE!</span>
               </span>
-              <span className="mv-hero__meta-item">
-                <MapPin size={17} aria-hidden="true" />
-                Othakuthirai, Gobi
-              </span>
-            </div>
-
-            <div className="mv-hero__actions">
-              <Link to="/marutham/register" className="mv-btn mv-btn--primary">
-                Register Now <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-              <button
-                type="button"
-                className="mv-btn mv-btn--outline-light"
-                onClick={() => scrollToSection('events')}
-              >
-                Explore Events
-              </button>
-              <button
-                type="button"
-                className="mv-btn mv-btn--outline-light"
-                onClick={() => scrollToSection('check-status')}
-              >
-                Check Status
-              </button>
-            </div>
+            </p>
           </div>
 
-          <div className="mv-hero__poster-card">
-            <img
-              src={MARUTHAM_CONFIG.posterImage}
-              alt={`${MARUTHAM_CONFIG.festName} official poster`}
-              loading="eager"
-            />
+          <div className="mv-sh-topright" aria-label="Fest highlights">
+            <div>{MARUTHAM_CONFIG.dateDisplay}</div>
+            <div>REPORTING · {MARUTHAM_CONFIG.reportingTime}</div>
+            <div>{events.length} COMPETITIONS</div>
+            <div>OTHAKUTHIRAI · GOBI</div>
+          </div>
+        </div>
+
+        {/* Overlapping 7-card stage */}
+        <div className="mv-sh-stage">
+          <div className="mv-sh-cards">
+            {HERO_CARDS.map((card) => (
+              <div
+                key={card.pos}
+                className={`mv-sh-card ${card.pos}`}
+                data-rot={card.rot}
+                data-depth={card.depth}
+              >
+                <img
+                  src={card.src}
+                  alt={card.alt}
+                  className={card.isPoster ? 'is-poster' : ''}
+                  loading="eager"
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="mv-sh-listenwrap">
+            <h1 className="mv-sh-listen">
+              MARUTHAM – <span>VIBRANCE 27</span>
+            </h1>
+          </div>
+        </div>
+
+        {/* Bottom Description & Existing Actions */}
+        <div className="mv-sh-bottom">
+          <div className="mv-sh-desc">
+            <strong>{MARUTHAM_CONFIG.tagline}</strong>
+            <p>{MARUTHAM_CONFIG.organiserLine}</p>
+          </div>
+
+          <div className="mv-sh-hero-actions">
+            <Link to="/marutham/register" className="mv-btn mv-btn--primary">
+              Register Now <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              className="mv-btn mv-btn--navy"
+              onClick={() => scrollToSection('events')}
+            >
+              Explore Events
+            </button>
+            <button
+              type="button"
+              className="mv-btn mv-btn--outline-navy"
+              onClick={() => scrollToSection('check-status')}
+            >
+              Check Status
+            </button>
           </div>
         </div>
       </section>
 
       {/* 2. QUICK FACTS */}
-      <section className="mv-facts" aria-label="Festival quick facts">
+      <section className="mv-facts mv-facts--flat" aria-label="Festival quick facts">
         <div className="mv-container">
           <div className="mv-facts__grid">
             {MARUTHAM_CONFIG.quickFacts.map((fact, idx) => {
@@ -224,25 +508,24 @@ const Marutham = () => {
         <div className="mv-container mv-subnav__inner">
           <a href="#about" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>About</a>
           <a href="#events" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('events'); }}>Events ({events.length})</a>
+          <a href="#marutham-cta" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('marutham-cta'); }}>Register</a>
           <a href="#celebrity-reveal" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('celebrity-reveal'); }}>Celebrity Reveal</a>
           <a href="#rules" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('rules'); }}>Rules</a>
-          <a href="#how-to-register" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('how-to-register'); }}>How to Register</a>
           <a href="#check-status" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('check-status'); }}>Check Status</a>
           <a href="#contact" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}>Contact</a>
         </div>
       </nav>
 
-      {/* 3. ABOUT */}
-      <section className="mv-section" id="about">
-        <div className="mv-container mv-reveal">
-          <div className="mv-section-head">
+      {/* 3. ABOUT (Preserved overlapping 3x3 grid with #F1C50E border & side bands) */}
+      <section className="mv-section mv-about-section" id="about">
+        <div className="mv-about-hero mv-reveal">
+          <div className="mv-about-hero__left">
             <span className="mv-kicker">{MARUTHAM_CONFIG.festShort}</span>
-            <h2>{MARUTHAM_CONFIG.aboutHeading}</h2>
-            <div className="mv-accent-bar" aria-hidden="true" />
-          </div>
+            <h2 className="mv-about-hero__title">
+              About the <span>Fest</span>
+            </h2>
 
-          <div className="mv-about-card">
-            <p className="mv-about__text">{MARUTHAM_CONFIG.aboutParagraph}</p>
+            <p className="mv-about-hero__text">{MARUTHAM_CONFIG.aboutParagraph}</p>
 
             <div className="mv-about__placeholders">
               <div className="mv-placeholder-chip">
@@ -259,107 +542,148 @@ const Marutham = () => {
               </div>
             </div>
           </div>
+
+          <div className="mv-about-hero__right">
+            <img
+              src={danceImg}
+              alt="Students performing on stage at Marutham cultural fest"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
         </div>
       </section>
 
-      {/* 4. OUR EVENTS SHOWCASE (Reference: Trending Course's layout adapted to SVASC) */}
-      <MaruthamEventsShowcase
-        events={events}
-        failedImages={failedImages}
-        onImgError={handleImgError}
-        onViewRules={(ev) => setSelectedDetailEvent(ev)}
-        onRegister={handleRegisterForEvent}
-      />
-
-      {/* 4B. FULL FILTERABLE COMPETITIONS GRID */}
-      <section className="mv-section mv-section--surface" id="events">
-        <div className="mv-container">
-          <div className="mv-section-head mv-reveal">
-            <span className="mv-kicker">Competitions</span>
+      {/* 4. EXPLORE THE EVENTS (Reference Episodes Card Grid — View Rules Only, No "Our Events" duplicate) */}
+      <section className="mv-sh-episodes" id="events">
+        <div className="mv-sh-ephead">
+          <div>
+            <div className="mv-sh-eyebrow">Featured Competitions · {MARUTHAM_CONFIG.festShort}</div>
             <h2>Explore the Events</h2>
-            <p>{events.length} competitions across 5 categories. Choose up to three per participant.</p>
-            <div className="mv-accent-bar" aria-hidden="true" />
+          </div>
+          <p>
+            {events.length} competitions across 5 categories. Choose up to three per participant.
+          </p>
+        </div>
+
+        <div className="mv-chips" role="tablist" aria-label="Filter events by category">
+          {MARUTHAM_CONFIG.categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === cat}
+              className={`mv-chip ${activeCategory === cat ? 'is-active' : ''}`}
+              onClick={() => setActiveCategory(cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="mv-sh-epgrid">
+          {filteredEvents.map((ev, idx) => {
+            const isImgBroken = Boolean(failedImages[ev.id]);
+            return (
+              <article key={ev.id} className="mv-sh-epcard">
+                <div className="mv-sh-epcover">
+                  {!isImgBroken ? (
+                    <img
+                      src={ev.image}
+                      alt={`${ev.name} — ${ev.category} competition at Marutham – Vibrance 27`}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => handleImgError(ev.id)}
+                    />
+                  ) : (
+                    <div className="mv-event-card__fallback" role="img" aria-label={`${ev.name} photo pending`}>
+                      <Award size={28} aria-hidden="true" />
+                      <span>{ev.name}</span>
+                      <small>{ev.category}</small>
+                    </div>
+                  )}
+
+                  {/* Rules icon button replacing the podcast play button */}
+                  <button
+                    type="button"
+                    className="mv-sh-eprule-fab"
+                    aria-label={`View rules for ${ev.name}`}
+                    title={`View rules — ${ev.name}`}
+                    onClick={() => setSelectedDetailEvent(ev)}
+                  >
+                    <FileText size={18} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="mv-sh-epmeta">
+                  <span className="mv-sh-epnum">
+                    Ev. {String(idx + 1).padStart(2, '0')} · {ev.category}
+                  </span>
+                  <span className="mv-sh-epdur">{ev.duration}</span>
+                </div>
+
+                <h3>{ev.name}</h3>
+                <p className="mv-sh-eptheme">{ev.theme}</p>
+
+                <div className="mv-sh-epfoot">
+                  <span className="mv-sh-epteam">
+                    <Users size={14} aria-hidden="true" />
+                    {ev.teamSizeLabel}
+                  </span>
+                  <button
+                    type="button"
+                    className="mv-sh-epviewbtn"
+                    onClick={() => setSelectedDetailEvent(ev)}
+                  >
+                    <FileText size={15} aria-hidden="true" />
+                    View Rules
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 5. PREMIUM BLACK CTA SECTION ("Ready to take the stage at Marutham – Vibrance 27?") */}
+      <section className="mv-sh-cta" id="marutham-cta">
+        <div className="mv-sh-cta__box">
+          <h2>
+            Ready to take the stage at{' '}
+            <em>Marutham – Vibrance 27?</em>
+          </h2>
+          <p>
+            Complete your team registration on the dedicated portal and reserve your slot for{' '}
+            {MARUTHAM_CONFIG.dateDisplay}.
+          </p>
+
+          <div className="mv-sh-cta__actions">
+            <Link to="/marutham/register" className="mv-sh-cta__btn">
+              Go to Registration Page
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
           </div>
 
-          <div className="mv-chips" role="tablist" aria-label="Filter events by category">
-            {MARUTHAM_CONFIG.categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={activeCategory === cat}
-                className={`mv-chip ${activeCategory === cat ? 'is-active' : ''}`}
-                onClick={() => setActiveCategory(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="mv-events-grid">
-            {filteredEvents.map((ev) => {
-              const isImgBroken = Boolean(failedImages[ev.id]);
-              return (
-                <article key={ev.id} className="mv-event-card mv-reveal">
-                  <div className="mv-event-card__media">
-                    {!isImgBroken ? (
-                      <img
-                        src={ev.image}
-                        alt={`${ev.name} — ${ev.category} competition at Marutham – Vibrance 27`}
-                        loading="lazy"
-                        decoding="async"
-                        onError={() => handleImgError(ev.id)}
-                      />
-                    ) : (
-                      <div className="mv-event-card__fallback" role="img" aria-label={`${ev.name} photo placeholder`}>
-                        <Award size={28} aria-hidden="true" />
-                        <span>{ev.name}</span>
-                        <small>{ev.category} · Photo pending</small>
-                      </div>
-                    )}
-                    <span className="mv-event-card__cat">{ev.category}</span>
-                  </div>
-
-                  <div className="mv-event-card__body">
-                    <h3 className="mv-event-card__title">{ev.name}</h3>
-                    <p className="mv-event-card__theme">{ev.theme}</p>
-                    <div className="mv-event-card__meta">
-                      <span>
-                        <Users size={14} aria-hidden="true" /> {ev.teamSizeLabel}
-                      </span>
-                      <span>
-                        <Clock size={14} aria-hidden="true" /> {ev.duration}
-                      </span>
-                    </div>
-
-                    <div className="mv-event-card__actions">
-                      <button
-                        type="button"
-                        className="mv-btn mv-btn--outline-navy"
-                        onClick={() => setSelectedDetailEvent(ev)}
-                      >
-                        View Rules
-                      </button>
-                      <button
-                        type="button"
-                        className="mv-btn mv-btn--navy"
-                        onClick={() => handleRegisterForEvent(ev.id)}
-                      >
-                        Register
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="mv-sh-cta__pills">
+            <span className="mv-sh-cta__lbl">Fest Key Facts</span>
+            <span className="mv-sh-cta__pill">{MARUTHAM_CONFIG.dateDisplay}</span>
+            <span className="mv-sh-cta__pill">
+              Fixed Fee: ₹{MARUTHAM_CONFIG.feePerParticipant}
+            </span>
+            <span className="mv-sh-cta__pill">
+              Max {MARUTHAM_CONFIG.maxEventsPerParticipant} Events per Student
+            </span>
+            <span className="mv-sh-cta__pill">
+              Report by {MARUTHAM_CONFIG.reportingTime}
+            </span>
           </div>
         </div>
       </section>
 
-      {/* 5. MYSTERY CELEBRITY REVEAL */}
+      {/* 6. MYSTERY CELEBRITY REVEAL */}
       <MysteryCelebrityReveal data={celebrity} />
 
-      {/* 6. GENERAL RULES */}
+      {/* 7. GENERAL RULES */}
       <section className="mv-section" id="rules">
         <div className="mv-container mv-reveal">
           <div className="mv-section-head">
@@ -379,7 +703,7 @@ const Marutham = () => {
         </div>
       </section>
 
-      {/* 7. HOW TO REGISTER */}
+      {/* 8. HOW TO REGISTER */}
       <section className="mv-section mv-section--surface" id="how-to-register">
         <div className="mv-container mv-reveal">
           <div className="mv-section-head">
@@ -388,7 +712,7 @@ const Marutham = () => {
             <div className="mv-accent-bar" aria-hidden="true" />
           </div>
 
-          <div className="mv-steps-grid">
+          <div className="mv-steps-grid" style={{ marginBottom: 0 }}>
             {MARUTHAM_CONFIG.howToRegisterSteps.map((s) => (
               <div key={s.step} className="mv-step-card">
                 <span className="mv-step-card__num">{s.step}</span>
@@ -397,20 +721,10 @@ const Marutham = () => {
               </div>
             ))}
           </div>
-
-          <div className="mv-cta-banner">
-            <div>
-              <h3>Ready to take the stage at Marutham – Vibrance 27?</h3>
-              <p>Complete your team registration on the dedicated portal and reserve your slot.</p>
-            </div>
-            <Link to="/marutham/register" className="mv-btn mv-btn--primary">
-              Go to Registration Page <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          </div>
         </div>
       </section>
 
-      {/* 8. CHECK REGISTRATION STATUS (Owner-Verified Access) */}
+      {/* 9. CHECK REGISTRATION STATUS (Owner-Verified Access) */}
       <section className="mv-section" id="check-status">
         <div className="mv-container mv-reveal">
           <div className="mv-section-head">
@@ -459,7 +773,7 @@ const Marutham = () => {
         </div>
       </section>
 
-      {/* 9. CONTACTS & VENUE */}
+      {/* 10. CONTACTS & VENUE */}
       <section className="mv-section mv-section--surface" id="contact">
         <div className="mv-container mv-reveal">
           <div className="mv-section-head">
@@ -507,10 +821,10 @@ const Marutham = () => {
         </div>
       </section>
 
-      {/* 9B. WHAT OUR STUDENTS SAY (Reference: Cloud + Scattered Dots Testimonial) */}
+      {/* WHAT OUR STUDENTS SAY */}
       <MaruthamTestimonials />
 
-      {/* 10. MARUTHAM-ONLY FLOATING COUNTDOWN FOOTER */}
+      {/* MARUTHAM FLOATING COUNTDOWN FOOTER */}
       <MaruthamFooter />
 
       {/* PERSISTENT ANIMATED STICKY REGISTER NOW BUTTON */}
