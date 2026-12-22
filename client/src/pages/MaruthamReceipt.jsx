@@ -9,8 +9,9 @@ import {
   Lock,
   CheckCircle2,
   XCircle,
+  CreditCard,
 } from 'lucide-react';
-import { getMaruthamReceipt } from '../services/maruthamService';
+import { getMaruthamReceipt, createMaruthamPaymentOrder } from '../services/maruthamService';
 import { MARUTHAM_CONFIG } from '../config/maruthamConfig';
 import svascLogo from '../components/Home/SVCAS-Logo.jpg';
 import './Marutham.css';
@@ -37,6 +38,39 @@ const MaruthamReceipt = () => {
   const [verifyInput, setVerifyInput] = useState('');
   const [verifyErr, setVerifyErr] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [payBusy, setPayBusy] = useState(false);
+  const [payNote, setPayNote] = useState('');
+
+  const handlePayNowReceipt = async () => {
+    const regId = data?.registration?.registrationId;
+    if (!regId || payBusy) return;
+    setPayNote('');
+    try {
+      setPayBusy(true);
+      const res = await createMaruthamPaymentOrder(regId);
+      const order = res?.data?.order;
+      if (order && typeof order.checkoutUrl === 'string' && /^https:\/\//.test(order.checkoutUrl)) {
+        window.location.assign(order.checkoutUrl);
+        return;
+      }
+      setPayNote(
+        res?.message ||
+          'Payment order is ready in PENDING state. Bank payment gateway activation is awaiting merchant credentials.'
+      );
+      let savedContact = '';
+      try {
+        savedContact =
+          sessionStorage.getItem(`mv_contact_${regId}`) ||
+          sessionStorage.getItem(`mv_contact_${String(id || '').toUpperCase()}`) ||
+          '';
+      } catch {}
+      await loadRecord(savedContact);
+    } catch (err) {
+      setPayNote(err?.response?.data?.message || err?.message || 'Could not create payment order.');
+    } finally {
+      setPayBusy(false);
+    }
+  };
 
   const loadRecord = useCallback(async (contactValue = '') => {
     try {
@@ -224,6 +258,22 @@ const MaruthamReceipt = () => {
                     ? 'Your payment was not completed. Please contact the event coordinators if money was debited.'
                     : 'Online payment gateway activation is currently pending bank merchant credentials. Your unique permanent Event ID (e.g., MAR-2026-000001) and confirmation certificate will be generated automatically only after verified payment completion.'}
                 </p>
+                {!isFailedOrCancelled && (
+                  <div className="no-print" style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="mv-btn mv-btn--primary"
+                      disabled={payBusy}
+                      onClick={handlePayNowReceipt}
+                    >
+                      <CreditCard size={17} aria-hidden="true" />
+                      {payBusy ? 'Preparing Order...' : `Pay Now (Rs. ${reg.amount || 250})`}
+                    </button>
+                    {payNote && (
+                      <span style={{ fontSize: 13.5, fontWeight: 600, color: '#0b1c2d' }}>{payNote}</span>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -253,6 +303,18 @@ const MaruthamReceipt = () => {
                       {reg.yearOfStudy ? ` · ${reg.yearOfStudy}` : ''}
                     </strong>
                   </div>
+                  {(reg.city || reg.state) && (
+                    <div className="mv-detail-item">
+                      <small>City &amp; State</small>
+                      <strong>{[reg.city, reg.state].filter(Boolean).join(', ')}</strong>
+                    </div>
+                  )}
+                  {reg.foodPreference && (
+                    <div className="mv-detail-item">
+                      <small>Food Preference</small>
+                      <strong>{reg.foodPreference}</strong>
+                    </div>
+                  )}
                   <div className="mv-detail-item">
                     <small>Selected Competition(s)</small>
                     <strong>

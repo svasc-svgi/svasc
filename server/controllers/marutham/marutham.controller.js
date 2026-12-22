@@ -23,6 +23,9 @@ const {
 
 const FEE_PER_PARTICIPANT = 250;
 const MAX_EVENTS_PER_PARTICIPANT = 3;
+const MAX_EVENTS_ERROR_MSG =
+    'Maximum 3 events allowed per student. Please deselect an event before selecting another.';
+const VALID_FOOD_PREFERENCES = ['VEG', 'NON-VEG'];
 const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REG_ID_RE = /^MV27-\d{4,}$/;
@@ -149,6 +152,9 @@ const buildRedactedPayload = (registration) => ({
         collegeName: registration.collegeName,
         department: registration.department,
         yearOfStudy: registration.yearOfStudy || '',
+        city: registration.city || '',
+        state: registration.state || '',
+        foodPreference: registration.foodPreference || '',
         selectedEvents: registration.selectedEvents || [],
         totalParticipants: registration.totalParticipants,
         feePerParticipant: registration.feePerParticipant,
@@ -222,7 +228,14 @@ const createRegistration = async (req, res) => {
             collegeName,
             department,
             yearOfStudy,
+            city,
+            state,
+            collegeIdNumber,
+            gender,
+            foodPreference,
+            teamName,
             facultyInCharge,
+            selectedEventIds,
             participants,
             eventEntries,
             acceptedRules,
@@ -248,6 +261,8 @@ const createRegistration = async (req, res) => {
                         eventId: existingByKey.eventId || null,
                         registrationStatus: existingByKey.registrationStatus || 'PENDING_PAYMENT',
                         paymentStatus: normalizePaymentStatus(existingByKey.paymentStatus) || 'PENDING',
+                        foodPreference: existingByKey.foodPreference || '',
+                        paymentOrderId: existingByKey.paymentOrderId || '',
                         totalParticipants: existingByKey.totalParticipants,
                         feePerParticipant: existingByKey.feePerParticipant,
                         amount: existingByKey.amount,
@@ -264,9 +279,19 @@ const createRegistration = async (req, res) => {
         const cleanCollege = String(collegeName || '').trim();
         const cleanDept = String(department || '').trim();
         const cleanYear = String(yearOfStudy || '').trim();
+        const cleanCity = String(city || '').trim();
+        const cleanState = String(state || '').trim();
+        const cleanCollegeId = String(collegeIdNumber || '').trim();
+        const cleanGender = String(gender || '').trim();
+        const cleanFood = String(foodPreference || '').trim().toUpperCase();
+        const cleanTeamName = String(teamName || '').trim();
         const cleanFaculty = String(facultyInCharge || '').trim();
 
-        if (!cleanContact) errors.contactName = 'Student / contact person full name is required.';
+        const isSingleStudentMode =
+            Array.isArray(selectedEventIds) &&
+            !(Array.isArray(eventEntries) && eventEntries.length > 0 && Array.isArray(participants) && participants.length > 0);
+
+        if (!cleanContact) errors.contactName = 'Student full name is required.';
         if (!INDIAN_MOBILE_RE.test(cleanMobile)) {
             errors.mobile = 'Enter a valid 10-digit Indian mobile number.';
         }
@@ -278,193 +303,280 @@ const createRegistration = async (req, res) => {
             errors.acceptedRules = 'You must read and agree to the General Rules.';
         }
 
-        if (!Array.isArray(eventEntries) || eventEntries.length === 0) {
-            errors.eventEntries = 'Select at least one competition.';
-        }
-        if (!Array.isArray(participants) || participants.length === 0) {
-            errors.participants = 'Add at least one participant.';
+        if (isSingleStudentMode) {
+            if (!cleanCity) errors.city = 'City is required.';
+            if (!cleanState) errors.state = 'State is required.';
+            if (!cleanCollegeId) errors.collegeIdNumber = 'College ID / Register number is required.';
+            if (!VALID_FOOD_PREFERENCES.includes(cleanFood)) {
+                errors.foodPreference = 'Please select your food preference (VEG or NON-VEG).';
+            }
+            const rawIds = selectedEventIds.map((id) => String(id || '').trim()).filter(Boolean);
+            const uniqueIds = [...new Set(rawIds)];
+            if (uniqueIds.length === 0) {
+                errors.selectedEvents = 'Select at least 1 event (maximum 3 events).';
+            } else if (rawIds.length !== uniqueIds.length) {
+                errors.selectedEvents = 'Duplicate event selection is not allowed.';
+            } else if (uniqueIds.length > MAX_EVENTS_PER_PARTICIPANT) {
+                errors.selectedEvents = MAX_EVENTS_ERROR_MSG;
+            } else {
+                const unknownIds = uniqueIds.filter((id) => !EVENTS_BY_ID.has(id));
+                if (unknownIds.length > 0) {
+                    errors.selectedEvents = `Unknown competition ID(s): ${unknownIds.join(', ')}`;
+                }
+            }
+        } else {
+            if (cleanFood && !VALID_FOOD_PREFERENCES.includes(cleanFood)) {
+                errors.foodPreference = 'Food preference must be VEG or NON-VEG.';
+            }
+            if (!Array.isArray(eventEntries) || eventEntries.length === 0) {
+                errors.eventEntries = 'Select at least one competition.';
+            } else if (eventEntries.length > MAX_EVENTS_PER_PARTICIPANT) {
+                errors.eventEntries = MAX_EVENTS_ERROR_MSG;
+            }
+            if (!Array.isArray(participants) || participants.length === 0) {
+                errors.participants = 'Add at least one participant.';
+            }
         }
 
         if (Object.keys(errors).length > 0) {
             return res.status(400).json({
                 success: false,
-                message: 'Please fix the highlighted fields.',
+                message:
+                    errors.selectedEvents ||
+                    errors.eventEntries ||
+                    errors.foodPreference ||
+                    'Please fix the highlighted fields.',
                 errors,
             });
         }
 
-        // Normalize & validate unique participants
+        // Normalize & validate unique participants and event entries
         const normalizedParticipants = [];
-        const seenCollegeIds = new Set();
-        const participantByKey = new Map();
-
-        for (let i = 0; i < participants.length; i++) {
-            const p = participants[i] || {};
-            const pName = String(p.fullName || '').trim();
-            const pGender = String(p.gender || '').trim();
-            const pMobile = String(p.mobile || '').replace(/\D/g, '');
-            const pCollegeId = String(p.collegeIdNumber || '').trim();
-            const pKey = String(p.key || pCollegeId || `${pName}-${pMobile}`).trim();
-
-            if (!pName) {
-                return res.status(400).json({
-                    success: false,
-                    message: `Participant ${i + 1}: full name is required.`,
-                });
-            }
-            if (!INDIAN_MOBILE_RE.test(pMobile)) {
-                return res.status(400).json({
-                    success: false,
-                    message: `Participant ${pName}: valid 10-digit Indian mobile number is required.`,
-                });
-            }
-            if (!pCollegeId) {
-                return res.status(400).json({
-                    success: false,
-                    message: `Participant ${pName}: college ID number is required.`,
-                });
-            }
-            const idNorm = pCollegeId.toLowerCase();
-            if (seenCollegeIds.has(idNorm)) {
-                return res.status(400).json({
-                    success: false,
-                    message: `Duplicate college ID "${pCollegeId}" inside the participants list.`,
-                });
-            }
-            seenCollegeIds.add(idNorm);
-
-            const norm = {
-                key: pKey,
-                fullName: pName,
-                gender: pGender,
-                mobile: pMobile,
-                collegeIdNumber: pCollegeId,
-                eventIds: [],
-                eventNames: [],
-            };
-            normalizedParticipants.push(norm);
-            participantByKey.set(pKey, norm);
-        }
-
-        // Validate each selected event entry (team sizes, roles, extra fields, max 3 events per person)
         const validatedEntries = [];
-        const seenEventIds = new Set();
 
-        for (const entry of eventEntries) {
-            const ev = EVENTS_BY_ID.get(entry.eventId);
-            if (!ev) {
-                return res.status(400).json({
-                    success: false,
-                    message: `Unknown competition ID: ${entry.eventId}`,
-                });
-            }
-            if (seenEventIds.has(ev.id)) {
-                return res.status(400).json({
-                    success: false,
-                    message: `Competition "${ev.name}" was selected more than once.`,
-                });
-            }
-            seenEventIds.add(ev.id);
+        if (isSingleStudentMode) {
+            const uniqueEventIds = [...new Set(selectedEventIds.map((id) => String(id || '').trim()).filter(Boolean))];
+            const eventNames = uniqueEventIds.map((id) => EVENTS_BY_ID.get(id).name);
 
-            const members = Array.isArray(entry.members) ? entry.members : [];
-            if (members.length < ev.minMembers) {
-                return res.status(400).json({
-                    success: false,
-                    message: `${ev.name} requires at least ${ev.minMembers} member${ev.minMembers > 1 ? 's' : ''}.`,
-                });
-            }
-            if (ev.teamType !== 'tbc' && members.length > ev.maxMembers) {
-                return res.status(400).json({
-                    success: false,
-                    message: `${ev.name} allows at most ${ev.maxMembers} member${ev.maxMembers > 1 ? 's' : ''}.`,
-                });
-            }
+            const studentParticipant = {
+                key: cleanCollegeId,
+                fullName: cleanContact,
+                gender: cleanGender,
+                mobile: cleanMobile,
+                collegeIdNumber: cleanCollegeId,
+                eventIds: uniqueEventIds,
+                eventNames,
+            };
+            normalizedParticipants.push(studentParticipant);
 
-            const mappedMembers = [];
-            const seenInEvent = new Set();
-            for (const m of members) {
-                const mKey = String(m.participantKey || m.key || '').trim();
-                const foundP = participantByKey.get(mKey);
-                if (!foundP) {
+            for (const evId of uniqueEventIds) {
+                const ev = EVENTS_BY_ID.get(evId);
+                validatedEntries.push({
+                    eventId: ev.id,
+                    eventName: ev.name,
+                    category: ev.category,
+                    teamName: cleanTeamName,
+                    members: [
+                        {
+                            fullName: cleanContact,
+                            gender: cleanGender,
+                            mobile: cleanMobile,
+                            collegeIdNumber: cleanCollegeId,
+                            role: '',
+                        },
+                    ],
+                    extraFields: cleanTeamName ? { teamName: cleanTeamName } : {},
+                });
+            }
+        } else {
+            const seenCollegeIds = new Set();
+            const participantByKey = new Map();
+
+            for (let i = 0; i < participants.length; i++) {
+                const p = participants[i] || {};
+                const pName = String(p.fullName || '').trim();
+                const pGender = String(p.gender || '').trim();
+                const pMobile = String(p.mobile || '').replace(/\D/g, '');
+                const pCollegeId = String(p.collegeIdNumber || '').trim();
+                const pKey = String(p.key || pCollegeId || `${pName}-${pMobile}`).trim();
+
+                if (!pName) {
                     return res.status(400).json({
                         success: false,
-                        message: `${ev.name} references a participant missing from the participants list.`,
+                        message: `Participant ${i + 1}: full name is required.`,
                     });
                 }
-                if (seenInEvent.has(foundP.key)) {
+                if (!INDIAN_MOBILE_RE.test(pMobile)) {
                     return res.status(400).json({
                         success: false,
-                        message: `${foundP.fullName} cannot be added twice to ${ev.name}.`,
+                        message: `Participant ${pName}: valid 10-digit Indian mobile number is required.`,
                     });
                 }
-                seenInEvent.add(foundP.key);
-
-                if (!foundP.eventIds.includes(ev.id)) {
-                    foundP.eventIds.push(ev.id);
-                    foundP.eventNames.push(ev.name);
-                }
-                if (foundP.eventIds.length > MAX_EVENTS_PER_PARTICIPANT) {
+                if (!pCollegeId) {
                     return res.status(400).json({
                         success: false,
-                        message: `You can register for a maximum of three events. (${foundP.fullName} exceeded 3 events.)`,
+                        message: `Participant ${pName}: college ID number is required.`,
                     });
                 }
+                const idNorm = pCollegeId.toLowerCase();
+                if (seenCollegeIds.has(idNorm)) {
+                    return res.status(400).json({
+                        success: false,
+                        message: `Duplicate college ID "${pCollegeId}" inside the participants list.`,
+                    });
+                }
+                seenCollegeIds.add(idNorm);
 
-                mappedMembers.push({
-                    fullName: foundP.fullName,
-                    gender: foundP.gender,
-                    mobile: foundP.mobile,
-                    collegeIdNumber: foundP.collegeIdNumber,
-                    role: String(m.role || '').trim(),
-                });
+                const norm = {
+                    key: pKey,
+                    fullName: pName,
+                    gender: pGender,
+                    mobile: pMobile,
+                    collegeIdNumber: pCollegeId,
+                    eventIds: [],
+                    eventNames: [],
+                };
+                normalizedParticipants.push(norm);
+                participantByKey.set(pKey, norm);
             }
 
-            if (Array.isArray(ev.roles) && ev.roles.length > 0) {
-                for (const requiredRole of ev.roles) {
-                    const hasRole = mappedMembers.some(
-                        (mm) => mm.role.toLowerCase() === requiredRole.toLowerCase()
-                    );
-                    if (!hasRole) {
+            // Validate each selected event entry (team sizes, roles, extra fields, max 3 events per person)
+            const seenEventIds = new Set();
+
+            for (const entry of eventEntries) {
+                const ev = EVENTS_BY_ID.get(entry.eventId);
+                if (!ev) {
+                    return res.status(400).json({
+                        success: false,
+                        message: `Unknown competition ID: ${entry.eventId}`,
+                    });
+                }
+                if (seenEventIds.has(ev.id)) {
+                    return res.status(400).json({
+                        success: false,
+                        message: `Competition "${ev.name}" was selected more than once.`,
+                    });
+                }
+                seenEventIds.add(ev.id);
+
+                const members = Array.isArray(entry.members) ? entry.members : [];
+                if (members.length < ev.minMembers) {
+                    return res.status(400).json({
+                        success: false,
+                        message: `${ev.name} requires at least ${ev.minMembers} member${ev.minMembers > 1 ? 's' : ''}.`,
+                    });
+                }
+                if (ev.teamType !== 'tbc' && members.length > ev.maxMembers) {
+                    return res.status(400).json({
+                        success: false,
+                        message: `${ev.name} allows at most ${ev.maxMembers} member${ev.maxMembers > 1 ? 's' : ''}.`,
+                    });
+                }
+
+                const mappedMembers = [];
+                const seenInEvent = new Set();
+                for (const m of members) {
+                    const mKey = String(m.participantKey || m.key || '').trim();
+                    const foundP = participantByKey.get(mKey);
+                    if (!foundP) {
                         return res.status(400).json({
                             success: false,
-                            message: `${ev.name} requires assigning both roles: ${ev.roles.join(' and ')}.`,
+                            message: `${ev.name} references a participant missing from the participants list.`,
                         });
                     }
-                }
-            }
+                    if (seenInEvent.has(foundP.key)) {
+                        return res.status(400).json({
+                            success: false,
+                            message: `${foundP.fullName} cannot be added twice to ${ev.name}.`,
+                        });
+                    }
+                    seenInEvent.add(foundP.key);
 
-            const extra = entry.extraFields || {};
-            const cleanedExtra = {};
-            for (const f of ev.extraFields || []) {
-                const val = String(extra[f.key] ?? '').trim();
-                if (f.required && !val) {
-                    return res.status(400).json({
-                        success: false,
-                        message: `${ev.name}: "${f.label}" is required.`,
+                    if (!foundP.eventIds.includes(ev.id)) {
+                        foundP.eventIds.push(ev.id);
+                        foundP.eventNames.push(ev.name);
+                    }
+                    if (foundP.eventIds.length > MAX_EVENTS_PER_PARTICIPANT) {
+                        return res.status(400).json({
+                            success: false,
+                            message: MAX_EVENTS_ERROR_MSG,
+                        });
+                    }
+
+                    mappedMembers.push({
+                        fullName: foundP.fullName,
+                        gender: foundP.gender,
+                        mobile: foundP.mobile,
+                        collegeIdNumber: foundP.collegeIdNumber,
+                        role: String(m.role || '').trim(),
                     });
                 }
-                if (val) cleanedExtra[f.key] = val;
-            }
 
-            validatedEntries.push({
-                eventId: ev.id,
-                eventName: ev.name,
-                category: ev.category,
-                teamName: String(extra.teamName || entry.teamName || '').trim(),
-                members: mappedMembers,
-                extraFields: cleanedExtra,
-            });
+                if (Array.isArray(ev.roles) && ev.roles.length > 0) {
+                    for (const requiredRole of ev.roles) {
+                        const hasRole = mappedMembers.some(
+                            (mm) => mm.role.toLowerCase() === requiredRole.toLowerCase()
+                        );
+                        if (!hasRole) {
+                            return res.status(400).json({
+                                success: false,
+                                message: `${ev.name} requires assigning both roles: ${ev.roles.join(' and ')}.`,
+                            });
+                        }
+                    }
+                }
+
+                const extra = entry.extraFields || {};
+                const cleanedExtra = {};
+                for (const f of ev.extraFields || []) {
+                    const val = String(extra[f.key] ?? '').trim();
+                    if (f.required && !val) {
+                        return res.status(400).json({
+                            success: false,
+                            message: `${ev.name}: "${f.label}" is required.`,
+                        });
+                    }
+                    if (val) cleanedExtra[f.key] = val;
+                }
+
+                validatedEntries.push({
+                    eventId: ev.id,
+                    eventName: ev.name,
+                    category: ev.category,
+                    teamName: String(extra.teamName || entry.teamName || '').trim(),
+                    members: mappedMembers,
+                    extraFields: cleanedExtra,
+                });
+            }
         }
 
-        // Duplicate detection (same mobile + college submitting overlapping events)
-        const existingSameContact = await MaruthamRegistration.findOne({
-            mobile: cleanMobile,
-            collegeName: new RegExp(`^${escapeRegex(cleanCollege)}$`, 'i'),
-            'selectedEvents.eventId': { $in: validatedEntries.map((e) => e.eventId) },
+        // Cross-request enforcement: duplicate event detection + strict max 3 events per student
+        const studentMatchOr = [{ mobile: cleanMobile }, { email: cleanEmail }];
+        if (cleanCollegeId) {
+            studentMatchOr.push({
+                collegeName: new RegExp(`^${escapeRegex(cleanCollege)}$`, 'i'),
+                collegeIdNumber: new RegExp(`^${escapeRegex(cleanCollegeId)}$`, 'i'),
+            });
+        }
+        const existingStudentRegs = await MaruthamRegistration.find({
+            registrationStatus: { $ne: 'CANCELLED' },
+            $or: studentMatchOr,
         }).lean();
 
+        const requestedEventIds = validatedEntries.map((e) => e.eventId);
+        const alreadyRegisteredIds = new Set();
+        let existingSameContact = null;
+        for (const r of existingStudentRegs) {
+            for (const ev of r.selectedEvents || []) {
+                alreadyRegisteredIds.add(ev.eventId);
+                if (!existingSameContact && requestedEventIds.includes(ev.eventId)) {
+                    existingSameContact = r;
+                }
+            }
+        }
+
         if (existingSameContact) {
-            const note = `Duplicate submission blocked for mobile ${cleanMobile}, college ${cleanCollege}, overlapping event(s).`;
+            const note = `Duplicate submission blocked for ${cleanEmail}/${cleanMobile}, overlapping event(s).`;
             await MaruthamRegistration.updateOne(
                 { registrationId: existingSameContact.registrationId },
                 {
@@ -484,13 +596,32 @@ const createRegistration = async (req, res) => {
                 newStatus: existingSameContact.paymentStatus || '',
                 actor: cleanEmail,
                 message: note,
-                meta: { attemptedEvents: validatedEntries.map((e) => e.eventId) },
+                meta: { attemptedEvents: requestedEventIds },
             });
             return res.status(409).json({
                 success: false,
                 duplicate: true,
                 existingRegistrationId: existingSameContact.registrationId,
-                message: `A registration with this mobile number and overlapping event already exists (${existingSameContact.registrationId}). Contact the coordinators if you need changes.`,
+                message: `A registration with this student's contact details and overlapping event already exists (${existingSameContact.registrationId}). Contact the coordinators if you need changes.`,
+            });
+        }
+
+        const combinedUniqueEvents = new Set([...alreadyRegisteredIds, ...requestedEventIds]);
+        if (combinedUniqueEvents.size > MAX_EVENTS_PER_PARTICIPANT) {
+            const refReg = existingStudentRegs[0];
+            if (refReg) {
+                await logMaruthamAudit({
+                    registrationId: refReg.registrationId,
+                    eventId: refReg.eventId || '',
+                    action: 'MAX_EVENTS_EXCEEDED_BLOCKED',
+                    actor: cleanEmail,
+                    message: `Blocked attempt to exceed ${MAX_EVENTS_PER_PARTICIPANT} events across submissions (combined=${combinedUniqueEvents.size}).`,
+                    meta: { existing: [...alreadyRegisteredIds], attempted: requestedEventIds },
+                });
+            }
+            return res.status(400).json({
+                success: false,
+                message: MAX_EVENTS_ERROR_MSG,
             });
         }
 
@@ -510,6 +641,10 @@ const createRegistration = async (req, res) => {
             collegeName: cleanCollege,
             department: cleanDept,
             yearOfStudy: cleanYear,
+            city: cleanCity,
+            state: cleanState,
+            collegeIdNumber: cleanCollegeId,
+            foodPreference: cleanFood,
             facultyInCharge: cleanFaculty,
             selectedEvents: validatedEntries.map((e) => ({
                 eventId: e.eventId,
@@ -599,6 +734,7 @@ const createRegistration = async (req, res) => {
                 eventId: null,
                 registrationStatus: 'PENDING_PAYMENT',
                 paymentStatus: docPayload.paymentStatus,
+                foodPreference: cleanFood,
                 totalParticipants,
                 feePerParticipant: FEE_PER_PARTICIPANT,
                 amount,
@@ -618,6 +754,159 @@ const createRegistration = async (req, res) => {
     }
 };
 
+// PUBLIC: Create or reuse PENDING payment order for "Pay Now" (never trusts browser amount)
+const createPaymentOrderEndpoint = async (req, res) => {
+    try {
+        const registrationId = String(req.body?.registrationId || '').trim().toUpperCase();
+        const idempotencyKey = String(
+            req.headers['x-idempotency-key'] || req.body?.idempotencyKey || ''
+        ).trim();
+
+        if (!registrationId) {
+            return res.status(400).json({ success: false, message: 'registrationId is required.' });
+        }
+
+        const reg = await MaruthamRegistration.findOne({ registrationId }).lean();
+        if (!reg) {
+            return res.status(404).json({ success: false, message: 'Registration not found.' });
+        }
+
+        if (reg.registrationStatus === 'CONFIRMED' || normalizePaymentStatus(reg.paymentStatus) === 'SUCCESS') {
+            return res.status(409).json({
+                success: false,
+                message: `Registration ${registrationId} is already paid and confirmed (Event ID: ${reg.eventId || 'Issued'}).`,
+            });
+        }
+
+        const existingPending = await MaruthamPayment.findOne({
+            registrationId,
+            status: 'PENDING',
+        })
+            .sort({ createdAt: -1 })
+            .lean();
+
+        if (existingPending) {
+            return res.status(200).json({
+                success: true,
+                idempotentReplay: true,
+                message:
+                    existingPending.gatewayMode === 'pending_credentials'
+                        ? 'Payment order is ready in PENDING state. Bank payment gateway activation is awaiting merchant credentials.'
+                        : 'Existing pending payment order returned.',
+                data: {
+                    order: existingPending,
+                    registrationId: reg.registrationId,
+                    registrationStatus: reg.registrationStatus || 'PENDING_PAYMENT',
+                    paymentStatus: normalizePaymentStatus(reg.paymentStatus) || 'PENDING',
+                },
+            });
+        }
+
+        const order = await createPaymentOrder({
+            registrationId,
+            amount: reg.amount,
+            idempotencyKey: idempotencyKey || undefined,
+        });
+
+        await MaruthamPayment.create({
+            registrationRef: reg._id,
+            registrationId,
+            orderId: order.orderId,
+            ...(idempotencyKey ? { idempotencyKey } : {}),
+            amount: order.amount,
+            currency: order.currency,
+            status: order.status,
+            gateway: order.gateway,
+            gatewayMode: order.gatewayMode,
+            notes: order.notes,
+        });
+
+        await MaruthamRegistration.updateOne(
+            { registrationId },
+            {
+                $set: {
+                    paymentStatus: 'PENDING',
+                    paymentOrderId: order.orderId,
+                    paymentGatewayMode: order.gatewayMode,
+                },
+            }
+        );
+
+        await logMaruthamAudit({
+            registrationId,
+            orderId: order.orderId,
+            action: 'PAYMENT_ORDER_CREATED',
+            previousStatus: normalizePaymentStatus(reg.paymentStatus) || 'NOT_INITIATED',
+            newStatus: 'PENDING',
+            actor: 'pay_now',
+            message: `Pay Now order created in mode: ${order.gatewayMode} (INR ${order.amount}).`,
+        });
+
+        return res.status(201).json({
+            success: true,
+            idempotentReplay: false,
+            message:
+                order.gatewayMode === 'pending_credentials'
+                    ? 'Payment order is ready in PENDING state. Bank payment gateway activation is awaiting merchant credentials.'
+                    : 'Payment order created.',
+            data: {
+                order,
+                registrationId,
+                registrationStatus: reg.registrationStatus || 'PENDING_PAYMENT',
+                paymentStatus: 'PENDING',
+            },
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// PUBLIC: Authoritative server payment status check
+const getPaymentStatusEndpoint = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const ref = String(req.params.id || '').trim().toUpperCase();
+        const payment = await MaruthamPayment.findOne({ orderId: ref }).select('-webhookPayload').lean();
+        if (payment) {
+            const reg = await MaruthamRegistration.findOne({ registrationId: payment.registrationId }).lean();
+            return res.status(200).json({
+                success: true,
+                data: {
+                    orderId: payment.orderId,
+                    registrationId: payment.registrationId,
+                    eventId: reg?.eventId || null,
+                    amount: payment.amount,
+                    currency: payment.currency || 'INR',
+                    paymentStatus: normalizePaymentStatus(payment.status) || 'PENDING',
+                    registrationStatus: reg?.registrationStatus || 'PENDING_PAYMENT',
+                    gatewayMode: payment.gatewayMode || 'pending_credentials',
+                    verified: Boolean(payment.webhookVerified),
+                },
+            });
+        }
+        const reg = await findRegistrationByAnyId(ref);
+        if (!reg || reg.invalid) {
+            return res.status(404).json({ success: false, message: 'Payment order or registration not found.' });
+        }
+        return res.status(200).json({
+            success: true,
+            data: {
+                orderId: reg.paymentOrderId || '',
+                registrationId: reg.registrationId,
+                eventId: reg.eventId || null,
+                amount: reg.amount,
+                currency: 'INR',
+                paymentStatus: normalizePaymentStatus(reg.paymentStatus) || 'PENDING',
+                registrationStatus: reg.registrationStatus || 'PENDING_PAYMENT',
+                gatewayMode: reg.paymentGatewayMode || 'pending_credentials',
+                verified: normalizePaymentStatus(reg.paymentStatus) === 'SUCCESS',
+            },
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 // PUBLIC: Server-side webhook verification endpoint (ready for bank gateway credentials)
 const handlePaymentWebhook = async (req, res) => {
     try {
@@ -627,7 +916,7 @@ const handlePaymentWebhook = async (req, res) => {
             return res.status(401).json({ success: false, message: check.reason });
         }
 
-        const { orderId, transactionId, gatewayReferenceId, status: rawStatus } = req.body || {};
+        const { orderId, amount: rawAmount, transactionId, gatewayReferenceId, status: rawStatus } = req.body || {};
         const status = normalizePaymentStatus(rawStatus);
         if (!orderId || !['SUCCESS', 'FAILED', 'CANCELLED', 'REFUNDED'].includes(status)) {
             return res.status(400).json({ success: false, message: 'Invalid webhook payload.' });
@@ -636,6 +925,12 @@ const handlePaymentWebhook = async (req, res) => {
         const existingPayment = await MaruthamPayment.findOne({ orderId }).lean();
         if (!existingPayment) {
             return res.status(404).json({ success: false, message: 'Payment order not found.' });
+        }
+        if (rawAmount !== undefined && Number(rawAmount) !== Number(existingPayment.amount)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Webhook amount does not match server order amount.',
+            });
         }
 
         const cleanTxnId = transactionId ? String(transactionId).trim() : '';
@@ -975,6 +1270,8 @@ const getAdminStats = async (req, res) => {
             refundedPayments,
             duplicateAttempts,
             totalParticipants,
+            vegCount,
+            nonVegCount,
             eventAgg,
             collegeAgg,
         ] = await Promise.all([
@@ -987,6 +1284,8 @@ const getAdminStats = async (req, res) => {
             MaruthamRegistration.countDocuments({ paymentStatus: 'REFUNDED' }),
             MaruthamRegistration.countDocuments({ duplicateFlag: true }),
             MaruthamParticipant.countDocuments(),
+            MaruthamRegistration.countDocuments({ foodPreference: 'VEG' }),
+            MaruthamRegistration.countDocuments({ foodPreference: 'NON-VEG' }),
             MaruthamEventEntry.aggregate([
                 {
                     $group: {
@@ -1044,6 +1343,8 @@ const getAdminStats = async (req, res) => {
                 refundedPayments,
                 duplicateAttempts,
                 totalParticipants,
+                vegCount,
+                nonVegCount,
                 eventCounts,
                 collegeCounts,
                 paymentGatewayMode: getGatewayConfig().mode,
@@ -1062,6 +1363,7 @@ const listAdminRegistrations = async (req, res) => {
             search = '',
             eventId = '',
             college = '',
+            foodPreference = '',
             paymentStatus = '',
             registrationStatus = '',
             duplicateOnly = '',
@@ -1072,6 +1374,10 @@ const listAdminRegistrations = async (req, res) => {
         } = req.query;
 
         const filter = {};
+        if (foodPreference && foodPreference !== 'all') {
+            const upFood = String(foodPreference).trim().toUpperCase();
+            if (VALID_FOOD_PREFERENCES.includes(upFood)) filter.foodPreference = upFood;
+        }
         if (paymentStatus && paymentStatus !== 'all') {
             const normPay = normalizePaymentStatus(paymentStatus);
             if (normPay && VALID_PAYMENT_STATUSES.includes(normPay)) {
@@ -1172,10 +1478,15 @@ const exportAdminRegistrations = async (req, res) => {
         res.set('Cache-Control', 'no-store');
         const format = String(req.query.format || 'csv').toLowerCase();
         const eventId = String(req.query.eventId || 'all').trim();
+        const foodPreference = String(req.query.foodPreference || 'all').trim();
         const paymentStatus = String(req.query.paymentStatus || 'all').trim();
         const registrationStatus = String(req.query.registrationStatus || 'all').trim();
 
         const regFilter = {};
+        if (foodPreference && foodPreference !== 'all') {
+            const upFood = foodPreference.toUpperCase();
+            if (VALID_FOOD_PREFERENCES.includes(upFood)) regFilter.foodPreference = upFood;
+        }
         if (paymentStatus && paymentStatus !== 'all') {
             const normPay = normalizePaymentStatus(paymentStatus);
             if (normPay) regFilter.paymentStatus = normPay;
@@ -1204,8 +1515,12 @@ const exportAdminRegistrations = async (req, res) => {
                 'College',
                 'Department',
                 'Year of Study',
+                'City',
+                'State',
+                'College ID',
                 'Mobile',
                 'Email',
+                'Food Preference',
                 'Selected Events',
                 'Participants',
                 'Amount (INR)',
@@ -1223,8 +1538,12 @@ const exportAdminRegistrations = async (req, res) => {
                 r.collegeName,
                 r.department,
                 r.yearOfStudy || '',
+                r.city || '',
+                r.state || '',
+                r.collegeIdNumber || '',
                 r.mobile,
                 r.email,
+                r.foodPreference || '',
                 (r.selectedEvents || []).map((e) => e.eventName).join(', '),
                 r.totalParticipants,
                 r.amount,
@@ -1363,8 +1682,12 @@ const exportAdminRegistrations = async (req, res) => {
                 'College',
                 'Department',
                 'Year of Study',
+                'City',
+                'State',
+                'College ID',
                 'Mobile',
                 'Email',
+                'Food Preference',
                 'Selected Events',
                 'Participants',
                 'Amount (INR)',
@@ -1382,8 +1705,12 @@ const exportAdminRegistrations = async (req, res) => {
                 r.collegeName,
                 r.department,
                 r.yearOfStudy || '',
+                r.city || '',
+                r.state || '',
+                r.collegeIdNumber || '',
                 r.mobile,
                 r.email,
+                r.foodPreference || '',
                 (r.selectedEvents || []).map((e) => e.eventName).join(' | '),
                 r.totalParticipants,
                 r.amount,
@@ -1449,6 +1776,8 @@ module.exports = {
     getEvents,
     getCelebrity,
     createRegistration,
+    createPaymentOrderEndpoint,
+    getPaymentStatusEndpoint,
     handlePaymentWebhook,
     getReceipt,
     lookupRegistration,

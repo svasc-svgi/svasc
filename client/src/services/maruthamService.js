@@ -18,6 +18,16 @@ export const submitMaruthamRegistration = (payload, idempotencyKey) =>
     headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {},
   });
 
+export const createMaruthamPaymentOrder = (registrationId, idempotencyKey) =>
+  apiClient.post(
+    '/marutham/payments/orders',
+    { registrationId, idempotencyKey },
+    { headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {} }
+  );
+
+export const getMaruthamPaymentStatus = (ref) =>
+  apiClient.get(`/marutham/payments/status/${encodeURIComponent(ref)}?t=${Date.now()}`);
+
 export const getMaruthamReceipt = (id, contact = '') =>
   apiClient.get(`/marutham/receipt/${encodeURIComponent(id)}`, {
     params: { t: Date.now(), ...(contact ? { contact } : {}) },
@@ -45,6 +55,7 @@ export const updateMaruthamAdminCelebrity = (payload) =>
 export const downloadMaruthamExport = async ({
   format = 'csv',
   eventId = 'all',
+  foodPreference = 'all',
   paymentStatus = 'all',
   registrationStatus = 'all',
 } = {}) => {
@@ -52,6 +63,7 @@ export const downloadMaruthamExport = async ({
   const qs = new URLSearchParams({
     format,
     eventId,
+    foodPreference,
     paymentStatus,
     registrationStatus,
   }).toString();

@@ -20,6 +20,13 @@ export const MARUTHAM_CONFIG = {
   feePerParticipant: 250,
   currencySymbol: '₹',
   maxEventsPerParticipant: 3,
+  maxEventsErrorMessage:
+    'Maximum 3 events allowed per student. Please deselect an event before selecting another.',
+  onStageEventIds: ['group-dance', 'solo-dance', 'fashion-show'],
+  foodOptions: [
+    { value: 'VEG', label: 'Veg', description: 'Vegetarian meal preference' },
+    { value: 'NON-VEG', label: 'Non-Veg', description: 'Non-vegetarian meal preference' },
+  ],
 
   // Official poster copied from user upload (do not crop or alter)
   posterImage: '/marutham/poster.jpg?v=2k27',
@@ -47,6 +54,16 @@ export const MARUTHAM_CONFIG = {
   aboutHeading: 'About the Fest',
   aboutParagraph:
     "Marutham – Vibrance 27 is a fun-filled inter-collegiate cultural fest that gives students a platform to showcase their hidden talents and experience a sense of freedom. It is organised by Shree Venkateshwara Arts and Science (Co-Education) College on January 29, 2027. The fest features numerous competitions, exciting cash prizes and recognition for the winners, bringing together talented students from many institutions in a competitive yet friendly environment.",
+
+  yearsOfStudy: [
+    'I Year UG',
+    'II Year UG',
+    'III Year UG',
+    'IV Year UG',
+    'I Year PG',
+    'II Year PG',
+    'Research Scholar',
+  ],
 
   categories: [
     'All',

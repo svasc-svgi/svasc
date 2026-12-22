@@ -5,6 +5,7 @@ import { MARUTHAM_CONFIG } from '../config/maruthamConfig';
 import defaultEvents from '../data/maruthamEvents.json';
 import { getMaruthamEvents } from '../services/maruthamService';
 import MaruthamRegistrationForm from '../components/Marutham/MaruthamRegistrationForm';
+import svascLogo from '../components/Home/SVCAS-Logo.jpg';
 import './Marutham.css';
 
 const MaruthamRegister = () => {
@@ -21,25 +22,39 @@ const MaruthamRegister = () => {
         }
       })
       .catch(() => {});
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
-    <div className="mv-page" style={{ paddingBottom: 0 }}>
-      <section className="mv-subhero">
-        <div className="mv-container">
+    <div className="mv-page mv-single-page" style={{ paddingBottom: 0 }}>
+      {/* Navy + Gold Top Banner matching Reference Design */}
+      <section className="mv-single-banner">
+        <div className="mv-container" style={{ maxWidth: 920 }}>
           <Link to="/marutham" className="mv-back-link">
             <ArrowLeft size={16} aria-hidden="true" /> Back to {MARUTHAM_CONFIG.festName}
           </Link>
-          <h1>Student Registration</h1>
-          <p>
-            {MARUTHAM_CONFIG.festName} · {MARUTHAM_CONFIG.dateDisplay} · Fee: ₹{MARUTHAM_CONFIG.feePerParticipant} per unique participant (up to {MARUTHAM_CONFIG.maxEventsPerParticipant} events each)
-          </p>
+
+          <div className="mv-single-banner__row">
+            <div className="mv-single-banner__crest">
+              <img src={svascLogo} alt="Shree Venkateshwara Arts and Science College Emblem" />
+            </div>
+            <div>
+              <h1>{MARUTHAM_CONFIG.festHeadline} — EVENT REGISTRATION</h1>
+              <p className="mv-single-banner__sub">
+                Shree Venkateshwara Arts and Science (Co-Education) College · Single-Screen Registration Form
+              </p>
+              <span className="mv-single-banner__pill">
+                Event Registration · {MARUTHAM_CONFIG.dateDisplay} · Fixed Fee: ₹{MARUTHAM_CONFIG.feePerParticipant}
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="mv-reg-section">
-        <div className="mv-container" style={{ maxWidth: 960 }}>
+      <section className="mv-single-body">
+        <div className="mv-container" style={{ maxWidth: 920 }}>
           <MaruthamRegistrationForm
             events={events}
             preselectedEventId={preselectedEventId}

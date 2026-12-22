@@ -7,6 +7,8 @@ const { requireAdmin } = require('../utils/adminAuth');
 router.get('/events', ctrl.getEvents);
 router.get('/celebrity', ctrl.getCelebrity);
 router.post('/registrations', ctrl.createRegistration);
+router.post('/payments/orders', ctrl.createPaymentOrderEndpoint);
+router.get('/payments/status/:id', ctrl.getPaymentStatusEndpoint);
 router.post('/payments/webhook', ctrl.handlePaymentWebhook);
 router.post('/lookup', ctrl.lookupRegistration);
 router.get('/receipt/:id', ctrl.getReceipt);

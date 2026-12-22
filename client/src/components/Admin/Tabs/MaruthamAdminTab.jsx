@@ -57,6 +57,7 @@ const MaruthamAdminTab = () => {
   // Filters
   const [search, setSearch] = useState('');
   const [eventFilter, setEventFilter] = useState('all');
+  const [foodFilter, setFoodFilter] = useState('all');
   const [collegeFilter, setCollegeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [regStatusFilter, setRegStatusFilter] = useState('all');
@@ -105,6 +106,7 @@ const MaruthamAdminTab = () => {
       const res = await getMaruthamAdminRegistrations({
         search,
         eventId: eventFilter,
+        foodPreference: foodFilter,
         college: collegeFilter,
         paymentStatus: statusFilter,
         registrationStatus: regStatusFilter,
@@ -124,6 +126,7 @@ const MaruthamAdminTab = () => {
   }, [
     search,
     eventFilter,
+    foodFilter,
     collegeFilter,
     statusFilter,
     regStatusFilter,
@@ -160,6 +163,7 @@ const MaruthamAdminTab = () => {
       await downloadMaruthamExport({
         format,
         eventId: evId,
+        foodPreference: foodFilter,
         paymentStatus: statusFilter,
         registrationStatus: regStatusFilter,
       });
@@ -269,6 +273,8 @@ const MaruthamAdminTab = () => {
               { label: 'Failed Payments', val: stats?.failedPayments ?? 0, color: '#b91c1c' },
               { label: 'Cancelled Registrations', val: stats?.cancelledRegistrations ?? 0, color: '#64748b' },
               { label: 'Unique Participants', val: stats?.totalParticipants ?? 0, color: '#003366' },
+              { label: 'Veg Food', val: stats?.vegCount ?? 0, color: '#15803d' },
+              { label: 'Non-Veg Food', val: stats?.nonVegCount ?? 0, color: '#b91c1c' },
               { label: 'Duplicate Attempts', val: stats?.duplicateAttempts ?? 0, color: '#9a3412' },
             ].map((s) => (
               <div key={s.label} style={{ ...cardStyle, borderTop: `3px solid ${s.color}` }}>
@@ -420,6 +426,16 @@ const MaruthamAdminTab = () => {
               </select>
 
               <select
+                value={foodFilter}
+                onChange={(e) => { setFoodFilter(e.target.value); setPage(1); }}
+                style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
+              >
+                <option value="all">All Food Preferences</option>
+                <option value="VEG">VEG Only</option>
+                <option value="NON-VEG">NON-VEG Only</option>
+              </select>
+
+              <select
                 value={statusFilter}
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
                 style={{ padding: '9px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
@@ -501,8 +517,10 @@ const MaruthamAdminTab = () => {
                     <th style={{ padding: '10px 10px' }}>College</th>
                     <th style={{ padding: '10px 10px' }}>Dept</th>
                     <th style={{ padding: '10px 10px' }}>Year</th>
+                    <th style={{ padding: '10px 10px' }}>City / State</th>
                     <th style={{ padding: '10px 10px' }}>Mobile</th>
                     <th style={{ padding: '10px 10px' }}>Email</th>
+                    <th style={{ padding: '10px 10px' }}>Food</th>
                     <th style={{ padding: '10px 10px' }}>Selected Competition</th>
                     <th style={{ padding: '10px 10px' }}>Reg Date</th>
                     <th style={{ padding: '10px 10px' }}>Payment Status</th>
@@ -514,13 +532,13 @@ const MaruthamAdminTab = () => {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={14} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
+                      <td colSpan={16} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
                         Loading registrations...
                       </td>
                     </tr>
                   ) : rows.length === 0 ? (
                     <tr>
-                      <td colSpan={14} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
+                      <td colSpan={16} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
                         No Marutham registrations match the current filters.
                       </td>
                     </tr>
@@ -556,8 +574,31 @@ const MaruthamAdminTab = () => {
                         <td style={{ padding: '9px 10px' }}>{r.collegeName}</td>
                         <td style={{ padding: '9px 10px' }}>{r.department}</td>
                         <td style={{ padding: '9px 10px' }}>{r.yearOfStudy || '—'}</td>
+                        <td style={{ padding: '9px 10px' }}>
+                          {r.city || r.state ? `${r.city || ''}${r.city && r.state ? ', ' : ''}${r.state || ''}` : '—'}
+                        </td>
                         <td style={{ padding: '9px 10px' }}>{r.mobile}</td>
                         <td style={{ padding: '9px 10px' }}>{r.email}</td>
+                        <td style={{ padding: '9px 10px' }}>
+                          {r.foodPreference ? (
+                            <span
+                              style={{
+                                background: r.foodPreference === 'VEG' ? '#dcfce7' : '#fee2e2',
+                                color: r.foodPreference === 'VEG' ? '#166534' : '#991b1b',
+                                border: `1px solid ${r.foodPreference === 'VEG' ? '#86efac' : '#fca5a5'}`,
+                                padding: '3px 8px',
+                                borderRadius: 999,
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {r.foodPreference}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
                         <td style={{ padding: '9px 10px' }}>
                           {(r.selectedEvents || []).map((e) => e.eventName).join(', ')}
                         </td>
@@ -769,6 +810,8 @@ const MaruthamAdminTab = () => {
               <div><strong>Student:</strong> {detail.registration.contactName}</div>
               <div><strong>Mobile:</strong> {detail.registration.mobile}</div>
               <div><strong>Email:</strong> {detail.registration.email}</div>
+              <div><strong>City / State:</strong> {[detail.registration.city, detail.registration.state].filter(Boolean).join(', ') || '—'}</div>
+              <div><strong>Food Preference:</strong> {detail.registration.foodPreference || '—'}</div>
               <div><strong>Amount:</strong> ₹{detail.registration.amount}</div>
               <div><strong>Payment Status:</strong> {detail.registration.paymentStatus}</div>
               <div><strong>Confirmation:</strong> {detail.registration.registrationStatus}</div>

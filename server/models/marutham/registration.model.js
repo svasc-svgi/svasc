@@ -46,6 +46,15 @@ const maruthamRegistrationSchema = new mongoose.Schema(
         collegeName: { type: String, required: true, trim: true, index: true },
         department: { type: String, required: true, trim: true },
         yearOfStudy: { type: String, trim: true, default: '' },
+        city: { type: String, trim: true, default: '' },
+        state: { type: String, trim: true, default: '' },
+        collegeIdNumber: { type: String, trim: true, default: '' },
+        foodPreference: {
+            type: String,
+            enum: ['', 'VEG', 'NON-VEG'],
+            default: '',
+            index: true,
+        },
         facultyInCharge: { type: String, trim: true, default: '' },
         selectedEvents: [
             {
