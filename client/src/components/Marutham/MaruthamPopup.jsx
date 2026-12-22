@@ -5,16 +5,18 @@ import { MARUTHAM_CONFIG } from '../../config/maruthamConfig';
 import './MaruthamPopup.css';
 
 const MaruthamPopup = () => {
-  const [open, setOpen] = useState(false);
+  // Open immediately on every genuine Home Page mount so it appears well within 1 second.
+  // No localStorage, sessionStorage, cookies, or first-visit suppression.
+  const [open, setOpen] = useState(true);
+  const [imgFailed, setImgFailed] = useState(false);
   const navigate = useNavigate();
 
-  // Trigger once per Home Page entry (no storage/cookie suppression)
-  useEffect(() => {
-    const timer = setTimeout(() => setOpen(true), 1200);
-    return () => clearTimeout(timer);
+  const handleClose = useCallback(() => {
+    setOpen(false);
   }, []);
 
-  const handleClose = useCallback(() => {
+  const handleImageError = useCallback(() => {
+    setImgFailed(true);
     setOpen(false);
   }, []);
 
@@ -32,14 +34,14 @@ const MaruthamPopup = () => {
     navigate('/marutham');
   };
 
-  if (!open) return null;
+  if (!open || imgFailed) return null;
 
   return (
     <div
       className="marutham-popup-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Marutham – Vibrance 27 Official Event Announcement"
+      aria-label="Marutham – Vibrance 2K27 Official Advertisement"
       onClick={handleClose}
     >
       <div className="marutham-popup-dialog" onClick={(e) => e.stopPropagation()}>
@@ -47,7 +49,7 @@ const MaruthamPopup = () => {
           type="button"
           className="marutham-popup-close"
           onClick={handleClose}
-          aria-label="Close Marutham announcement"
+          aria-label="Close Marutham advertisement"
         >
           <X size={20} strokeWidth={2} />
         </button>
@@ -67,9 +69,14 @@ const MaruthamPopup = () => {
         >
           <img
             src={MARUTHAM_CONFIG.posterImage}
-            alt="Marutham – National Level Inter-Collegiate Meet 2027 official announcement poster"
+            alt="Marutham – Vibrance 2K27 National Level Intercollegiate Meet 2027 official advertisement"
             className="marutham-popup-poster"
+            width={1122}
+            height={1402}
             loading="eager"
+            fetchPriority="high"
+            decoding="sync"
+            onError={handleImageError}
           />
         </div>
       </div>

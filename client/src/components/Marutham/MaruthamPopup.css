@@ -14,7 +14,7 @@
 .marutham-popup-dialog {
   position: relative;
   width: 100%;
-  max-width: 440px;
+  max-width: min(440px, calc((100vh - 48px) * 1122 / 1402));
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
@@ -23,7 +23,7 @@
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 24px 64px rgba(11, 28, 45, 0.55);
-  animation: maruthamPopupLift 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: maruthamPopupLift 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .marutham-popup-close {
@@ -74,6 +74,7 @@
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 1122 / 1402;
   max-height: calc(100vh - 36px);
   object-fit: contain;
 }

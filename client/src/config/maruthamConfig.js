@@ -22,7 +22,7 @@ export const MARUTHAM_CONFIG = {
   maxEventsPerParticipant: 3,
 
   // Official poster copied from user upload (do not crop or alter)
-  posterImage: '/marutham/poster.jpg',
+  posterImage: '/marutham/poster.jpg?v=2k27',
 
   // Editable placeholders marked [Confirm] / [TBC] from source document
   placeholders: {
