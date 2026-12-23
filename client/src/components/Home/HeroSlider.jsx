@@ -3,6 +3,7 @@ import Swiper from 'swiper';
 import { EffectFade, Pagination, Autoplay } from 'swiper/modules';
 import 'swiper/css/bundle'; // Import all swiper styles
 import './HeroSlider.css';
+import MaruthamHeroBanner from './MaruthamHeroBanner';
 import { getHeroSlides } from '../../services/homeService';
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
@@ -315,6 +316,9 @@ const HeroSlider = () => {
                 </div>
                 <div className="swiper-pagination" ref={paginationRef}></div>
             </div>
+
+            {/* Permanent MARUTHAM – Intelligent Farming hero banner (independent of popup modal) */}
+            <MaruthamHeroBanner />
         </div>
     );
 };
