@@ -15,13 +15,17 @@ import {
   Info,
   RefreshCw,
   FileText,
+  Loader2,
 } from 'lucide-react';
 import { MARUTHAM_CONFIG } from '../../config/maruthamConfig';
 import {
   submitMaruthamRegistration,
   createMaruthamPaymentOrder,
+  verifyMaruthamPayment,
+  recordMaruthamPaymentFailure,
   getMaruthamPaymentStatus,
 } from '../../services/maruthamService';
+import MaruthamSuccessScreen from './MaruthamSuccessScreen';
 
 const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -29,6 +33,8 @@ const MAX_EVENTS = MARUTHAM_CONFIG.maxEventsPerParticipant || 3;
 const MAX_EVENTS_MSG =
   MARUTHAM_CONFIG.maxEventsErrorMessage ||
   'Maximum 3 events allowed per student. Please deselect an event before selecting another.';
+
+const RAZORPAY_SCRIPT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
 
 const OFF_STAGE_ORDER = [
   'mime',
@@ -54,6 +60,26 @@ const generateIdempotencyKey = () =>
     .toString(36)
     .slice(2, 6)}`;
 
+const loadRazorpaySdk = () =>
+  new Promise((resolve) => {
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector(`script[src="${RAZORPAY_SCRIPT_SRC}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = RAZORPAY_SCRIPT_SRC;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
 const createInitialForm = () => ({
   contactName: '',
   department: '',
@@ -75,21 +101,20 @@ const createInitialForm = () => ({
 const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
   const fee = MARUTHAM_CONFIG.feePerParticipant || 250;
   const regIdemKeyRef = useRef(generateIdempotencyKey());
-  const payIdemKeyRef = useRef(generateIdempotencyKey());
   const topRef = useRef(null);
 
   const [form, setForm] = useState(createInitialForm);
   const [errors, setErrors] = useState({});
   const [limitError, setLimitError] = useState('');
   const [globalError, setGlobalError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [busyStage, setBusyStage] = useState(''); // '' | 'saving' | 'checkout' | 'verifying'
 
-  // Saved pending registration + bank payment order state
+  // Backend registration & payment order states
   const [savedRegistration, setSavedRegistration] = useState(null);
+  const [verifiedRegistration, setVerifiedRegistration] = useState(null);
   const [paymentOrder, setPaymentOrder] = useState(null);
-  const [payBusy, setPayBusy] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
-  const [payBanner, setPayBanner] = useState('');
+  const [payNotice, setPayNotice] = useState('');
   const [qrUrl, setQrUrl] = useState('');
 
   const eventsById = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
@@ -122,20 +147,25 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
     });
   }, [preselectedEventId, eventsById]);
 
+  const activeQrRef =
+    verifiedRegistration?.eventId ||
+    savedRegistration?.eventId ||
+    savedRegistration?.registrationId ||
+    '';
+
   useEffect(() => {
-    const ref = savedRegistration?.eventId || savedRegistration?.registrationId;
-    if (!ref) {
+    if (!activeQrRef) {
       setQrUrl('');
       return;
     }
-    QRCode.toDataURL(ref, {
-      width: 180,
+    QRCode.toDataURL(activeQrRef, {
+      width: 200,
       margin: 1,
       color: { dark: '#0B1C2D', light: '#FFFFFF' },
     })
       .then(setQrUrl)
       .catch(() => {});
-  }, [savedRegistration?.eventId, savedRegistration?.registrationId]);
+  }, [activeQrRef]);
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -149,7 +179,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
   };
 
   const toggleEvent = (eventId) => {
-    if (!eventId || savedRegistration) return;
+    if (!eventId || savedRegistration || verifiedRegistration) return;
     setLimitError('');
     setErrors((prev) => {
       if (!prev.selectedEvents) return prev;
@@ -245,84 +275,168 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
     return data;
   };
 
-  const initiatePayNow = async (regObj) => {
-    const regId = regObj?.registrationId || savedRegistration?.registrationId;
-    if (!regId) return;
-    setPayBusy(true);
-    try {
-      const res = await createMaruthamPaymentOrder(regId, payIdemKeyRef.current);
-      const order = res?.data?.order;
-      if (order) setPaymentOrder(order);
-      if (order && typeof order.checkoutUrl === 'string' && /^https:\/\//.test(order.checkoutUrl)) {
-        window.location.assign(order.checkoutUrl);
-        return;
-      }
-      setPayBanner(
-        res?.message ||
-          'Payment order is ready in PENDING state. Live bank checkout will launch once bank merchant credentials are configured.'
+  const openRazorpayCheckout = async (regObj, orderObj) => {
+    setBusyStage('checkout');
+    const sdkReady = await loadRazorpaySdk();
+    if (!sdkReady || !window.Razorpay) {
+      setBusyStage('');
+      setGlobalError(
+        'Could not load the Razorpay checkout SDK. Please check your internet connection and click REGISTER NOW to retry.'
       );
-    } finally {
-      setPayBusy(false);
+      return;
     }
+
+    const mobileDigits = form.mobile.replace(/\D/g, '');
+    const options = {
+      key: orderObj.keyId,
+      amount: orderObj.amountPaise || Math.round(Number(orderObj.amount || fee) * 100),
+      currency: orderObj.currency || 'INR',
+      name: 'MARUTHAM – Intelligent Farming',
+      description: `Registration Fee (₹${orderObj.amount || fee})`,
+      order_id: orderObj.orderId,
+      prefill: {
+        name: form.contactName.trim(),
+        email: form.email.trim().toLowerCase(),
+        contact: mobileDigits,
+      },
+      notes: {
+        registrationId: regObj.registrationId,
+      },
+      theme: {
+        color: '#0B1C2D',
+      },
+      modal: {
+        ondismiss: () => {
+          setBusyStage('');
+          setPayNotice(
+            'Payment was cancelled before completion. Your registration is not confirmed yet — click REGISTER NOW to retry payment.'
+          );
+          setSavedRegistration((prev) =>
+            prev
+              ? { ...prev, paymentStatus: 'CANCELLED', registrationStatus: 'CANCELLED' }
+              : prev
+          );
+          recordMaruthamPaymentFailure({
+            registrationId: regObj.registrationId,
+            orderId: orderObj.orderId,
+            status: 'CANCELLED',
+            reason: 'Participant closed payment checkout window.',
+          }).catch(() => {});
+        },
+      },
+      handler: async (response) => {
+        setGlobalError('');
+        setPayNotice('');
+        setBusyStage('verifying');
+        try {
+          const verifyRes = await verifyMaruthamPayment({
+            registrationId: regObj.registrationId,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+          const verified = verifyRes?.data?.registration;
+          const eventId = verifyRes?.data?.eventId || verified?.eventId;
+          if (
+            verifyRes?.success &&
+            verified &&
+            verified.registrationStatus === 'CONFIRMED' &&
+            verified.paymentStatus === 'SUCCESS' &&
+            eventId
+          ) {
+            try {
+              sessionStorage.setItem(`mv_contact_${eventId}`, mobileDigits);
+            } catch {}
+            setVerifiedRegistration({ ...verified, eventId });
+            setSavedRegistration({ ...verified, eventId });
+            scrollToTop();
+          } else {
+            throw new Error(
+              verifyRes?.message || 'Payment verification did not confirm registration.'
+            );
+          }
+        } catch (err) {
+          setGlobalError(
+            err?.response?.data?.message ||
+              err?.message ||
+              'Payment could not be verified by the server. Do not pay again if money was debited; use Check Payment Status.'
+          );
+          scrollToTop();
+        } finally {
+          setBusyStage('');
+        }
+      },
+    };
+
+    const rzp = new window.Razorpay(options);
+    rzp.on('payment.failed', (failureResp) => {
+      const desc =
+        failureResp?.error?.description || 'Payment failed at gateway. Please try again.';
+      setBusyStage('');
+      setGlobalError(`Payment failed: ${desc}`);
+      setPayNotice('Your registration is not confirmed. Click REGISTER NOW to retry payment.');
+      setSavedRegistration((prev) =>
+        prev ? { ...prev, paymentStatus: 'FAILED', registrationStatus: 'FAILED' } : prev
+      );
+      recordMaruthamPaymentFailure({
+        registrationId: regObj.registrationId,
+        orderId: orderObj.orderId,
+        status: 'FAILED',
+        reason: desc,
+      }).catch(() => {});
+      scrollToTop();
+    });
+
+    rzp.open();
   };
 
-  // Register Now -> validates all fields + saves registration (PENDING_PAYMENT)
+  // Single-button workflow: validate -> create/reuse registration + ₹250 order -> Razorpay checkout -> server verify -> success screen
   const handleRegisterNow = async (e) => {
     e.preventDefault();
+    if (busyStage) return;
     setGlobalError('');
     setLimitError('');
-    setPayBanner('');
+    setPayNotice('');
 
-    if (!validateAll()) {
+    if (!savedRegistration && !validateAll()) {
       setGlobalError('Please fill in all required fields and fix any highlighted errors.');
       scrollToTop();
       return;
     }
 
     try {
-      setSubmitting(true);
-      const saved = await persistRegistration();
-      setPayBanner(
-        `Registration saved (${saved.registrationId}) as PENDING PAYMENT. Click "Pay Now" to initiate payment when gateway credentials are active, or open your receipt.`
-      );
-    } catch (err) {
-      const apiErrs = err?.response?.data?.errors;
-      if (apiErrs && typeof apiErrs === 'object') setErrors(apiErrs);
-      setGlobalError(
-        err?.response?.data?.message || err?.message || 'Could not submit registration. Please try again.'
-      );
-      scrollToTop();
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  // Pay Now -> validates & saves registration first if needed, then creates/retrieves bank order
-  const handlePayNowClick = async () => {
-    setGlobalError('');
-    setLimitError('');
-    setPayBanner('');
-
-    try {
+      setBusyStage('saving');
       let currentReg = savedRegistration;
       if (!currentReg) {
-        if (!validateAll()) {
-          setGlobalError('Please complete all required fields before proceeding to payment.');
-          scrollToTop();
-          return;
-        }
-        setSubmitting(true);
         currentReg = await persistRegistration();
-        setSubmitting(false);
       }
-      await initiatePayNow(currentReg);
+
+      // Always create or retrieve authoritative server ₹250 order
+      const orderRes = await createMaruthamPaymentOrder(
+        currentReg.registrationId,
+        generateIdempotencyKey()
+      );
+      const order = orderRes?.data?.order || currentReg.paymentOrder;
+      if (order) setPaymentOrder(order);
+
+      if (order?.checkoutEnabled && order?.gateway === 'razorpay' && order?.keyId) {
+        await openRazorpayCheckout(currentReg, order);
+        return;
+      }
+
+      // Fail closed honestly when Razorpay credentials are not yet configured on server
+      setBusyStage('');
+      setPayNotice(
+        `Registration saved as PENDING PAYMENT (${currentReg.registrationId}). Live/Test Razorpay checkout will launch automatically once RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET are configured on the server.`
+      );
     } catch (err) {
-      setSubmitting(false);
-      setPayBusy(false);
+      setBusyStage('');
       const apiErrs = err?.response?.data?.errors;
       if (apiErrs && typeof apiErrs === 'object') setErrors(apiErrs);
       setGlobalError(
-        err?.response?.data?.message || err?.message || 'Could not initiate payment order. Please try again.'
+        err?.response?.data?.message ||
+          err?.message ||
+          'Could not initiate registration checkout. Please try again.'
       );
       scrollToTop();
     }
@@ -331,60 +445,94 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
   const handleCheckStatus = async () => {
     if (!savedRegistration?.registrationId || statusBusy) return;
     setStatusBusy(true);
-    setPayBanner('');
+    setPayNotice('');
+    setGlobalError('');
     try {
       const ref = paymentOrder?.orderId || savedRegistration.registrationId;
       const res = await getMaruthamPaymentStatus(ref);
       const d = res?.data;
       if (d) {
+        if (d.registrationStatus === 'CONFIRMED' && d.paymentStatus === 'SUCCESS' && d.eventId) {
+          const confirmedObj = {
+            ...savedRegistration,
+            eventId: d.eventId,
+            paymentStatus: d.paymentStatus,
+            registrationStatus: d.registrationStatus,
+            amount: d.amount || fee,
+            paymentOrderId: d.orderId || paymentOrder?.orderId,
+            contactName: form.contactName.trim() || savedRegistration.contactName,
+          };
+          setVerifiedRegistration(confirmedObj);
+          setSavedRegistration(confirmedObj);
+          scrollToTop();
+          return;
+        }
         setSavedRegistration((prev) => ({
           ...prev,
           eventId: d.eventId || prev.eventId,
           paymentStatus: d.paymentStatus,
           registrationStatus: d.registrationStatus,
         }));
-        setPayBanner(`Backend verified status: ${d.paymentStatus} (${d.registrationStatus}).`);
+        setPayNotice(`Verified backend status: ${d.paymentStatus} (${d.registrationStatus}).`);
       }
     } catch (err) {
-      setPayBanner(`Status check error: ${err?.response?.data?.message || err.message}`);
+      setPayNotice(`Status check error: ${err?.response?.data?.message || err.message}`);
     } finally {
       setStatusBusy(false);
     }
   };
 
   const handleReset = () => {
+    setVerifiedRegistration(null);
     setSavedRegistration(null);
     setPaymentOrder(null);
-    setPayBanner('');
+    setPayNotice('');
     setErrors({});
     setLimitError('');
     setGlobalError('');
+    setBusyStage('');
     setForm(createInitialForm());
     regIdemKeyRef.current = generateIdempotencyKey();
-    payIdemKeyRef.current = generateIdempotencyKey();
     scrollToTop();
   };
+
+  // Show Google Pay–style animated success screen STRICTLY after verified backend confirmation
+  if (verifiedRegistration && verifiedRegistration.eventId) {
+    return (
+      <div ref={topRef} className="mv-single-card mv-single-card--success">
+        <MaruthamSuccessScreen
+          registration={verifiedRegistration}
+          qrUrl={qrUrl}
+          showActions
+          onNewRegistration={handleReset}
+        />
+      </div>
+    );
+  }
 
   const selectedObjects = form.selectedEventIds
     .map((id) => eventsById.get(id))
     .filter(Boolean);
   const atLimit = form.selectedEventIds.length >= MAX_EVENTS;
-  const isConfirmedPaid = Boolean(
-    savedRegistration?.registrationStatus === 'CONFIRMED' &&
-      savedRegistration?.paymentStatus === 'SUCCESS' &&
-      savedRegistration?.eventId
-  );
+  const isBusy = Boolean(busyStage);
+  const buttonLabel =
+    busyStage === 'saving'
+      ? 'Initiating Secure Checkout...'
+      : busyStage === 'checkout'
+        ? 'Waiting for Payment...'
+        : busyStage === 'verifying'
+          ? 'Verifying Payment...'
+          : 'REGISTER NOW';
 
   const renderEventColumn = (title, placeholderLabel, list) => (
     <div className="mv-single-evcol">
       <label className="mv-single-evcol__title">{title}</label>
 
-      {/* Dropdown quick-selector synced cleanly with visible list below */}
       <select
         className="mv-single-evcol__select"
         aria-label={title}
         value=""
-        disabled={Boolean(savedRegistration)}
+        disabled={Boolean(savedRegistration) || isBusy}
         onChange={(e) => {
           if (e.target.value) toggleEvent(e.target.value);
         }}
@@ -400,7 +548,6 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
         })}
       </select>
 
-      {/* Always-visible bordered list box matching reference image */}
       <div className="mv-single-evcol__box" role="group" aria-label={`${title} options`}>
         {list.map((ev) => {
           const picked = form.selectedEventIds.includes(ev.id);
@@ -411,7 +558,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               type="button"
               role="checkbox"
               aria-checked={picked}
-              aria-disabled={locked || Boolean(savedRegistration)}
+              aria-disabled={locked || Boolean(savedRegistration) || isBusy}
               className={`mv-single-evitem ${picked ? 'is-selected' : ''} ${
                 locked ? 'is-limit-locked' : ''
               }`}
@@ -454,7 +601,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-contact-name"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.contactName}
                 onChange={(e) => updateField('contactName', e.target.value)}
                 placeholder="Enter student name"
@@ -467,7 +614,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-department"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.department}
                 onChange={(e) => updateField('department', e.target.value)}
                 placeholder="Enter department"
@@ -479,7 +626,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <label htmlFor="mv-year-study">Year *</label>
               <select
                 id="mv-year-study"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.yearOfStudy}
                 onChange={(e) => updateField('yearOfStudy', e.target.value)}
               >
@@ -498,7 +645,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
                 type="tel"
                 inputMode="numeric"
                 maxLength={10}
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.mobile}
                 onChange={(e) => updateField('mobile', e.target.value.replace(/\D/g, ''))}
                 placeholder="Enter 10-digit mobile number"
@@ -511,7 +658,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-email"
                 type="email"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.email}
                 onChange={(e) => updateField('email', e.target.value)}
                 placeholder="Enter email ID"
@@ -524,7 +671,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-college-name"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.collegeName}
                 onChange={(e) => updateField('collegeName', e.target.value)}
                 placeholder="Enter college name"
@@ -537,7 +684,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-city"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.city}
                 onChange={(e) => updateField('city', e.target.value)}
                 placeholder="Enter city"
@@ -550,7 +697,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-state"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.state}
                 onChange={(e) => updateField('state', e.target.value)}
                 placeholder="Enter state"
@@ -558,13 +705,12 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               {errors.state && <span className="mv-field__err">{errors.state}</span>}
             </div>
 
-            {/* Existing required & optional fields preserved cleanly */}
             <div className="mv-field">
               <label htmlFor="mv-college-id">College ID / Register Number *</label>
               <input
                 id="mv-college-id"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.collegeIdNumber}
                 onChange={(e) => updateField('collegeIdNumber', e.target.value)}
                 placeholder="Enter college ID number"
@@ -578,7 +724,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <label htmlFor="mv-gender">Gender</label>
               <select
                 id="mv-gender"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.gender}
                 onChange={(e) => updateField('gender', e.target.value)}
               >
@@ -593,7 +739,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-team-name"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.teamName}
                 onChange={(e) => updateField('teamName', e.target.value)}
                 placeholder="Enter team name if applicable"
@@ -605,7 +751,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <input
                 id="mv-faculty"
                 type="text"
-                disabled={Boolean(savedRegistration)}
+                disabled={Boolean(savedRegistration) || isBusy}
                 value={form.facultyInCharge}
                 onChange={(e) => updateField('facultyInCharge', e.target.value)}
                 placeholder="Staff coordinator name (if applicable)"
@@ -638,7 +784,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               {selectedObjects.map((ev) => (
                 <span key={ev.id} className="mv-single-picked-chip">
                   {ev.name}
-                  {!savedRegistration && (
+                  {!savedRegistration && !isBusy && (
                     <button
                       type="button"
                       aria-label={`Deselect ${ev.name}`}
@@ -686,7 +832,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  disabled={Boolean(savedRegistration)}
+                  disabled={Boolean(savedRegistration) || isBusy}
                   className={`mv-food-option ${selected ? 'is-selected' : ''}`}
                   onClick={() => updateField('foodPreference', opt.value)}
                 >
@@ -706,14 +852,13 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
           )}
         </section>
 
-        {/* 4. REGISTRATION SUMMARY & PAYMENT */}
+        {/* 4. REGISTRATION SUMMARY & CHECKOUT (SINGLE REGISTER NOW BUTTON) */}
         <section className="mv-single-sec mv-single-sec--last" aria-labelledby="mv-sec-summary">
           <h2 id="mv-sec-summary" className="mv-single-sec__heading">
             <CreditCard size={18} aria-hidden="true" />
-            REGISTRATION SUMMARY &amp; PAYMENT
+            REGISTRATION SUMMARY &amp; CHECKOUT
           </h2>
 
-          {/* Concise Live Summary */}
           <div className="mv-single-summary-rows">
             <div><small>Student</small><strong>{form.contactName || '—'}</strong></div>
             <div><small>College</small><strong>{form.collegeName || '—'}</strong></div>
@@ -728,13 +873,12 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
             </div>
           </div>
 
-          {/* Highlighted Amount Box matching reference screenshot */}
           <div className="mv-single-amount-box">
             <div>
-              <small className="mv-single-amount-box__label">Registration Amount</small>
+              <small className="mv-single-amount-box__label">Registration Fee (Razorpay Secure Checkout)</small>
               <div className="mv-single-amount-box__row">
-                <strong className="mv-single-amount-box__price">Rs. {fee}</strong>
-                <span className="mv-single-amount-box__tag">Fixed Fee: Rs. {fee}</span>
+                <strong className="mv-single-amount-box__price">₹{fee}</strong>
+                <span className="mv-single-amount-box__tag">Default Fee: ₹{fee}</span>
               </div>
             </div>
             <span className="mv-single-amount-box__note">
@@ -747,6 +891,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
               <label className="mv-rules-agree">
                 <input
                   type="checkbox"
+                  disabled={isBusy}
                   checked={form.acceptedRules}
                   onChange={(e) => {
                     updateField('acceptedRules', e.target.checked);
@@ -765,14 +910,16 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
             </>
           )}
 
-          {/* Post-Save / Payment Status Box (Pending Bank Gateway Credentials Notice) */}
+          {/* Pending / Retry Status Box — NEVER fakes payment success */}
           {savedRegistration && (
             <div className="mv-single-status-box">
               <div className="mv-single-status-box__top">
                 <div>
                   <span
                     className={`mv-status-pill ${
-                      isConfirmedPaid ? 'mv-status-pill--paid' : 'mv-status-pill--pending'
+                      ['FAILED', 'CANCELLED'].includes(savedRegistration.paymentStatus)
+                        ? 'mv-status-pill--failed'
+                        : 'mv-status-pill--pending'
                     }`}
                   >
                     <Clock size={14} aria-hidden="true" />
@@ -782,9 +929,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
                     Reference: <span style={{ fontFamily: 'monospace' }}>{savedRegistration.registrationId}</span>
                   </h3>
                   <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#475569' }}>
-                    {savedRegistration.eventId
-                      ? `Confirmed Event ID: ${savedRegistration.eventId}`
-                      : 'Permanent Event ID (e.g. MAR-2026-000001) is generated strictly after verified bank payment success.'}
+                    Your unique confirmed Registration ID (e.g. MAR-2026-000001) is generated strictly after verified server-side payment confirmation.
                   </p>
                 </div>
                 {qrUrl && (
@@ -799,18 +944,18 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
                 )}
               </div>
 
-              {!isConfirmedPaid && (
+              {paymentOrder && paymentOrder.gatewayMode === 'pending_credentials' && (
                 <div className="mv-info-banner" role="note" style={{ marginTop: 12, marginBottom: 10 }}>
                   <Info size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>
-                    <strong>Bank Payment Gateway Pending:</strong> Merchant credentials and API documentation are awaiting bank confirmation. No simulated payment is enabled; registrations remain <strong>PENDING_PAYMENT</strong> until trusted backend verification.
+                    <strong>Razorpay Credentials Pending:</strong> Configure <code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, and <code>RAZORPAY_WEBHOOK_SECRET</code> on the server to activate Test/Live checkout. No simulated payment is permitted.
                   </span>
                 </div>
               )}
 
-              {payBanner && (
+              {payNotice && (
                 <p style={{ margin: '8px 0 0', fontSize: 13.5, fontWeight: 600, color: '#003366' }}>
-                  {payBanner}
+                  {payNotice}
                 </p>
               )}
 
@@ -824,67 +969,50 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
             </div>
           )}
 
-          {/* Action Buttons: Register Now & Pay Now */}
+          {/* SINGLE PRIMARY BUTTON: REGISTER NOW */}
           <div className="mv-single-actions">
-            {!savedRegistration ? (
-              <>
-                <button
-                  type="submit"
-                  className="mv-btn mv-btn--navy mv-single-actions__main"
-                  disabled={submitting || payBusy}
-                >
-                  <ShieldCheck size={18} aria-hidden="true" />
-                  {submitting ? 'Saving Registration...' : 'Register Now'}
-                </button>
-                <button
-                  type="button"
-                  className="mv-btn mv-btn--primary mv-single-actions__pay"
-                  disabled={submitting || payBusy}
-                  onClick={handlePayNowClick}
-                >
-                  <CreditCard size={18} aria-hidden="true" />
-                  {payBusy ? 'Creating Order...' : `Pay Now (₹${fee})`}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <>
-                {!isConfirmedPaid && (
-                  <button
-                    type="button"
-                    className="mv-btn mv-btn--primary"
-                    disabled={payBusy}
-                    onClick={handlePayNowClick}
-                  >
-                    <CreditCard size={17} aria-hidden="true" />
-                    {payBusy ? 'Preparing Order...' : `Pay Now (Rs. ${fee})`}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="mv-btn mv-btn--outline-navy"
-                  disabled={statusBusy}
-                  onClick={handleCheckStatus}
-                >
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {statusBusy ? 'Checking...' : 'Check Payment Status'}
-                </button>
-                <Link
-                  to={`/marutham/receipt/${encodeURIComponent(savedRegistration.registrationId)}`}
-                  className="mv-btn mv-btn--navy"
-                >
-                  <FileText size={16} aria-hidden="true" /> View Receipt
-                </Link>
-                <button
-                  type="button"
-                  className="mv-btn mv-btn--outline-navy"
-                  onClick={handleReset}
-                >
-                  New Registration
-                </button>
-              </>
-            )}
+            <button
+              type="submit"
+              className="mv-btn mv-btn--primary mv-single-actions__sole"
+              disabled={isBusy}
+            >
+              {isBusy ? (
+                <Loader2 size={18} className="mv-spin" aria-hidden="true" />
+              ) : (
+                <ShieldCheck size={18} aria-hidden="true" />
+              )}
+              {buttonLabel}
+              {!isBusy && <ArrowRight size={17} aria-hidden="true" />}
+            </button>
           </div>
+
+          {savedRegistration && (
+            <div className="mv-single-secondary-actions">
+              <button
+                type="button"
+                className="mv-btn mv-btn--outline-navy"
+                disabled={statusBusy || isBusy}
+                onClick={handleCheckStatus}
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+                {statusBusy ? 'Checking...' : 'Check Payment Status'}
+              </button>
+              <Link
+                to={`/marutham/receipt/${encodeURIComponent(savedRegistration.registrationId)}`}
+                className="mv-btn mv-btn--navy"
+              >
+                <FileText size={16} aria-hidden="true" /> View Receipt
+              </Link>
+              <button
+                type="button"
+                className="mv-btn mv-btn--outline-navy"
+                disabled={isBusy}
+                onClick={handleReset}
+              >
+                Start Over
+              </button>
+            </div>
+          )}
         </section>
       </form>
     </div>

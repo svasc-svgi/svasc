@@ -1,21 +1,27 @@
 import React from 'react';
-import { Sprout, Droplets, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Trophy, ArrowRight } from 'lucide-react';
 import { MARUTHAM_CONFIG } from '../../config/maruthamConfig';
 import MaruthamStripeSplit from './MaruthamStripeSplit';
 
-const PILLAR_ICONS = [Sprout, Droplets, Sun];
-
+/**
+ * Event Prize Pool Promotion Section (replaces prior Intelligent Farming copy in-place).
+ * Preserves the exact 6-stripe SVG masked split layout, rounded border box, star icon,
+ * and Playfair Display heading typography while spotlighting the ₹2,00,000 grand prize pool.
+ */
 const MaruthamIntelligentFarming = () => {
-  const cfg = MARUTHAM_CONFIG.intelligentFarming;
+  const cfg = MARUTHAM_CONFIG.prizePromo;
 
   return (
     <MaruthamStripeSplit
       id="intelligent-farming"
       headingId="mv-farming-heading"
+      sectionClassName="mv-prize-section"
       variant="light"
       clipId="mvFarmingStripeMask"
       imageSrc={cfg.image}
       imageAlt={cfg.imageAlt}
+      imagePreserveAspectRatio="xMidYMax slice"
       svgAriaLabel={cfg.imageAlt}
       svgUnderlay={
         <g aria-hidden="true">
@@ -26,39 +32,40 @@ const MaruthamIntelligentFarming = () => {
             height="530"
             clipPath="url(#mvFarmingStripeMask)"
             fill="#0b1c2d"
-            opacity="0.08"
+            opacity="0.1"
           />
         </g>
       }
       kicker={cfg.kicker}
       heading={
         <>
-          MARUTHAM – <span>Intelligent Farming</span>
+          {cfg.headingPrefix} <span>{cfg.headingAccent}</span>
         </>
       }
-      lead={cfg.subtitle}
     >
-      <div className="mv-stripe-card__body">
-        {cfg.paragraphs.map((text, idx) => (
-          <p key={idx}>{text}</p>
-        ))}
+      {/* Grand Prize Pool Hero Display */}
+      <div className="mv-prize-callout" aria-label="Grand prize pool of two lakh rupees">
+        <span className="mv-prize-callout__icon" aria-hidden="true">
+          <Trophy size={26} strokeWidth={2.2} />
+        </span>
+        <div className="mv-prize-callout__nums">
+          <span className="mv-prize-callout__label">Total Cash Prize Pool</span>
+          <div className="mv-prize-callout__amount-row">
+            <strong className="mv-prize-callout__amount">{cfg.amountDisplay}</strong>
+            <span className="mv-prize-callout__sub">{cfg.amountSublabel}</span>
+          </div>
+        </div>
       </div>
 
-      <div className="mv-farming-pillars" aria-label="Agricultural heritage highlights">
-        {cfg.pillars.map((item, idx) => {
-          const Icon = PILLAR_ICONS[idx] || Sprout;
-          return (
-            <div key={item.title} className="mv-farming-pillar">
-              <span className="mv-farming-pillar__icon" aria-hidden="true">
-                <Icon size={17} />
-              </span>
-              <div>
-                <strong>{item.title}</strong>
-                <span>{item.detail}</span>
-              </div>
-            </div>
-          );
-        })}
+      <div className="mv-stripe-card__body">
+        <p className="mv-prize-copy">{cfg.paragraph}</p>
+        <p className="mv-prize-tagline">{cfg.closingLine}</p>
+      </div>
+
+      <div className="mv-prize-actions">
+        <Link to="/marutham/register" className="mv-btn mv-btn--primary">
+          {cfg.ctaLabel} <ArrowRight size={17} aria-hidden="true" />
+        </Link>
       </div>
     </MaruthamStripeSplit>
   );

@@ -42,15 +42,21 @@ const corsOptions = {
         return callback(null, true);
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Idempotency-Key', 'X-Registration-Contact'],
     credentials: true,
     optionsSuccessStatus: 200
 };
 
 app.use(cors(corsOptions));
 
-// Middleware
-app.use(express.json());
+// Middleware (capture rawBody bytes strictly for payment webhook HMAC verification)
+app.use(express.json({
+    verify: (req, res, buf) => {
+        if (req.originalUrl && req.originalUrl.includes('/marutham/payments/webhook')) {
+            req.rawBody = buf.toString('utf8');
+        }
+    },
+}));
 app.use(express.urlencoded({ extended: true }));
 
 // ─── Static Assets with long-term caching ───────────────────────────────────

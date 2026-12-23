@@ -13,7 +13,10 @@ const {
 } = require('../../services/marutham/settings.service');
 const {
     createPaymentOrder,
+    isGatewayConfigured,
+    verifyRazorpayPaymentSignature,
     verifyWebhookSignature,
+    verifyServerToServerPayment,
     getGatewayConfig,
 } = require('../../services/marutham/payment.service');
 const {
@@ -754,7 +757,91 @@ const createRegistration = async (req, res) => {
     }
 };
 
-// PUBLIC: Create or reuse PENDING payment order for "Pay Now" (never trusts browser amount)
+// Shared atomic confirmation helper: assigns ONE permanent Event ID strictly once (race/duplicate safe)
+const ensureConfirmedWithEventId = async ({
+    registrationId,
+    orderId,
+    transactionId = '',
+    gatewayReferenceId = '',
+    actor = 'payment_webhook',
+    verificationLabel = 'HMAC-SHA256 webhook',
+}) => {
+    const currentReg = await MaruthamRegistration.findOne({ registrationId }).lean();
+    if (!currentReg) return { notFound: true };
+    if (currentReg.eventId && currentReg.registrationStatus === 'CONFIRMED') {
+        return { registration: currentReg, eventId: currentReg.eventId, newlyAssigned: false };
+    }
+
+    if (!currentReg.eventId) {
+        const candidateEventId = await getNextEventId();
+        const atomicRes = await MaruthamRegistration.findOneAndUpdate(
+            { registrationId, eventId: { $exists: false } },
+            {
+                $set: {
+                    eventId: candidateEventId,
+                    registrationStatus: 'CONFIRMED',
+                    paymentStatus: 'SUCCESS',
+                    paymentOrderId: orderId || currentReg.paymentOrderId || '',
+                    transactionId: transactionId || currentReg.transactionId || '',
+                    gatewayReferenceId: gatewayReferenceId || currentReg.gatewayReferenceId || '',
+                    confirmedAt: new Date(),
+                },
+            },
+            { new: true }
+        );
+        if (atomicRes) {
+            await logMaruthamAudit({
+                registrationId,
+                eventId: atomicRes.eventId,
+                orderId,
+                action: 'EVENT_ID_GENERATED',
+                previousStatus: '',
+                newStatus: atomicRes.eventId,
+                actor: 'backend_counter',
+                message: `Generated permanent unique Event ID ${atomicRes.eventId}.`,
+            });
+            await logMaruthamAudit({
+                registrationId,
+                eventId: atomicRes.eventId,
+                orderId,
+                action: 'PAYMENT_VERIFIED_SUCCESS',
+                previousStatus: normalizePaymentStatus(currentReg.paymentStatus) || 'PENDING',
+                newStatus: 'SUCCESS',
+                actor,
+                message: `Payment verified via ${verificationLabel}; registration CONFIRMED.`,
+                meta: { transactionId },
+            });
+            sendRegistrationConfirmationEmail({
+                registration: atomicRes,
+                receiptUrl: `/marutham/receipt/${atomicRes.eventId || atomicRes.registrationId}`,
+            }).catch(() => {});
+            sendRegistrationConfirmationSms({ registration: atomicRes }).catch(() => {});
+            return { registration: atomicRes, eventId: atomicRes.eventId, newlyAssigned: true };
+        }
+    }
+
+    const existingFinal = await MaruthamRegistration.findOneAndUpdate(
+        { registrationId },
+        {
+            $set: {
+                registrationStatus: 'CONFIRMED',
+                paymentStatus: 'SUCCESS',
+                paymentOrderId: orderId || currentReg.paymentOrderId || '',
+                transactionId: transactionId || currentReg.transactionId || '',
+                gatewayReferenceId: gatewayReferenceId || currentReg.gatewayReferenceId || '',
+                confirmedAt: currentReg.confirmedAt || new Date(),
+            },
+        },
+        { new: true }
+    );
+    return {
+        registration: existingFinal,
+        eventId: existingFinal?.eventId || null,
+        newlyAssigned: false,
+    };
+};
+
+// PUBLIC: Create or reuse PENDING payment order (never trusts browser amount)
 const createPaymentOrderEndpoint = async (req, res) => {
     try {
         const registrationId = String(req.body?.registrationId || '').trim().toUpperCase();
@@ -778,6 +865,8 @@ const createPaymentOrderEndpoint = async (req, res) => {
             });
         }
 
+        const cfg = getGatewayConfig();
+        const razorpayReady = isGatewayConfigured();
         const existingPending = await MaruthamPayment.findOne({
             registrationId,
             status: 'PENDING',
@@ -785,16 +874,26 @@ const createPaymentOrderEndpoint = async (req, res) => {
             .sort({ createdAt: -1 })
             .lean();
 
-        if (existingPending) {
+        // Reuse existing PENDING order if it matches the active gateway mode (avoid duplicate Razorpay orders)
+        const canReusePending =
+            existingPending &&
+            (!razorpayReady || existingPending.gateway === 'razorpay');
+
+        if (canReusePending) {
+            const enrichedOrder = {
+                ...existingPending,
+                amountPaise: Math.round(Number(existingPending.amount) * 100),
+                keyId: razorpayReady ? cfg.keyId : null,
+                checkoutEnabled: Boolean(razorpayReady && existingPending.gateway === 'razorpay'),
+            };
             return res.status(200).json({
                 success: true,
                 idempotentReplay: true,
-                message:
-                    existingPending.gatewayMode === 'pending_credentials'
-                        ? 'Payment order is ready in PENDING state. Bank payment gateway activation is awaiting merchant credentials.'
-                        : 'Existing pending payment order returned.',
+                message: enrichedOrder.checkoutEnabled
+                    ? 'Existing Razorpay payment order returned.'
+                    : 'Payment order is ready in PENDING state. Razorpay credentials are not yet configured on the server.',
                 data: {
-                    order: existingPending,
+                    order: enrichedOrder,
                     registrationId: reg.registrationId,
                     registrationStatus: reg.registrationStatus || 'PENDING_PAYMENT',
                     paymentStatus: normalizePaymentStatus(reg.paymentStatus) || 'PENDING',
@@ -802,17 +901,22 @@ const createPaymentOrderEndpoint = async (req, res) => {
             });
         }
 
+        // Create a fresh order (supports retry after FAILED/CANCELLED or upgrade from pending_credentials)
+        const retryIdemKey =
+            idempotencyKey && !(await MaruthamPayment.exists({ idempotencyKey }))
+                ? idempotencyKey
+                : undefined;
         const order = await createPaymentOrder({
             registrationId,
             amount: reg.amount,
-            idempotencyKey: idempotencyKey || undefined,
+            idempotencyKey: retryIdemKey,
         });
 
         await MaruthamPayment.create({
             registrationRef: reg._id,
             registrationId,
             orderId: order.orderId,
-            ...(idempotencyKey ? { idempotencyKey } : {}),
+            ...(retryIdemKey ? { idempotencyKey: retryIdemKey } : {}),
             amount: order.amount,
             currency: order.currency,
             status: order.status,
@@ -825,6 +929,7 @@ const createPaymentOrderEndpoint = async (req, res) => {
             { registrationId },
             {
                 $set: {
+                    registrationStatus: 'PENDING_PAYMENT',
                     paymentStatus: 'PENDING',
                     paymentOrderId: order.orderId,
                     paymentGatewayMode: order.gatewayMode,
@@ -838,22 +943,264 @@ const createPaymentOrderEndpoint = async (req, res) => {
             action: 'PAYMENT_ORDER_CREATED',
             previousStatus: normalizePaymentStatus(reg.paymentStatus) || 'NOT_INITIATED',
             newStatus: 'PENDING',
-            actor: 'pay_now',
-            message: `Pay Now order created in mode: ${order.gatewayMode} (INR ${order.amount}).`,
+            actor: 'register_now',
+            message: `Payment order created in mode: ${order.gatewayMode} (INR ${order.amount}).`,
         });
 
         return res.status(201).json({
             success: true,
             idempotentReplay: false,
-            message:
-                order.gatewayMode === 'pending_credentials'
-                    ? 'Payment order is ready in PENDING state. Bank payment gateway activation is awaiting merchant credentials.'
-                    : 'Payment order created.',
+            message: order.checkoutEnabled
+                ? 'Razorpay payment order created.'
+                : 'Payment gateway credentials are not yet configured on the server.',
             data: {
                 order,
                 registrationId,
-                registrationStatus: reg.registrationStatus || 'PENDING_PAYMENT',
+                registrationStatus: 'PENDING_PAYMENT',
                 paymentStatus: 'PENDING',
+            },
+        });
+    } catch (error) {
+        return res.status(error.status || 500).json({ success: false, message: error.message });
+    }
+};
+
+// PUBLIC: Server-side Razorpay checkout verification (HMAC-SHA256 + Razorpay API check)
+const verifyPaymentEndpoint = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        if (!isGatewayConfigured()) {
+            return res.status(503).json({
+                success: false,
+                message:
+                    'Payment gateway is not configured on the server. Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET.',
+            });
+        }
+
+        const orderId = String(req.body?.razorpay_order_id || req.body?.orderId || '').trim();
+        const paymentId = String(req.body?.razorpay_payment_id || req.body?.paymentId || '').trim();
+        const signature = String(req.body?.razorpay_signature || req.body?.signature || '').trim();
+        const requestedRegId = String(req.body?.registrationId || '').trim().toUpperCase();
+
+        if (!orderId || !paymentId || !signature) {
+            return res.status(400).json({
+                success: false,
+                message: 'Missing payment verification fields (orderId, paymentId, signature).',
+            });
+        }
+
+        const existingPayment = await MaruthamPayment.findOne({ orderId }).lean();
+        if (!existingPayment) {
+            return res.status(404).json({ success: false, message: 'Payment order not found.' });
+        }
+        if (requestedRegId && existingPayment.registrationId !== requestedRegId) {
+            return res.status(403).json({
+                success: false,
+                message: 'Payment order does not belong to this registration.',
+            });
+        }
+
+        // Prevent transaction ID reuse across separate orders
+        const otherTxn = await MaruthamPayment.findOne({
+            transactionId: paymentId,
+            orderId: { $ne: orderId },
+        }).lean();
+        if (otherTxn) {
+            return res.status(409).json({
+                success: false,
+                message: 'Payment reference is already associated with another order.',
+            });
+        }
+
+        // Step 1: Verify cryptographic HMAC-SHA256 checkout signature
+        const sigCheck = verifyRazorpayPaymentSignature({ orderId, paymentId, signature });
+        if (!sigCheck.valid) {
+            await logMaruthamAudit({
+                registrationId: existingPayment.registrationId,
+                orderId,
+                action: 'PAYMENT_SIGNATURE_FAILED',
+                previousStatus: existingPayment.status,
+                newStatus: existingPayment.status,
+                actor: 'payment_verify',
+                message: sigCheck.reason,
+                meta: { paymentId },
+            });
+            return res.status(401).json({ success: false, message: sigCheck.reason });
+        }
+
+        // Idempotent replay when already confirmed
+        if (existingPayment.status === 'SUCCESS') {
+            const ensured = await ensureConfirmedWithEventId({
+                registrationId: existingPayment.registrationId,
+                orderId,
+                transactionId: paymentId,
+                gatewayReferenceId: existingPayment.gatewayReferenceId || '',
+                actor: 'payment_verify',
+                verificationLabel: 'idempotent verify replay',
+            });
+            return res.status(200).json({
+                success: true,
+                idempotent: true,
+                message: 'Payment already verified and registration confirmed.',
+                data: {
+                    registration: ensured.registration,
+                    eventId: ensured.eventId,
+                },
+            });
+        }
+
+        // Step 2: Independent server-to-server lookup at Razorpay API
+        const s2s = await verifyServerToServerPayment({
+            orderId,
+            paymentId,
+            expectedAmount: existingPayment.amount,
+        });
+        if (!s2s.verified) {
+            if (s2s.status === 'FAILED') {
+                await MaruthamPayment.updateOne(
+                    { orderId },
+                    {
+                        $set: {
+                            status: 'FAILED',
+                            transactionId: paymentId,
+                            notes: s2s.reason,
+                        },
+                    }
+                );
+                await MaruthamRegistration.updateOne(
+                    { registrationId: existingPayment.registrationId, registrationStatus: { $ne: 'CONFIRMED' } },
+                    { $set: { registrationStatus: 'FAILED', paymentStatus: 'FAILED' } }
+                );
+            }
+            await logMaruthamAudit({
+                registrationId: existingPayment.registrationId,
+                orderId,
+                action: 'PAYMENT_S2S_VERIFICATION_FAILED',
+                previousStatus: existingPayment.status,
+                newStatus: s2s.status || existingPayment.status,
+                actor: 'payment_verify',
+                message: s2s.reason,
+                meta: { paymentId },
+            });
+            return res.status(400).json({
+                success: false,
+                message: s2s.reason || 'Payment could not be verified with the gateway.',
+            });
+        }
+
+        // Both signature and server-to-server API verification passed
+        await MaruthamPayment.findOneAndUpdate(
+            { orderId },
+            {
+                $set: {
+                    status: 'SUCCESS',
+                    transactionId: s2s.transactionId || paymentId,
+                    gatewayReferenceId: s2s.gatewayReferenceId || '',
+                    verificationMethod: 'razorpay_signature_and_api',
+                    verifiedAt: new Date(),
+                    notes: `Verified via HMAC-SHA256 signature and Razorpay API (${s2s.method || 'online'}).`,
+                },
+            },
+            { new: true }
+        );
+
+        const ensured = await ensureConfirmedWithEventId({
+            registrationId: existingPayment.registrationId,
+            orderId,
+            transactionId: s2s.transactionId || paymentId,
+            gatewayReferenceId: s2s.gatewayReferenceId || '',
+            actor: 'payment_verify',
+            verificationLabel: 'Razorpay HMAC signature & API verification',
+        });
+
+        if (ensured.notFound) {
+            return res.status(404).json({ success: false, message: 'Registration not found.' });
+        }
+
+        return res.status(200).json({
+            success: true,
+            idempotent: !ensured.newlyAssigned,
+            message: 'Payment verified and registration confirmed.',
+            data: {
+                registration: ensured.registration,
+                eventId: ensured.eventId,
+            },
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// PUBLIC: Record client-reported checkout failure or dismissal (NEVER marks paid/confirmed)
+const recordPaymentFailureEndpoint = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const registrationId = String(req.body?.registrationId || '').trim().toUpperCase();
+        const orderId = String(req.body?.orderId || '').trim();
+        const rawStatus = String(req.body?.status || 'FAILED').trim().toUpperCase();
+        const reason = String(req.body?.reason || '').trim().slice(0, 260);
+        const nextStatus = rawStatus === 'CANCELLED' ? 'CANCELLED' : 'FAILED';
+
+        if (!orderId && !registrationId) {
+            return res.status(400).json({ success: false, message: 'orderId or registrationId is required.' });
+        }
+
+        const payment = orderId
+            ? await MaruthamPayment.findOne({ orderId }).lean()
+            : await MaruthamPayment.findOne({ registrationId }).sort({ createdAt: -1 }).lean();
+
+        if (!payment) {
+            return res.status(404).json({ success: false, message: 'Payment record not found.' });
+        }
+        if (payment.status === 'SUCCESS') {
+            return res.status(200).json({
+                success: true,
+                ignored: true,
+                message: 'Verified SUCCESS payment cannot be marked failed or cancelled.',
+            });
+        }
+
+        await MaruthamPayment.updateOne(
+            { _id: payment._id, status: { $in: ['NOT_INITIATED', 'PENDING'] } },
+            {
+                $set: {
+                    status: nextStatus,
+                    notes: reason || `Checkout ${nextStatus.toLowerCase()} by user or gateway.`,
+                },
+            }
+        );
+
+        await MaruthamRegistration.updateOne(
+            {
+                registrationId: payment.registrationId,
+                registrationStatus: { $ne: 'CONFIRMED' },
+                paymentStatus: { $ne: 'SUCCESS' },
+            },
+            {
+                $set: {
+                    registrationStatus: nextStatus === 'CANCELLED' ? 'CANCELLED' : 'FAILED',
+                    paymentStatus: nextStatus,
+                },
+            }
+        );
+
+        await logMaruthamAudit({
+            registrationId: payment.registrationId,
+            orderId: payment.orderId,
+            action: `PAYMENT_CHECKOUT_${nextStatus}`,
+            previousStatus: payment.status,
+            newStatus: nextStatus,
+            actor: 'checkout_client',
+            message: reason || `Checkout reported ${nextStatus}.`,
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                registrationId: payment.registrationId,
+                orderId: payment.orderId,
+                paymentStatus: nextStatus,
+                registrationStatus: nextStatus === 'CANCELLED' ? 'CANCELLED' : 'FAILED',
             },
         });
     } catch (error) {
@@ -907,17 +1254,44 @@ const getPaymentStatusEndpoint = async (req, res) => {
     }
 };
 
-// PUBLIC: Server-side webhook verification endpoint (ready for bank gateway credentials)
+// PUBLIC: Server-side webhook verification endpoint (supports Razorpay rawBody + generic HMAC payloads)
 const handlePaymentWebhook = async (req, res) => {
     try {
-        const sig = req.headers['x-gateway-signature'] || req.headers['x-razorpay-signature'] || '';
-        const check = verifyWebhookSignature(req.body, sig);
+        const sig = req.headers['x-razorpay-signature'] || req.headers['x-gateway-signature'] || '';
+        const rawPayload = req.rawBody || req.body;
+        const check = verifyWebhookSignature(rawPayload, sig);
         if (!check.valid) {
             return res.status(401).json({ success: false, message: check.reason });
         }
 
-        const { orderId, amount: rawAmount, transactionId, gatewayReferenceId, status: rawStatus } = req.body || {};
-        const status = normalizePaymentStatus(rawStatus);
+        // Normalize both Razorpay webhook shape (`event` + `payload.payment.entity`) and generic shape
+        const body = req.body || {};
+        let orderId = '';
+        let amountInr;
+        let transactionId = '';
+        let gatewayReferenceId = '';
+        let status = '';
+
+        if (body.event && body.payload?.payment?.entity) {
+            const entity = body.payload.payment.entity;
+            orderId = String(entity.order_id || '').trim();
+            amountInr = entity.amount !== undefined ? Number(entity.amount) / 100 : undefined;
+            transactionId = String(entity.id || '').trim();
+            gatewayReferenceId = String(
+                entity.acquirer_data?.bank_transaction_id || entity.acquirer_data?.rrn || ''
+            ).trim();
+            if (body.event === 'payment.captured' || body.event === 'order.paid') status = 'SUCCESS';
+            else if (body.event === 'payment.failed') status = 'FAILED';
+            else if (body.event === 'refund.processed') status = 'REFUNDED';
+            else return res.status(200).json({ success: true, ignored: true, message: `Event ${body.event} acknowledged.` });
+        } else {
+            orderId = String(body.orderId || '').trim();
+            amountInr = body.amount !== undefined ? Number(body.amount) : undefined;
+            transactionId = body.transactionId ? String(body.transactionId).trim() : '';
+            gatewayReferenceId = body.gatewayReferenceId ? String(body.gatewayReferenceId).trim() : '';
+            status = normalizePaymentStatus(body.status);
+        }
+
         if (!orderId || !['SUCCESS', 'FAILED', 'CANCELLED', 'REFUNDED'].includes(status)) {
             return res.status(400).json({ success: false, message: 'Invalid webhook payload.' });
         }
@@ -926,14 +1300,14 @@ const handlePaymentWebhook = async (req, res) => {
         if (!existingPayment) {
             return res.status(404).json({ success: false, message: 'Payment order not found.' });
         }
-        if (rawAmount !== undefined && Number(rawAmount) !== Number(existingPayment.amount)) {
+        if (amountInr !== undefined && Math.round(amountInr * 100) !== Math.round(Number(existingPayment.amount) * 100)) {
             return res.status(400).json({
                 success: false,
                 message: 'Webhook amount does not match server order amount.',
             });
         }
 
-        const cleanTxnId = transactionId ? String(transactionId).trim() : '';
+        const cleanTxnId = transactionId;
 
         // Check transactionId collision across different orders
         if (cleanTxnId) {
@@ -949,71 +1323,19 @@ const handlePaymentWebhook = async (req, res) => {
             }
         }
 
-        // Helper: atomically confirms registration and assigns ONE permanent Event ID (crash/race-safe)
-        const ensureConfirmedWithEventId = async (regId, txnId, gwRef) => {
-            const currentReg = await MaruthamRegistration.findOne({ registrationId: regId }).lean();
-            if (!currentReg) return { notFound: true };
-            if (currentReg.eventId && currentReg.registrationStatus === 'CONFIRMED') {
-                return { registration: currentReg, eventId: currentReg.eventId, newlyAssigned: false };
-            }
-
-            if (!currentReg.eventId) {
-                const candidateEventId = await getNextEventId();
-                const atomicRes = await MaruthamRegistration.findOneAndUpdate(
-                    { registrationId: regId, eventId: { $exists: false } },
-                    {
-                        $set: {
-                            eventId: candidateEventId,
-                            registrationStatus: 'CONFIRMED',
-                            paymentStatus: 'SUCCESS',
-                            transactionId: txnId || currentReg.transactionId || '',
-                            gatewayReferenceId: gwRef || currentReg.gatewayReferenceId || '',
-                            confirmedAt: new Date(),
-                        },
-                    },
-                    { new: true }
-                );
-                if (atomicRes) {
-                    await logMaruthamAudit({
-                        registrationId: regId,
-                        eventId: atomicRes.eventId,
-                        orderId,
-                        action: 'EVENT_ID_GENERATED',
-                        previousStatus: '',
-                        newStatus: atomicRes.eventId,
-                        actor: 'backend_counter',
-                        message: `Generated permanent unique Event ID ${atomicRes.eventId}.`,
-                    });
-                    return { registration: atomicRes, eventId: atomicRes.eventId, newlyAssigned: true };
-                }
-            }
-
-            const existingFinal = await MaruthamRegistration.findOneAndUpdate(
-                { registrationId: regId },
-                {
-                    $set: {
-                        registrationStatus: 'CONFIRMED',
-                        paymentStatus: 'SUCCESS',
-                        transactionId: txnId || currentReg.transactionId || '',
-                        gatewayReferenceId: gwRef || currentReg.gatewayReferenceId || '',
-                        confirmedAt: currentReg.confirmedAt || new Date(),
-                    },
-                },
-                { new: true }
-            );
-            return {
-                registration: existingFinal,
-                eventId: existingFinal?.eventId || null,
-                newlyAssigned: false,
-            };
-        };
-
         // Idempotency: if already verified as SUCCESS, ensure Event ID exists and return without double-processing
         if (existingPayment.status === 'SUCCESS' && status === 'SUCCESS') {
-            const ensured = await ensureConfirmedWithEventId(
-                existingPayment.registrationId,
-                cleanTxnId,
-                gatewayReferenceId
+            const ensured = await ensureConfirmedWithEventId({
+                registrationId: existingPayment.registrationId,
+                orderId,
+                transactionId: cleanTxnId,
+                gatewayReferenceId,
+                actor: 'payment_webhook',
+                verificationLabel: 'idempotent webhook replay',
+            });
+            await MaruthamPayment.updateOne(
+                { orderId },
+                { $set: { webhookVerified: true, webhookPayload: body } }
             );
             await logMaruthamAudit({
                 registrationId: existingPayment.registrationId,
@@ -1049,7 +1371,7 @@ const handlePaymentWebhook = async (req, res) => {
             webhookVerified: true,
             verificationMethod: 'hmac_webhook',
             verifiedAt: new Date(),
-            webhookPayload: req.body,
+            webhookPayload: body,
         };
         if (cleanTxnId) paymentUpdate.transactionId = cleanTxnId;
 
@@ -1061,50 +1383,28 @@ const handlePaymentWebhook = async (req, res) => {
 
         let updatedRegistration;
         if (status === 'SUCCESS') {
-            const ensured = await ensureConfirmedWithEventId(
-                payment.registrationId,
-                cleanTxnId,
-                gatewayReferenceId
-            );
+            const ensured = await ensureConfirmedWithEventId({
+                registrationId: payment.registrationId,
+                orderId,
+                transactionId: cleanTxnId,
+                gatewayReferenceId,
+                actor: 'payment_webhook',
+                verificationLabel: 'HMAC-SHA256 webhook',
+            });
             if (ensured.notFound) {
                 return res.status(404).json({ success: false, message: 'Registration not found.' });
-            }
-            updatedRegistration = ensured.registration;
-            const finalEventId = ensured.eventId;
-
-            if (ensured.newlyAssigned) {
-                await logMaruthamAudit({
-                    registrationId: payment.registrationId,
-                    eventId: finalEventId || '',
-                    orderId,
-                    action: 'PAYMENT_VERIFIED_SUCCESS',
-                    previousStatus: existingPayment.status,
-                    newStatus: 'SUCCESS',
-                    actor: 'payment_webhook',
-                    message: 'Payment verified via HMAC-SHA256 webhook; registration CONFIRMED.',
-                    meta: { transactionId: cleanTxnId },
-                });
-
-                if (updatedRegistration) {
-                    sendRegistrationConfirmationEmail({
-                        registration: updatedRegistration,
-                        receiptUrl: `/marutham/receipt/${updatedRegistration.eventId || updatedRegistration.registrationId}`,
-                    }).catch(() => {});
-                    sendRegistrationConfirmationSms({ registration: updatedRegistration }).catch(() => {});
-                }
             }
 
             return res.status(200).json({
                 success: true,
-                eventId: finalEventId || null,
+                eventId: ensured.eventId || null,
                 idempotent: !ensured.newlyAssigned,
                 message: 'Payment verified and registration confirmed.',
             });
         }
 
         // FAILED / CANCELLED / REFUNDED
-        const nextRegStatus =
-            status === 'FAILED' ? 'FAILED' : 'CANCELLED';
+        const nextRegStatus = status === 'FAILED' ? 'FAILED' : 'CANCELLED';
         updatedRegistration = await MaruthamRegistration.findOneAndUpdate(
             { registrationId: payment.registrationId },
             {
@@ -1777,6 +2077,8 @@ module.exports = {
     getCelebrity,
     createRegistration,
     createPaymentOrderEndpoint,
+    verifyPaymentEndpoint,
+    recordPaymentFailureEndpoint,
     getPaymentStatusEndpoint,
     handlePaymentWebhook,
     getReceipt,

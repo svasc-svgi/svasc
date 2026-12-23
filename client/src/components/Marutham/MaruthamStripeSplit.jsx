@@ -26,6 +26,7 @@ const MaruthamStripeSplit = ({
   clipId,
   imageSrc,
   imageAlt = '',
+  imagePreserveAspectRatio = 'xMidYMid slice',
   svgAriaLabel,
   svgDefs = null,
   svgUnderlay = null,
@@ -86,7 +87,7 @@ const MaruthamStripeSplit = ({
                     width="600"
                     height="530"
                     clipPath={`url(#${clipId})`}
-                    preserveAspectRatio="xMidYMid slice"
+                    preserveAspectRatio={imagePreserveAspectRatio}
                   />
                 )}
 

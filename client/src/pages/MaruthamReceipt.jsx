@@ -11,8 +11,9 @@ import {
   XCircle,
   CreditCard,
 } from 'lucide-react';
-import { getMaruthamReceipt, createMaruthamPaymentOrder } from '../services/maruthamService';
+import { getMaruthamReceipt } from '../services/maruthamService';
 import { MARUTHAM_CONFIG } from '../config/maruthamConfig';
+import MaruthamSuccessScreen from '../components/Marutham/MaruthamSuccessScreen';
 import svascLogo from '../components/Home/SVCAS-Logo.jpg';
 import './Marutham.css';
 
@@ -38,39 +39,6 @@ const MaruthamReceipt = () => {
   const [verifyInput, setVerifyInput] = useState('');
   const [verifyErr, setVerifyErr] = useState('');
   const [verifying, setVerifying] = useState(false);
-  const [payBusy, setPayBusy] = useState(false);
-  const [payNote, setPayNote] = useState('');
-
-  const handlePayNowReceipt = async () => {
-    const regId = data?.registration?.registrationId;
-    if (!regId || payBusy) return;
-    setPayNote('');
-    try {
-      setPayBusy(true);
-      const res = await createMaruthamPaymentOrder(regId);
-      const order = res?.data?.order;
-      if (order && typeof order.checkoutUrl === 'string' && /^https:\/\//.test(order.checkoutUrl)) {
-        window.location.assign(order.checkoutUrl);
-        return;
-      }
-      setPayNote(
-        res?.message ||
-          'Payment order is ready in PENDING state. Bank payment gateway activation is awaiting merchant credentials.'
-      );
-      let savedContact = '';
-      try {
-        savedContact =
-          sessionStorage.getItem(`mv_contact_${regId}`) ||
-          sessionStorage.getItem(`mv_contact_${String(id || '').toUpperCase()}`) ||
-          '';
-      } catch {}
-      await loadRecord(savedContact);
-    } catch (err) {
-      setPayNote(err?.response?.data?.message || err?.message || 'Could not create payment order.');
-    } finally {
-      setPayBusy(false);
-    }
-  };
 
   const loadRecord = useCallback(async (contactValue = '') => {
     try {
@@ -211,31 +179,7 @@ const MaruthamReceipt = () => {
 
             {/* PREMIUM SUCCESS ANIMATION — SHOWN ONLY AFTER VERIFIED PAYMENT SUCCESS */}
             {isConfirmedPaid && (
-              <div className="mv-success-hero">
-                <div className="mv-success-rings" aria-hidden="true">
-                  <div className="mv-success-pulse" />
-                  <svg className="mv-success-svg" viewBox="0 0 100 100">
-                    <circle className="mv-success-circle" cx="50" cy="50" r="45" />
-                    <path className="mv-success-check" d="M30 52 L44 66 L72 36" />
-                  </svg>
-                </div>
-
-                <img
-                  src={svascLogo}
-                  alt="SVASC College Emblem"
-                  className="mv-success-logo"
-                />
-
-                <h1 className="mv-success-title">CONGRATULATIONS!</h1>
-                <p className="mv-success-msg">
-                  Your registration for MARUTHAM – National Level Inter-College Meet has been successfully confirmed. We look forward to welcoming you!
-                </p>
-
-                <div className="mv-event-id-box">
-                  <small>Permanent Unique Event ID</small>
-                  <strong>{reg.eventId}</strong>
-                </div>
-              </div>
+              <MaruthamSuccessScreen registration={reg} qrUrl={qrUrl} showActions={false} />
             )}
 
             {/* HONEST PENDING / FAILED BANNER — NEVER FAKES SUCCESS */}
@@ -255,25 +199,15 @@ const MaruthamReceipt = () => {
                 </h2>
                 <p style={{ margin: 0, fontSize: 14.5 }}>
                   {isFailedOrCancelled
-                    ? 'Your payment was not completed. Please contact the event coordinators if money was debited.'
-                    : 'Online payment gateway activation is currently pending bank merchant credentials. Your unique permanent Event ID (e.g., MAR-2026-000001) and confirmation certificate will be generated automatically only after verified payment completion.'}
+                    ? 'Your payment was not completed. Please return to the registration page to retry or contact the coordinators if money was debited.'
+                    : 'Your unique confirmed Registration ID (e.g., MAR-2026-000001) and confirmation certificate will be generated automatically only after verified server-side payment confirmation.'}
                 </p>
-                {!isFailedOrCancelled && (
-                  <div className="no-print" style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="mv-btn mv-btn--primary"
-                      disabled={payBusy}
-                      onClick={handlePayNowReceipt}
-                    >
-                      <CreditCard size={17} aria-hidden="true" />
-                      {payBusy ? 'Preparing Order...' : `Pay Now (Rs. ${reg.amount || 250})`}
-                    </button>
-                    {payNote && (
-                      <span style={{ fontSize: 13.5, fontWeight: 600, color: '#0b1c2d' }}>{payNote}</span>
-                    )}
-                  </div>
-                )}
+                <div className="no-print" style={{ marginTop: 14 }}>
+                  <Link to="/marutham/register" className="mv-btn mv-btn--primary">
+                    <CreditCard size={17} aria-hidden="true" />
+                    Return to Registration Page
+                  </Link>
+                </div>
               </div>
             )}
 

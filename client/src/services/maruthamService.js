@@ -25,6 +25,12 @@ export const createMaruthamPaymentOrder = (registrationId, idempotencyKey) =>
     { headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {} }
   );
 
+export const verifyMaruthamPayment = (payload) =>
+  apiClient.post('/marutham/payments/verify', payload);
+
+export const recordMaruthamPaymentFailure = (payload) =>
+  apiClient.post('/marutham/payments/failure', payload);
+
 export const getMaruthamPaymentStatus = (ref) =>
   apiClient.get(`/marutham/payments/status/${encodeURIComponent(ref)}?t=${Date.now()}`);
 

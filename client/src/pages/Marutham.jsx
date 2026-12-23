@@ -508,7 +508,7 @@ const Marutham = () => {
       <nav className="mv-subnav" aria-label="Marutham page sections">
         <div className="mv-container mv-subnav__inner">
           <a href="#about" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>About</a>
-          <a href="#intelligent-farming" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('intelligent-farming'); }}>Intelligent Farming</a>
+          <a href="#intelligent-farming" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('intelligent-farming'); }}>Prize Pool</a>
           <a href="#events" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('events'); }}>Events ({events.length})</a>
           <a href="#marutham-cta" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('marutham-cta'); }}>Register</a>
           <a href="#celebrity-reveal" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('celebrity-reveal'); }}>Celebrity Reveal</a>

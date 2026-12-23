@@ -55,32 +55,18 @@ export const MARUTHAM_CONFIG = {
   aboutParagraph:
     "Marutham – Vibrance 27 is a fun-filled inter-collegiate cultural fest that gives students a platform to showcase their hidden talents and experience a sense of freedom. It is organised by Shree Venkateshwara Arts and Science (Co-Education) College on January 29, 2027. The fest features numerous competitions, exciting cash prizes and recognition for the winners, bringing together talented students from many institutions in a competitive yet friendly environment.",
 
-  intelligentFarming: {
-    kicker: 'Sangam Heritage · Smart Earth',
-    heading: 'MARUTHAM – Intelligent Farming',
-    subtitle:
-      'Rooted in the fertile agricultural plains of classical Tamil tradition and guided by sustainable innovation.',
-    image: '/marutham/intelligent-farming.jpg',
-    imageAlt:
-      'Vibrant sunlit paddy fields with solar-powered soil sensing and precision irrigation reflecting Marutham intelligent farming heritage',
-    paragraphs: [
-      'In classical Tamil Sangam heritage, Marutham symbolises lush river-fed agricultural plains, thriving cultivation, and harmony between community and nature — a spirit closely echoed in the verdant rural surroundings of Gobichettipalayam.',
-      'Intelligent Farming brings mindful soil care, efficient water stewardship, and eco-conscious agricultural innovation together — celebrating sustainability alongside cultural creativity at Marutham – Vibrance 27.',
-    ],
-    pillars: [
-      {
-        title: 'Fertile Plains Heritage',
-        detail: 'Inspired by timeless Tamil agricultural harmony',
-      },
-      {
-        title: 'Water & Soil Stewardship',
-        detail: 'Mindful irrigation and ecological balance',
-      },
-      {
-        title: 'Sustainable Growth',
-        detail: 'Blending tradition with modern awareness',
-      },
-    ],
+  prizePromo: {
+    kicker: 'Grand Event Prize Pool',
+    headingPrefix: 'Compete,',
+    headingAccent: 'Innovate & Win!',
+    amountDisplay: '₹2,00,000',
+    amountSublabel: '(2 Lakhs)',
+    image: '/marutham/prize-winners.jpg',
+    imageAlt: 'Happy student winners celebrating and holding golden trophies on stage',
+    paragraph:
+      'MARUTHAM – Intelligent Farming brings you an exciting opportunity to showcase your innovative ideas and farming solutions. Participate in the event and stand a chance to win prizes from our grand prize pool of ₹2,00,000!',
+    closingLine: 'Celebrate innovation. Showcase your talent. Become a winner!',
+    ctaLabel: 'REGISTER NOW',
   },
 
   yearsOfStudy: [
