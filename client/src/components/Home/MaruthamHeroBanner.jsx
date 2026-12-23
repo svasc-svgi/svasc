@@ -1,69 +1,111 @@
-import React from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, ArrowRight } from 'lucide-react';
-import svascLogo from './SVCAS-Logo.jpg';
 import './MaruthamHeroBanner.css';
 
+const BANNER_SLIDES = [
+  {
+    id: 'prize-money',
+    desktopSrc: '/marutham/banners/marutham-banner-1-desktop.jpg',
+    mobileSrc: '/marutham/banners/marutham-banner-1-mobile.jpg',
+    alt: 'MARUTHAM – Intelligent Farming by Shree Venkateshwara Arts & Science (Co-Education) College: Up to ₹2,00,000 Prize Money! Showcase Your Innovation. Compete with the Best. Win Big! Register Now.',
+  },
+  {
+    id: 'event-date',
+    desktopSrc: '/marutham/banners/marutham-banner-2-desktop.jpg',
+    mobileSrc: '/marutham/banners/marutham-banner-2-mobile.jpg',
+    alt: 'MARUTHAM – Intelligent Farming by Shree Venkateshwara Arts & Science (Co-Education) College: January 29 — Participate in Up to 3 Events! One Student. Three Opportunities. Unlimited Innovation! Register Now.',
+  },
+];
+
+const SLIDE_INTERVAL_MS = 3000;
+
 /**
- * Permanent promotional banner integrated inside the Home Page Hero Section.
- * Completely independent of MaruthamPopup state, localStorage, or sessionStorage.
- * Entire banner (including the REGISTER NOW CTA) navigates to `/marutham`.
+ * Pure image-based automatic promotional banner slider integrated into the
+ * Home Page Hero Section (VIT reference style).
+ * - Alternates Banner 1 -> Banner 2 every 3 seconds with smooth cross-fade.
+ * - Preloads the second banner immediately on mount.
+ * - Pauses on desktop pointer hover and resumes on leave.
+ * - Uses <picture> to serve dedicated portrait-optimized mobile banners.
+ * - Entire banner is clickable and navigates to `/marutham`.
+ * - Completely independent of MaruthamPopup state or browser storage.
  */
 const MaruthamHeroBanner = () => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const timerRef = useRef(null);
+
+  // Preload both desktop/mobile variants for the current viewport to prevent transition delay
+  useEffect(() => {
+    const isMobile =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(max-width: 640px)').matches;
+    BANNER_SLIDES.forEach((slide) => {
+      const img = new Image();
+      img.src = isMobile ? slide.mobileSrc : slide.desktopSrc;
+    });
+  }, []);
+
+  // Auto-advance every exactly 3 seconds unless paused on desktop hover
+  useEffect(() => {
+    if (paused) return undefined;
+    timerRef.current = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % BANNER_SLIDES.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [paused]);
+
+  const currentSlide = BANNER_SLIDES[activeIndex];
+
   return (
-    <Link
-      to="/marutham"
-      className="mv-hbanner"
-      aria-label="MARUTHAM – Intelligent Farming: Up to ₹2 Lakhs Prize Money! Click to register now."
+    <div
+      className="mv-imgslider-wrap"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
     >
-      {/* Subtle diagonal gold sheen overlay */}
-      <span className="mv-hbanner__glow" aria-hidden="true" />
+      <Link
+        to="/marutham"
+        className="mv-imgslider"
+        data-active-slide={activeIndex}
+        aria-label={currentSlide.alt}
+      >
+        {BANNER_SLIDES.map((slide, idx) => {
+          const isActive = idx === activeIndex;
+          return (
+            <picture
+              key={slide.id}
+              className={`mv-imgslider__slide ${isActive ? 'is-active' : ''}`}
+              aria-hidden={!isActive}
+            >
+              <source media="(max-width: 640px)" srcSet={slide.mobileSrc} />
+              <img
+                src={slide.desktopSrc}
+                alt={slide.alt}
+                className="mv-imgslider__img"
+                width={1600}
+                height={620}
+                loading="eager"
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                decoding="async"
+                draggable="false"
+              />
+            </picture>
+          );
+        })}
 
-      {/* Left: College Branding + Poster Thumbnail + Event Identity */}
-      <div className="mv-hbanner__brand">
-        <img
-          src={svascLogo}
-          alt="Shree Venkateshwara Arts and Science College logo"
-          className="mv-hbanner__logo"
-        />
-        <img
-          src="/marutham/poster.jpg?v=2k27"
-          alt="Marutham event poster preview"
-          className="mv-hbanner__poster"
-          loading="eager"
-          decoding="async"
-        />
-        <div className="mv-hbanner__titles">
-          <span className="mv-hbanner__college">
-            Shree Venkateshwara Arts &amp; Science (Co-Education) College
-          </span>
-          <span className="mv-hbanner__event">
-            MARUTHAM – <span>INTELLIGENT FARMING</span>
-          </span>
-          <span className="mv-hbanner__sub">
-            Showcase Your Innovation. Compete with the Best. Win Big!
-          </span>
-        </div>
-      </div>
-
-      {/* Center: Dominant ₹2 LAKHS Prize Highlight */}
-      <div className="mv-hbanner__prize">
-        <span className="mv-hbanner__trophy" aria-hidden="true">
-          <Trophy size={22} strokeWidth={2.2} />
+        {/* Minimal non-interactive slide indicator so 100% of banner clicks navigate to /marutham */}
+        <span className="mv-imgslider__dots" aria-hidden="true">
+          {BANNER_SLIDES.map((slide, idx) => (
+            <span
+              key={slide.id}
+              className={`mv-imgslider__dot ${idx === activeIndex ? 'is-active' : ''}`}
+            />
+          ))}
         </span>
-        <div className="mv-hbanner__prize-text">
-          <span className="mv-hbanner__prize-kicker">UP TO</span>
-          <strong className="mv-hbanner__prize-amount">₹2 LAKHS</strong>
-          <span className="mv-hbanner__prize-label">PRIZE MONEY!</span>
-        </div>
-      </div>
-
-      {/* Right: Prominent REGISTER NOW Button Look-Alike */}
-      <span className="mv-hbanner__cta">
-        REGISTER NOW
-        <ArrowRight size={17} strokeWidth={2.4} aria-hidden="true" />
-      </span>
-    </Link>
+      </Link>
+    </div>
   );
 };
 
