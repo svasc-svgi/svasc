@@ -55,6 +55,34 @@ export const MARUTHAM_CONFIG = {
   aboutParagraph:
     "Marutham – Vibrance 27 is a fun-filled inter-collegiate cultural fest that gives students a platform to showcase their hidden talents and experience a sense of freedom. It is organised by Shree Venkateshwara Arts and Science (Co-Education) College on January 29, 2027. The fest features numerous competitions, exciting cash prizes and recognition for the winners, bringing together talented students from many institutions in a competitive yet friendly environment.",
 
+  intelligentFarming: {
+    kicker: 'Sangam Heritage · Smart Earth',
+    heading: 'MARUTHAM – Intelligent Farming',
+    subtitle:
+      'Rooted in the fertile agricultural plains of classical Tamil tradition and guided by sustainable innovation.',
+    image: '/marutham/intelligent-farming.jpg',
+    imageAlt:
+      'Vibrant sunlit paddy fields with solar-powered soil sensing and precision irrigation reflecting Marutham intelligent farming heritage',
+    paragraphs: [
+      'In classical Tamil Sangam heritage, Marutham symbolises lush river-fed agricultural plains, thriving cultivation, and harmony between community and nature — a spirit closely echoed in the verdant rural surroundings of Gobichettipalayam.',
+      'Intelligent Farming brings mindful soil care, efficient water stewardship, and eco-conscious agricultural innovation together — celebrating sustainability alongside cultural creativity at Marutham – Vibrance 27.',
+    ],
+    pillars: [
+      {
+        title: 'Fertile Plains Heritage',
+        detail: 'Inspired by timeless Tamil agricultural harmony',
+      },
+      {
+        title: 'Water & Soil Stewardship',
+        detail: 'Mindful irrigation and ecological balance',
+      },
+      {
+        title: 'Sustainable Growth',
+        detail: 'Blending tradition with modern awareness',
+      },
+    ],
+  },
+
   yearsOfStudy: [
     'I Year UG',
     'II Year UG',
@@ -122,11 +150,11 @@ export const MARUTHAM_CONFIG = {
   },
 
   defaultCelebrityReveal: {
-    heading: 'A LEGEND IS COMING…',
+    heading: 'A LEGEND IS COMING...',
     promoLine:
-      "Three shadows. One unforgettable surprise. Can you guess who's making Marutham extraordinary?",
+      'Six anonymous silhouettes. One unforgettable surprise waiting for the grand reveal.',
     supportingText:
-      'A special celebrity guest is coming to Marutham! The identity remains a mystery for now. Stay tuned for the grand reveal!',
+      'A special guest is coming to make MARUTHAM unforgettable. The identity will remain a surprise until the official reveal.',
     ctaLabel: 'THE REVEAL IS COMING SOON',
     celebrityName: '',
     celebrityTitle: '',

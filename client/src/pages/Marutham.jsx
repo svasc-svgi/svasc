@@ -26,6 +26,7 @@ import {
   lookupMaruthamRegistration,
 } from '../services/maruthamService';
 import MysteryCelebrityReveal from '../components/Marutham/MysteryCelebrityReveal';
+import MaruthamIntelligentFarming from '../components/Marutham/MaruthamIntelligentFarming';
 import EventDetailModal from '../components/Marutham/EventDetailModal';
 import MaruthamTestimonials from '../components/Marutham/MaruthamTestimonials';
 import MaruthamFooter from '../components/Marutham/MaruthamFooter';
@@ -507,6 +508,7 @@ const Marutham = () => {
       <nav className="mv-subnav" aria-label="Marutham page sections">
         <div className="mv-container mv-subnav__inner">
           <a href="#about" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>About</a>
+          <a href="#intelligent-farming" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('intelligent-farming'); }}>Intelligent Farming</a>
           <a href="#events" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('events'); }}>Events ({events.length})</a>
           <a href="#marutham-cta" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('marutham-cta'); }}>Register</a>
           <a href="#celebrity-reveal" className="mv-subnav__link" onClick={(e) => { e.preventDefault(); scrollToSection('celebrity-reveal'); }}>Celebrity Reveal</a>
@@ -553,6 +555,9 @@ const Marutham = () => {
           </div>
         </div>
       </section>
+
+      {/* 3B. MARUTHAM – INTELLIGENT FARMING (Stripe Mask Split Section) */}
+      <MaruthamIntelligentFarming />
 
       {/* 4. EXPLORE THE EVENTS (Reference Episodes Card Grid — View Rules Only, No "Our Events" duplicate) */}
       <section className="mv-sh-episodes" id="events">
