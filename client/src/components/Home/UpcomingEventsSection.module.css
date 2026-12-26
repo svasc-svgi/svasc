@@ -1,10 +1,11 @@
 .section {
   position: relative;
   width: 100%;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  padding: 64px 20px;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  padding: 64px 20px 76px;
   font-family: 'Poppins', 'Inter', system-ui, sans-serif;
   border-top: 1px solid #eef2f6;
+  overflow-x: clip;
 }
 
 .container {
@@ -48,180 +49,12 @@
   color: #475569;
 }
 
-.featuredCard {
-  display: grid;
-  grid-template-columns: minmax(250px, 360px) minmax(0, 1fr);
-  gap: 36px;
-  align-items: center;
-  background: #0b1c2d;
-  color: #ffffff;
-  border-radius: 16px;
-  padding: 28px;
-  border: 1px solid rgba(245, 180, 0, 0.35);
-  box-shadow: 0 24px 56px -26px rgba(11, 28, 45, 0.55);
-}
-
-.featuredCard + .featuredCard {
-  margin-top: 24px;
-}
-
-.posterBox {
-  width: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #06121e;
-  border: 2px solid rgba(245, 180, 0, 0.55);
-  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.65);
-}
-
-.posterImg {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1122 / 1402;
-  object-fit: contain;
-  background: #06121e;
-}
-
-.details {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.statusBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  background: #f5b400;
-  color: #0b1c2d;
-  padding: 5px 12px;
-  border-radius: 999px;
-}
-
-.datePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  padding: 5px 12px;
-  border-radius: 999px;
-}
-
-.eventTitle {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(24px, 3vw, 36px);
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.eventDesc {
-  font-size: 15.5px;
-  line-height: 1.75;
-  color: rgba(241, 245, 249, 0.9);
-  margin: 0;
-}
-
-.venueRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: rgba(226, 232, 240, 0.88);
-}
-
-.venueIcon {
-  color: #ffc70b;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.ctaRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 6px;
-}
-
-.btnPrimary,
-.btnSecondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 13px 24px;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.btnPrimary {
-  background: linear-gradient(135deg, #f5b400 0%, #ffc70b 100%);
-  color: #0b1c2d;
-  box-shadow: 0 10px 24px -10px rgba(245, 180, 0, 0.75);
-}
-
-.btnPrimary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 28px -10px rgba(245, 180, 0, 0.9);
-}
-
-.btnSecondary {
-  background: transparent;
-  color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-}
-
-.btnSecondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: #ffc70b;
-  transform: translateY(-2px);
-}
-
-@media (max-width: 900px) {
-  .featuredCard {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 20px;
-  }
-
-  .posterBox {
-    max-width: 340px;
-    margin: 0 auto;
-  }
-}
-
 @media (max-width: 540px) {
   .section {
-    padding: 46px 14px;
+    padding: 46px 12px 54px;
   }
 
-  .ctaRow {
-    flex-direction: column;
-  }
-
-  .btnPrimary,
-  .btnSecondary {
-    width: 100%;
+  .header {
+    margin-bottom: 20px;
   }
 }

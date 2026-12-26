@@ -2,8 +2,9 @@
   background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
   border-top: 1px solid #e2e8f0;
   border-bottom: 1px solid #e2e8f0;
-  padding: 64px 20px;
+  padding: 64px 20px 76px;
   font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  overflow-x: clip;
 }
 
 .container {
@@ -13,7 +14,7 @@
 
 .header {
   margin-bottom: 32px;
-  text-align: left;
+  text-align: center;
 }
 
 .eyebrow {
@@ -24,7 +25,7 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #003366;
+  color: #0b1c2d;
   background: rgba(245, 180, 0, 0.18);
   border: 1px solid rgba(245, 180, 0, 0.5);
   padding: 6px 14px;
@@ -41,192 +42,22 @@
   margin: 0;
 }
 
-.card {
-  display: grid;
-  grid-template-columns: minmax(260px, 390px) minmax(0, 1fr);
-  gap: 40px;
-  align-items: center;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 28px;
-  box-shadow: 0 20px 50px -28px rgba(11, 28, 45, 0.25);
-}
-
-.card + .card {
-  margin-top: 28px;
-}
-
-.posterWrap {
-  width: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #0b1c2d;
-  box-shadow: 0 14px 36px -14px rgba(11, 28, 45, 0.45);
-  border: 2px solid rgba(245, 180, 0, 0.45);
-}
-
-.posterImg {
+.heading::after {
+  content: '';
   display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1122 / 1402;
-  object-fit: contain;
-  background: #0b1c2d;
-}
-
-.content {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.statusRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.statusBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: #0b1c2d;
-  color: #ffc70b;
-}
-
-.subtitleBadge {
-  font-size: 13px;
-  font-weight: 600;
-  color: #92400e;
-  background: #fef3c7;
-  border: 1px solid #fcd34d;
-  padding: 4px 12px;
-  border-radius: 999px;
-}
-
-.cardTitle {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(24px, 3vw, 34px);
-  font-weight: 700;
-  color: #0b1c2d;
-  line-height: 1.22;
-  margin: 0;
-}
-
-.description {
-  font-size: 16px;
-  line-height: 1.75;
-  color: #334155;
-  margin: 0;
-  text-align: justify;
-}
-
-.metaList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  background: #f8fafc;
-  border-left: 4px solid #f5b400;
-  border-radius: 0 8px 8px 0;
-}
-
-.metaItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #1e293b;
-}
-
-.metaIcon {
-  color: #b45309;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 6px;
-}
-
-.btnPrimary,
-.btnSecondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 13px 24px;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-  cursor: pointer;
-}
-
-.btnPrimary {
-  background: linear-gradient(135deg, #f5b400 0%, #ffc70b 100%);
-  color: #0b1c2d;
-  box-shadow: 0 8px 20px -8px rgba(245, 180, 0, 0.7);
-}
-
-.btnPrimary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px -8px rgba(245, 180, 0, 0.85);
-}
-
-.btnSecondary {
-  background: #0b1c2d;
-  color: #ffffff;
-  border: 1px solid #0b1c2d;
-}
-
-.btnSecondary:hover {
-  background: #003366;
-  transform: translateY(-2px);
-}
-
-@media (max-width: 900px) {
-  .card {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 20px;
-  }
-
-  .posterWrap {
-    max-width: 380px;
-    margin: 0 auto;
-  }
+  width: 72px;
+  height: 4px;
+  background: #f5b400;
+  border-radius: 2px;
+  margin: 12px auto 0;
 }
 
 @media (max-width: 540px) {
   .section {
-    padding: 44px 14px;
+    padding: 44px 12px 52px;
   }
 
-  .description {
-    font-size: 15px;
-    text-align: left;
-  }
-
-  .actions {
-    flex-direction: column;
-  }
-
-  .btnPrimary,
-  .btnSecondary {
-    width: 100%;
+  .header {
+    margin-bottom: 20px;
   }
 }
