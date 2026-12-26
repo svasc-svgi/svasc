@@ -38,6 +38,23 @@ export function CellPage({ page }: { page: any }) {
 
   return (
     <div style={{ fontSize: "16px", fontFamily: "'Jost', system-ui, sans-serif" }}>
+      {page.isDraftPreview && (
+        <div
+          role="status"
+          style={{
+            background: "#fef3c7",
+            color: "#92400e",
+            borderBottom: "1px solid #f59e0b",
+            padding: "10px 16px",
+            textAlign: "center",
+            fontSize: "13px",
+            fontWeight: 700,
+            letterSpacing: "0.04em",
+          }}
+        >
+          DRAFT PREVIEW — This page is not visible to public visitors until published in Admin.
+        </div>
+      )}
       <main>
         <Hero
           title={page.hero}
@@ -255,6 +272,111 @@ export function CellPage({ page }: { page: any }) {
         {(page.blocks || []).map((b: Block, i: number) => (
           <BlockRenderer key={i} block={b} index={i} variant={idx} />
         ))}
+
+        {/* ── Optional Rich Full Description (from CMS) ─────────── */}
+        {page.fullDescriptionHtml ? (
+          <section style={{ padding: "56px 0", background: "var(--cream, #f8fafc)" }}>
+            <div className="mx-auto max-w-6xl px-6">
+              <Reveal>
+                <div
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid var(--border, #e2e8f0)",
+                    borderRadius: "8px",
+                    padding: "clamp(24px, 4vw, 40px)",
+                    fontSize: "16px",
+                    lineHeight: 1.85,
+                    color: "var(--ink-soft, #334155)",
+                    boxShadow: "0 10px 30px -18px rgba(11, 28, 45, 0.18)",
+                  }}
+                  dangerouslySetInnerHTML={{ __html: page.fullDescriptionHtml }}
+                />
+              </Reveal>
+            </div>
+          </section>
+        ) : null}
+
+        {/* ── Optional Contact & Relevant Links (from CMS) ──────── */}
+        {((Array.isArray(page.links) && page.links.length > 0) ||
+          page.contact?.email ||
+          page.contact?.phone ||
+          page.contact?.websiteUrl) ? (
+          <section style={{ padding: "48px 0", background: "#ffffff", borderTop: "1px solid var(--border, #e2e8f0)" }}>
+            <div className="mx-auto max-w-6xl px-6">
+              <Reveal>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                    gap: "24px",
+                  }}
+                >
+                  {(page.contact?.email || page.contact?.phone || page.contact?.websiteUrl) ? (
+                    <div
+                      style={{
+                        border: "1px solid var(--border, #e2e8f0)",
+                        borderRadius: "8px",
+                        padding: "24px",
+                        background: "var(--cream, #f8fafc)",
+                      }}
+                    >
+                      <p style={{ fontSize: "11px", letterSpacing: "0.24em", textTransform: "uppercase", fontWeight: 700, color: "var(--gold-deep, #b45309)", marginBottom: "10px" }}>
+                        Contact Information
+                      </p>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "15px", color: "var(--ink, #0b1c2d)" }}>
+                        {page.contact.phone ? (
+                          <a href={`tel:${page.contact.phone}`} style={{ color: "var(--ink, #0b1c2d)", textDecoration: "none" }}>
+                            Phone: <strong>{page.contact.phone}</strong>
+                          </a>
+                        ) : null}
+                        {page.contact.email ? (
+                          <a href={`mailto:${page.contact.email}`} style={{ color: "var(--ink, #0b1c2d)", textDecoration: "none", wordBreak: "break-all" }}>
+                            Email: <strong>{page.contact.email}</strong>
+                          </a>
+                        ) : null}
+                        {page.contact.websiteUrl ? (
+                          <a href={page.contact.websiteUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold-deep, #b45309)", fontWeight: 600 }}>
+                            Visit Website ↗
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {Array.isArray(page.links) && page.links.length > 0 ? (
+                    <div
+                      style={{
+                        border: "1px solid var(--border, #e2e8f0)",
+                        borderRadius: "8px",
+                        padding: "24px",
+                        background: "var(--cream, #f8fafc)",
+                      }}
+                    >
+                      <p style={{ fontSize: "11px", letterSpacing: "0.24em", textTransform: "uppercase", fontWeight: 700, color: "var(--gold-deep, #b45309)", marginBottom: "10px" }}>
+                        Relevant Links
+                      </p>
+                      <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "10px" }}>
+                        {page.links.map((item: { label?: string; url: string }, lIdx: number) => (
+                          <li key={lIdx}>
+                            {item.url.startsWith("/") ? (
+                              <Link to={item.url} style={{ color: "var(--ink, #0b1c2d)", fontWeight: 600, fontSize: "15px", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+                                {item.label || item.url}
+                              </Link>
+                            ) : (
+                              <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--ink, #0b1c2d)", fontWeight: 600, fontSize: "15px", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+                                {item.label || item.url} ↗
+                              </a>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              </Reveal>
+            </div>
+          </section>
+        ) : null}
 
 
         {/* ── Next page CTA ─────────────────────────────────────── */}

@@ -10,6 +10,7 @@ import MaruthamPopup from '../components/Marutham/MaruthamPopup';
 const StatsCounter = lazy(() => import('../components/Home/StatsCounter'));
 const AcademicProgramsHero = lazy(() => import('../components/Home/AcademicProgramsHero'));
 const AcademicsCards = lazy(() => import('../components/Home/AcademicsCards'));
+const UpcomingEventsSection = lazy(() => import('../components/Home/UpcomingEventsSection'));
 const ValuesCarousel = lazy(() => import('../components/Home/ValuesCarousel'));
 const CollegeAboutSection = lazy(() => import('../components/Home/CollegeAboutSection'));
 const PlacementSections = lazy(() => import('../components/Home/PlacementSections'));
@@ -38,6 +39,9 @@ const Home = () => {
         </LazySection>
         <LazySection minHeight={360}>
           <AcademicsCards />
+        </LazySection>
+        <LazySection minHeight={480}>
+          <UpcomingEventsSection />
         </LazySection>
         <LazySection minHeight={660}>
           <ValuesCarousel />

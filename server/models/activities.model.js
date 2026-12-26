@@ -13,11 +13,34 @@ const roleSchema = new mongoose.Schema({
     responsibility: { type: String, trim: true }
 }, { _id: false });
 
+const linkSchema = new mongoose.Schema({
+    label: { type: String, trim: true, default: '' },
+    url: { type: String, trim: true, default: '' }
+}, { _id: false });
+
 const activityCardSchema = new mongoose.Schema({
     title: {
         type: String,
         required: true,
         trim: true
+    },
+    slug: {
+        type: String,
+        trim: true,
+        default: ''
+    },
+    link: {
+        type: String,
+        trim: true,
+        default: ''
+    },
+    shortDescription: {
+        type: String,
+        default: ''
+    },
+    fullDescription: {
+        type: String,
+        default: ''
     },
     description: {
         type: String,
@@ -27,10 +50,25 @@ const activityCardSchema = new mongoose.Schema({
         type: String,
         default: ''
     },
+    motto: {
+        type: String,
+        default: ''
+    },
+    mode: {
+        type: String,
+        enum: ['structured', 'html'],
+        default: 'structured'
+    },
     image: {
         type: String,
         required: true
     },
+    contactEmail: { type: String, trim: true, default: '' },
+    contactPhone: { type: String, trim: true, default: '' },
+    websiteUrl: { type: String, trim: true, default: '' },
+    links: { type: [linkSchema], default: [] },
+    isPublished: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
     // Optional structured fields for card
     vision: { type: String, default: '' },
     mission: { type: String, default: '' },
@@ -66,13 +104,22 @@ const activityCardSchema = new mongoose.Schema({
         }],
         default: [],
     }
-}, { _id: false });
+}, { _id: true });
 
 const activitiesSchema = new mongoose.Schema({
     category: {
         type: String,
         required: true,
         trim: true
+    },
+    slug: {
+        type: String,
+        trim: true,
+        default: ''
+    },
+    isPublished: {
+        type: Boolean,
+        default: true
     },
     // Structured fields for category header overview
     categoryMode: { type: String, enum: ['structured', 'html'], default: 'structured' },

@@ -9,7 +9,18 @@ import eventImg2 from '../../assets/dance.jpg';
 import eventImg3 from '../../assets/campus1.jpg';
 import eventImg4 from '../../assets/sports1.jpg';
 
-const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
+const BASE_URL = (import.meta.env.VITE_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+
+const resolveEventImg = (img) => {
+    if (!img || typeof img !== 'string') return '';
+    const trimmed = img.trim();
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) return trimmed;
+    if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+        return `${BASE_URL}/${trimmed.replace(/^\/+/, '')}`;
+    }
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+};
 
 const fallbackEvents = [
     {
@@ -59,8 +70,7 @@ const cleanCommaBeforeAnd = (str) => (typeof str === 'string' ? str.replace(/,\s
 
 // Helper: normalize a raw event item into the card shape
 const normalizeEvent = (item, idx) => {
-    const cleanImg = (item.image || '').replace(/^\/+/, '');
-    const imgUrl = item.image?.startsWith('http') ? item.image : `${BASE_URL}/${cleanImg}`;
+    const imgUrl = resolveEventImg(item.image);
     const rawDate = item.date || [item.day, item.month, item.year].filter(Boolean).join(' ').trim();
     return {
         _id: item._id || `event-${idx}`,
@@ -70,7 +80,7 @@ const normalizeEvent = (item, idx) => {
         description: cleanCommaBeforeAnd(item.description || item.desc || ''),
         image: imgUrl,
         author: item.author || 'SVASC',
-        link: item.link || item.url || '/events',
+        link: item.exploreUrl || item.link || item.url || '/events',
         alt: false // will be re-assigned after slicing
     };
 };

@@ -8,13 +8,17 @@ import apiClient from './apiClient';
 
 const isFormData = (val) => typeof FormData !== 'undefined' && val instanceof FormData;
 
-// 1. UPCOMING EVENTS GRID
-export const getEventsGrid = async () => {
-  return await apiClient.get('/events/grid');
+// 1. CANONICAL EVENTS GRID (Public & Admin)
+export const getEventsGrid = async (params = {}) => {
+  return await apiClient.get('/events/grid', { params });
+};
+
+export const getEventsGridAdmin = async () => {
+  return await apiClient.get('/events/grid/admin/all', { params: { t: Date.now() } });
 };
 
 export const getEventGridById = async (id) => {
-  return await apiClient.get(`/events/grid/${id}`);
+  return await apiClient.get(`/events/grid/${encodeURIComponent(id)}`);
 };
 
 export const createEventGrid = async (data) => {
@@ -27,14 +31,24 @@ export const createEventGrid = async (data) => {
 
 export const updateEventGrid = async (id, data) => {
   return await apiClient.put(
-    `/events/grid/${id}`,
+    `/events/grid/${encodeURIComponent(id)}`,
     data,
     isFormData(data) ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined
   );
 };
 
+export const toggleEventGridPublish = async (id, isPublished) => {
+  return await apiClient.patch(`/events/grid/${encodeURIComponent(id)}/publish`, {
+    isPublished: Boolean(isPublished),
+  });
+};
+
+export const reorderEventsGrid = async (orderedIds) => {
+  return await apiClient.patch('/events/grid/reorder', { orderedIds });
+};
+
 export const deleteEventGrid = async (id) => {
-  return await apiClient.delete(`/events/grid/${id}`);
+  return await apiClient.delete(`/events/grid/${encodeURIComponent(id)}`);
 };
 
 // 2. EVENTS MARQUEE / SLIDER
@@ -43,7 +57,7 @@ export const getEventsMarquee = async () => {
 };
 
 export const getEventMarqueeById = async (id) => {
-  return await apiClient.get(`/events/marquee/${id}`);
+  return await apiClient.get(`/events/marquee/${encodeURIComponent(id)}`);
 };
 
 export const createEventMarquee = async (data) => {
@@ -56,14 +70,14 @@ export const createEventMarquee = async (data) => {
 
 export const updateEventMarquee = async (id, data) => {
   return await apiClient.put(
-    `/events/marquee/${id}`,
+    `/events/marquee/${encodeURIComponent(id)}`,
     data,
     isFormData(data) ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined
   );
 };
 
 export const deleteEventMarquee = async (id) => {
-  return await apiClient.delete(`/events/marquee/${id}`);
+  return await apiClient.delete(`/events/marquee/${encodeURIComponent(id)}`);
 };
 
 // 3. EVENTS PAGE HERO

@@ -1,48 +1,167 @@
-﻿const EventsGrid = require('../../models/events/grid.model');
+const EventsGrid = require('../../models/events/grid.model');
 const fs = require('fs');
 const path = require('path');
 
-const getAllEventsGrid = async () => {
-    return await EventsGrid.find().sort({ order: 1, createdAt: -1 }).lean();
+const toSlug = (s) =>
+    (s || '').toString().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+const deleteLocalUploadIfLocal = (imageUrl) => {
+    if (!imageUrl || typeof imageUrl !== 'string') return;
+    if (/^https?:\/\//i.test(imageUrl)) return;
+    const normalized = imageUrl.replace(/\\/g, '/');
+    if (!normalized.startsWith('/uploads/') && !normalized.startsWith('uploads/')) return;
+    const filename = path.basename(normalized);
+    if (!filename || filename === '.' || filename === '..') return;
+    const imagePath = path.join(__dirname, '../..', 'uploads', filename);
+    if (fs.existsSync(imagePath)) {
+        try {
+            fs.unlinkSync(imagePath);
+        } catch (err) {
+            console.warn('Could not delete local event upload:', imagePath, err.message);
+        }
+    }
 };
 
-const getEventGridById = async (id) => {
-    return await EventsGrid.findById(id).lean();
+const getAllEventsGrid = async (filters = {}) => {
+    const query = {};
+    if (!filters.includeDrafts) {
+        query.isPublished = { $ne: false };
+    }
+    if (filters.section) {
+        query.eventSection = filters.section;
+    }
+    if (filters.featuredOnHome === true) {
+        query.featuredOnHome = true;
+    }
+    if (filters.isUpcoming === true) {
+        query.isUpcoming = { $ne: false };
+    }
+    return await EventsGrid.find(query).sort({ order: 1, createdAt: -1 }).lean();
+};
+
+const getEventGridById = async (id, { includeDrafts = false } = {}) => {
+    if (!id) return null;
+    const raw = String(id).trim();
+    let doc = null;
+    if (/^[0-9a-fA-F]{24}$/.test(raw)) {
+        doc = await EventsGrid.findById(raw).lean();
+    } else {
+        doc = await EventsGrid.findOne({ slug: toSlug(raw) }).lean();
+    }
+    if (!doc) return null;
+    if (!includeDrafts && doc.isPublished === false) return null;
+    return doc;
 };
 
 const getEventGridCount = async () => {
     return await EventsGrid.countDocuments();
 };
 
+const getMaruthamRecordExists = async () => {
+    const count = await EventsGrid.countDocuments({ eventSection: 'marutham' });
+    return count > 0;
+};
+
+const ensureUniqueSlug = async (baseSlug, excludeId = null) => {
+    const base = toSlug(baseSlug) || `event-${Date.now()}`;
+    const existing = await EventsGrid.find(
+        excludeId ? { _id: { $ne: excludeId } } : {},
+        { slug: 1 }
+    ).lean();
+    const used = new Set(existing.map((e) => e.slug).filter(Boolean));
+    if (!used.has(base)) return base;
+    let counter = 2;
+    while (used.has(`${base}-${counter}`)) counter += 1;
+    return `${base}-${counter}`;
+};
+
 const createEventGrid = async (data) => {
-    const event = new EventsGrid(data);
+    const slug = await ensureUniqueSlug(data.slug || data.title);
+    const event = new EventsGrid({
+        ...data,
+        slug,
+    });
     return await event.save();
 };
 
 const updateEventGrid = async (id, data) => {
-    return await EventsGrid.findByIdAndUpdate(id, data, { new: true });
+    const payload = { ...data };
+    if (payload.slug !== undefined && payload.slug !== '') {
+        payload.slug = await ensureUniqueSlug(payload.slug, id);
+    }
+    return await EventsGrid.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
+};
+
+const setEventGridPublishStatus = async (id, isPublished) => {
+    return await EventsGrid.findByIdAndUpdate(
+        id,
+        { isPublished: Boolean(isPublished) },
+        { new: true }
+    );
+};
+
+const reorderEventsGrid = async (orderedIds = []) => {
+    for (let i = 0; i < orderedIds.length; i++) {
+        await EventsGrid.findByIdAndUpdate(orderedIds[i], { order: i });
+    }
+    return await EventsGrid.find().sort({ order: 1, createdAt: -1 }).lean();
 };
 
 const deleteEventGrid = async (id) => {
     const event = await EventsGrid.findById(id);
     if (event) {
-        // Delete image file
-        if (event.image) {
-            // Updated path to step back two levels to reach uploads
-            const imagePath = path.join(__dirname, '../..', 'uploads', path.basename(event.image));
-            if (fs.existsSync(imagePath)) {
-                fs.unlinkSync(imagePath);
-            }
-        }
+        deleteLocalUploadIfLocal(event.image);
     }
     return await EventsGrid.findByIdAndDelete(id);
 };
 
+const CANONICAL_MARUTHAM_EVENT = {
+    title: 'MARUTHAM – National Level Inter-College Meet',
+    subtitle: 'Vibrance 27',
+    slug: 'marutham-national-level-inter-college-meet',
+    date: '29 January 2027',
+    venue: 'Shree Venkateshwara Arts and Science (Co-Education) College, Othakuthirai, Gobi – 638455',
+    description:
+        'Marutham – Vibrance 27 is a national-level inter-collegiate cultural fest organised by Shree Venkateshwara Arts and Science (Co-Education) College, bringing together students across institutions for competitions, performances and recognition.',
+    image: '/marutham/poster.jpg?v=2k27',
+    status: 'Upcoming',
+    eventSection: 'marutham',
+    featuredOnHome: true,
+    isUpcoming: true,
+    isPublished: true,
+    exploreUrl: '/marutham',
+    registrationUrl: '/marutham/register',
+    order: 0,
+    spanTwoCols: false,
+};
+
+const ensureMaruthamEventSeed = async () => {
+    const existing = await EventsGrid.findOne({
+        $or: [
+            { slug: CANONICAL_MARUTHAM_EVENT.slug },
+            { eventSection: 'marutham' },
+        ],
+    }).lean();
+
+    if (existing) {
+        return { created: false, event: existing };
+    }
+
+    const created = await new EventsGrid(CANONICAL_MARUTHAM_EVENT).save();
+    return { created: true, event: created.toObject() };
+};
+
 module.exports = {
+    toSlug,
     getAllEventsGrid,
     getEventGridById,
     getEventGridCount,
+    getMaruthamRecordExists,
     createEventGrid,
     updateEventGrid,
-    deleteEventGrid
+    setEventGridPublishStatus,
+    reorderEventsGrid,
+    deleteEventGrid,
+    CANONICAL_MARUTHAM_EVENT,
+    ensureMaruthamEventSeed,
 };

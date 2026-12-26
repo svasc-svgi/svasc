@@ -1,41 +1,49 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { CellPage } from '@/components/site/CellPage';
 import { getActivityById, getActivities } from '@/services/activityService';
 import { pages as staticPages } from '@/data/site';
 import defaultHeroImg from '@/assets/DJI_0595.JPG';
 
+const BASE_URL = (import.meta.env.VITE_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
 const cleanCommaBeforeAnd = (str) => (typeof str === 'string' ? str.replace(/,\s+and\b/gi, ' and') : str);
+
+const resolveAssetUrl = (imgSrc) => {
+  if (!imgSrc || typeof imgSrc !== 'string') return '';
+  const trimmed = imgSrc.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) return trimmed;
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+    return `${BASE_URL}/${trimmed.replace(/^\/+/, '')}`;
+  }
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+};
+
+const sanitizeRichHtml = (raw) => {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const cleaned = trimmed
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/javascript\s*:/gi, '');
+  if (!/<[a-z][\s\S]*>/i.test(cleaned)) {
+    return cleaned
+      .split(/\n{2,}/)
+      .map((para) => `<p style="margin:0 0 14px;text-align:justify;">${para.trim().replace(/\n/g, '<br/>')}</p>`)
+      .join('');
+  }
+  return cleaned;
+};
 
 export default function DynamicClubDetail() {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
+  const isPreview = searchParams.get('preview') === '1' || searchParams.get('preview') === 'true';
   const cleanSlug = (slug || '').toLowerCase().trim().replace(/^\//, '');
-  const [pageData, setPageData] = useState(() => {
-    try {
-      const cached = localStorage.getItem(`svasc_cached_club_${cleanSlug}`);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        const updatedClubSlugs = new Set([
-          'iqac',
-          'internal-quality-assurance-cell',
-          'media-cell',
-          'social-media-media-cell',
-          'innovation-entrepreneurship',
-          'iiedc',
-          'institution-innovation-entrepreneurial-development-cell',
-          'fine-arts-club',
-          'eco-club',
-        ]);
-        if (updatedClubSlugs.has(cleanSlug)) {
-          return null;
-        }
-        if (parsed && parsed.intro) parsed.intro = cleanCommaBeforeAnd(parsed.intro);
-        return parsed;
-      }
-    } catch (e) { }
-    return null;
-  });
-  const [loading, setLoading] = useState(!pageData);
+  const [pageData, setPageData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
@@ -49,22 +57,22 @@ export default function DynamicClubDetail() {
       try {
         if (isMounted) setLoading(true);
 
-        // 1. Fetch from Backend API
+        // 1. Fetch freshly from Backend API
         let apiData = null;
         let matchedCard = null;
 
         try {
-          const res = await getActivityById(cleanSlug);
+          const res = await getActivityById(cleanSlug, { preview: isPreview });
           if (res?.success && res?.data) {
             apiData = res.data;
             matchedCard = res.data.matchedCard || null;
           }
         } catch (e) {
-          // Fall through to query all activities
+          // Fall through to query all activities (non-preview only)
         }
 
         // If not found directly, fetch all activities and search across categories and cards
-        if (!apiData || (!matchedCard && !apiData.category)) {
+        if (!isPreview && (!apiData || (!matchedCard && !apiData.category))) {
           try {
             const allRes = await getActivities();
             const allCategories = allRes?.data || (Array.isArray(allRes) ? allRes : []);
@@ -359,17 +367,17 @@ export default function DynamicClubDetail() {
             };
 
             const cleanIntro = (card) => {
-              // 1. Explicit clean intro field
+              if (card.shortDescription && typeof card.shortDescription === 'string' && card.shortDescription.trim()) {
+                return cleanCommaBeforeAnd(card.shortDescription.trim());
+              }
               if (card.intro && typeof card.intro === 'string' && card.intro.trim()) {
                 return cleanCommaBeforeAnd(card.intro.trim());
               }
-              // 2. Curated tagline by card title or slug
-              const normSlug = cleanSlug.replace(/[^a-z0-9]+/g, '-');
+              const normSlugLocal = cleanSlug.replace(/[^a-z0-9]+/g, '-');
               const titleSlug = (card.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-              if (CLUB_INTROS[normSlug]) return cleanCommaBeforeAnd(CLUB_INTROS[normSlug]);
+              if (CLUB_INTROS[normSlugLocal]) return cleanCommaBeforeAnd(CLUB_INTROS[normSlugLocal]);
               if (CLUB_INTROS[titleSlug]) return cleanCommaBeforeAnd(CLUB_INTROS[titleSlug]);
 
-              // 3. Clean rawDescription or description if it does NOT contain combined HTML sections
               const candidate = (card.rawDescription || card.description || '').trim();
               if (candidate) {
                 const lower = candidate.toLowerCase();
@@ -387,6 +395,12 @@ export default function DynamicClubDetail() {
               return `Explore the initiatives, objectives and activities of the ${card.title} at SVASC.`;
             };
 
+            const fullDescSource =
+              (matchedCard.fullDescription && matchedCard.fullDescription.trim())
+                ? matchedCard.fullDescription
+                : (matchedCard.mode === 'html' && matchedCard.description ? matchedCard.description : '');
+
+            const cardImgUrl = resolveAssetUrl(matchedCard.image) || resolveAssetUrl(apiData.bannerImage) || defaultHeroImg;
             const formatted = {
               slug: `/${cleanSlug}`,
               nav: matchedCard.title,
@@ -394,8 +408,16 @@ export default function DynamicClubDetail() {
               hero: matchedCard.title,
               intro: cleanIntro(matchedCard),
               motto: matchedCard.motto || 'Empowering Students Through Holistic Co-Curricular Learning',
-              image: matchedCard.image || apiData.bannerImage || defaultHeroImg,
-              customImage: matchedCard.image || apiData.bannerImage,
+              image: cardImgUrl,
+              customImage: cardImgUrl,
+              isDraftPreview: isPreview && matchedCard.isPublished === false,
+              fullDescriptionHtml: sanitizeRichHtml(fullDescSource),
+              links: Array.isArray(matchedCard.links) ? matchedCard.links.filter((l) => l && l.url) : [],
+              contact: {
+                email: matchedCard.contactEmail || '',
+                phone: matchedCard.contactPhone || '',
+                websiteUrl: matchedCard.websiteUrl || '',
+              },
               blocks: blocks
             };
 
@@ -450,6 +472,7 @@ export default function DynamicClubDetail() {
               return `Discover all activities, cells and clubs under ${cat.category} at SVASC.`;
             };
 
+            const catBannerUrl = resolveAssetUrl(apiData.bannerImage) || defaultHeroImg;
             const formatted = {
               slug: `/${cleanSlug}`,
               nav: apiData.category,
@@ -457,31 +480,30 @@ export default function DynamicClubDetail() {
               hero: apiData.category,
               intro: cleanCatIntro(apiData),
               motto: apiData.clubsSummary && !apiData.clubsSummary.includes('<') ? apiData.clubsSummary.split('\n')[0] : 'Excellence in Action · SVASC',
-              image: apiData.bannerImage || defaultHeroImg,
-              customImage: apiData.bannerImage,
+              image: catBannerUrl,
+              customImage: catBannerUrl,
+              isDraftPreview: isPreview && apiData.isPublished === false,
               blocks: blocks
             };
 
             if (isMounted) {
               setPageData(formatted);
-              try {
-                localStorage.setItem(`svasc_cached_club_${cleanSlug}`, JSON.stringify(formatted));
-              } catch (e) { }
             }
             return;
           }
         }
 
-        // Fallback to static bundled data if API has no record
-        const staticFallback = (staticPages || []).find(
-          (p) => (p.slug || '').toLowerCase().replace(/^\//, '') === cleanSlug
-        );
+        // Fallback to static bundled data if API has no record (never for draft preview)
+        try { localStorage.removeItem(`svasc_cached_club_${cleanSlug}`); } catch {}
+        const staticFallback = isPreview
+          ? null
+          : (staticPages || []).find((p) => (p.slug || '').toLowerCase().replace(/^\//, '') === cleanSlug);
         if (isMounted) setPageData(staticFallback || null);
       } catch (error) {
         console.error('Error fetching activity details from API:', error);
-        const staticFallback = (staticPages || []).find(
-          (p) => (p.slug || '').toLowerCase().replace(/^\//, '') === cleanSlug
-        );
+        const staticFallback = isPreview
+          ? null
+          : (staticPages || []).find((p) => (p.slug || '').toLowerCase().replace(/^\//, '') === cleanSlug);
         if (isMounted) setPageData(staticFallback || null);
       } finally {
         if (isMounted) setLoading(false);
@@ -490,7 +512,7 @@ export default function DynamicClubDetail() {
 
     fetchClubDetail();
     return () => { isMounted = false; };
-  }, [cleanSlug]);
+  }, [cleanSlug, isPreview]);
 
   if (loading && !pageData) {
     return (

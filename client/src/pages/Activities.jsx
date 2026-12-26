@@ -105,12 +105,14 @@ const ProjectsPortfolio = () => {
   };
 
   const resolveImage = (imgSrc) => {
-    if (!imgSrc) return '';
-    if (imgSrc.startsWith('http')) return imgSrc;
-    if (imgSrc.startsWith('/uploads/') || imgSrc.startsWith('uploads/')) {
-      return `${BASE_URL}/${imgSrc.replace(/^\/+/, '')}`;
+    if (!imgSrc || typeof imgSrc !== 'string') return '';
+    const trimmed = imgSrc.trim();
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) return trimmed;
+    if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+      return `${BASE_URL}/${trimmed.replace(/^\/+/, '')}`;
     }
-    return imgSrc.startsWith('/') ? imgSrc : `/${imgSrc}`;
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   };
 
   useEffect(() => {
@@ -121,28 +123,47 @@ const ProjectsPortfolio = () => {
         const res = await getActivities();
         const activityList = res?.data || res || [];
         if (isMounted && Array.isArray(activityList)) {
-          const mapped = activityList.map(item => {
-            let fallbackImg = campusHeroImg;
-            const catLower = (item.category || '').toLowerCase();
-            if (catLower.includes("svasc cells") || catLower === "svasc cells") fallbackImg = clubImg;
-            else if (catLower.includes("committee") || catLower === "committee") fallbackImg = commitiesImg;
-            else if (catLower.includes("college club") || catLower === "college club") fallbackImg = cellImg;
+          const mapped = activityList
+            .filter(item => item && item.isPublished !== false)
+            .map(item => {
+              let fallbackImg = campusHeroImg;
+              const catLower = (item.category || '').toLowerCase();
+              if (catLower.includes("svasc cells") || catLower === "svasc cells") fallbackImg = clubImg;
+              else if (catLower.includes("committee") || catLower === "committee") fallbackImg = commitiesImg;
+              else if (catLower.includes("college club") || catLower === "college club") fallbackImg = cellImg;
 
-            return {
-              ID: item._id,
-              category: item.category,
-              bImage: resolveImage(item.bannerImage) || fallbackImg,
-              copy: compileCopyHTML(item),
-              cards: (item.cards || []).map(card => {
-                return {
-                  title: card.title,
-                  description: card.description || "No description provided.",
-                  image: resolveImage(card.image),
-                  link: card.link || `/${card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-                };
-              })
-            };
-          });
+              const catSlug = item.slug || (
+                catLower.includes('college club') ? 'college-club'
+                : catLower.includes('cell') ? 'svasc-cells'
+                : catLower.includes('committee') ? 'committee'
+                : (catLower.includes('professional') || catLower.includes('wing')) ? 'professional-wings'
+                : (item.category || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+              );
+
+              const publishedCards = (item.cards || []).filter(card => card && card.isPublished !== false);
+              publishedCards.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+              return {
+                ID: item._id,
+                slug: catSlug,
+                category: item.category,
+                bImage: resolveImage(item.bannerImage) || fallbackImg,
+                fallbackImg,
+                copy: compileCopyHTML(item),
+                cards: publishedCards.map(card => {
+                  const cardSlug = card.slug || (card.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                  return {
+                    _id: card._id,
+                    title: card.title,
+                    slug: cardSlug,
+                    description: card.shortDescription || card.intro || card.description || "No description provided.",
+                    image: resolveImage(card.image) || fallbackImg,
+                    fallbackImg,
+                    link: card.link || (catSlug && cardSlug ? `/activities/${catSlug}/${cardSlug}` : `/${cardSlug}`)
+                  };
+                })
+              };
+            });
           setProjects(mapped);
         }
       } catch (err) {
@@ -171,12 +192,13 @@ const ProjectsPortfolio = () => {
 
   const getSlugFromProject = (project) => {
     if (!project) return '';
+    if (project.slug) return project.slug;
     const catLower = (project.category || '').toLowerCase();
     if (catLower.includes('college club')) return 'college-club';
     if (catLower.includes('cell')) return 'svasc-cells';
     if (catLower.includes('committee')) return 'committee';
     if (catLower.includes('professional') || catLower.includes('wing')) return 'professional-wings';
-    return project.category.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+    return project.category.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   };
 
   // Synchronize categoryParam with active project state
@@ -337,16 +359,22 @@ const ProjectsPortfolio = () => {
                 </h2>
               </div>
             </div>
-            {highlightedContent.cards.map((card, index) => (
-              <div key={index} className={styles.gameCard}>
+            {highlightedContent.cards.map((card, index) => {
+              const safeCardImg = typeof card.image === 'string'
+                ? encodeURI(card.image).replace(/\(/g, '%28').replace(/\)/g, '%29')
+                : card.image;
+              const safeFallback = typeof card.fallbackImg === 'string'
+                ? encodeURI(card.fallbackImg).replace(/\(/g, '%28').replace(/\)/g, '%29')
+                : cellImg;
+              return (
+              <div key={card._id || card.slug || index} className={styles.gameCard}>
                 <div
                   className={styles.gameCardCover}
                   style={{ 
-                    backgroundImage: `url("${typeof card.image === 'string' ? encodeURI(card.image).replace(/\(/g, '%28').replace(/\)/g, '%29') : card.image}")`, 
+                    backgroundImage: `url("${safeCardImg}"), url("${safeFallback}")`, 
                     cursor: 'pointer' 
                   }}
                   onClick={(e) => { 
-
                     e.stopPropagation(); 
                     const targetLink = getCardTargetLink(card);
                     navigate(targetLink);
@@ -354,11 +382,12 @@ const ProjectsPortfolio = () => {
                 >
                   <div className={styles.cardContentOverlay}>
                     <div className={styles.cardTitle}>{card.title}</div>
-                    <button className={styles.readMoreBtn}>Read More</button>
+                    <button type="button" className={styles.readMoreBtn}>Read More</button>
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

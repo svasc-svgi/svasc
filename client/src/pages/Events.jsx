@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import styles from './Events.module.css';
 import { ArrowDown, Star, ExternalLink } from 'lucide-react';
-import Eventhero from './Eventhero'
+import Eventhero from './Eventhero';
+import MaruthamEventsSection from '../components/Events/MaruthamEventsSection';
 import Hero from '../components/Common/Hero';
 import {
     getEventsPageHero,
@@ -11,7 +12,18 @@ import {
 import { getHomeEvents } from '../services/homeService';
 import { parseDateParts } from '../utils/dateUtils';
 
-const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
+const BASE_URL = (import.meta.env.VITE_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+
+const resolveEventImg = (img) => {
+    if (!img || typeof img !== 'string') return '';
+    const trimmed = img.trim();
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) return trimmed;
+    if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+        return `${BASE_URL}/${trimmed.replace(/^\/+/, '')}`;
+    }
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+};
 
 const Events = () => {
     const [heroData, setHeroData] = useState(null);
@@ -52,13 +64,14 @@ const Events = () => {
                     }
 
                     if (gridList.length > 0) {
-                        setGridEvents(gridList.map(item => {
-                            const cleanImg = (item.image || '').replace(/^\/+/, '');
-                            return {
-                                ...item,
-                                image: item.image?.startsWith('http') ? item.image : `${BASE_URL}/${cleanImg}`
-                            };
-                        }));
+                        setGridEvents(
+                            gridList
+                                .filter(item => item && item.eventSection !== 'marutham' && item.isPublished !== false)
+                                .map(item => ({
+                                    ...item,
+                                    image: resolveEventImg(item.image)
+                                }))
+                        );
                     }
                 }
 
@@ -190,6 +203,7 @@ const Events = () => {
                 />
             )}
             <Eventhero />
+            <MaruthamEventsSection />
 
             {/* Events Grid Section */}
             {gridEvents.length > 0 && (
