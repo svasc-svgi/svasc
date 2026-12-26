@@ -22,21 +22,35 @@ const deleteLocalUploadIfLocal = (imageUrl) => {
     }
 };
 
+const normalizeEventDoc = (doc) => {
+    if (!doc) return doc;
+    const plain = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
+    const pubStatus = plain.publicationStatus || (plain.isPublished === false ? 'unpublished' : 'published');
+    return {
+        ...plain,
+        publicationStatus: pubStatus,
+        isPublished: pubStatus === 'published' && plain.isPublished !== false,
+    };
+};
+
 const getAllEventsGrid = async (filters = {}) => {
-    const query = {};
+    const conditions = [];
     if (!filters.includeDrafts) {
-        query.isPublished = { $ne: false };
+        conditions.push({ isPublished: { $ne: false } });
+        conditions.push({ publicationStatus: { $nin: ['draft', 'unpublished'] } });
     }
     if (filters.section) {
-        query.eventSection = filters.section;
+        conditions.push({ eventSection: filters.section });
     }
     if (filters.featuredOnHome === true) {
-        query.featuredOnHome = true;
+        conditions.push({ featuredOnHome: true });
     }
     if (filters.isUpcoming === true) {
-        query.isUpcoming = { $ne: false };
+        conditions.push({ isUpcoming: { $ne: false } });
     }
-    return await EventsGrid.find(query).sort({ order: 1, createdAt: -1 }).lean();
+    const query = conditions.length > 0 ? { $and: conditions } : {};
+    const docs = await EventsGrid.find(query).sort({ order: 1, createdAt: -1 }).lean();
+    return docs.map(normalizeEventDoc);
 };
 
 const getEventGridById = async (id, { includeDrafts = false } = {}) => {
@@ -92,12 +106,16 @@ const updateEventGrid = async (id, data) => {
     return await EventsGrid.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
 };
 
-const setEventGridPublishStatus = async (id, isPublished) => {
-    return await EventsGrid.findByIdAndUpdate(
+const setEventGridPublishStatus = async (id, isPublished, explicitStatus = null) => {
+    const pubStatus = explicitStatus && ['draft', 'published', 'unpublished'].includes(explicitStatus)
+        ? explicitStatus
+        : (isPublished ? 'published' : 'unpublished');
+    const updated = await EventsGrid.findByIdAndUpdate(
         id,
-        { isPublished: Boolean(isPublished) },
-        { new: true }
+        { isPublished: pubStatus === 'published', publicationStatus: pubStatus },
+        { new: true, runValidators: true }
     );
+    return normalizeEventDoc(updated);
 };
 
 const reorderEventsGrid = async (orderedIds = []) => {

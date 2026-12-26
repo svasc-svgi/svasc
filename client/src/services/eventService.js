@@ -37,10 +37,10 @@ export const updateEventGrid = async (id, data) => {
   );
 };
 
-export const toggleEventGridPublish = async (id, isPublished) => {
-  return await apiClient.patch(`/events/grid/${encodeURIComponent(id)}/publish`, {
-    isPublished: Boolean(isPublished),
-  });
+export const toggleEventGridPublish = async (id, isPublished, publicationStatus = undefined) => {
+  const payload = { isPublished: Boolean(isPublished) };
+  if (publicationStatus) payload.publicationStatus = publicationStatus;
+  return await apiClient.patch(`/events/grid/${encodeURIComponent(id)}/publish`, payload);
 };
 
 export const reorderEventsGrid = async (orderedIds) => {

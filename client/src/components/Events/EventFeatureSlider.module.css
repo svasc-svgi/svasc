@@ -239,6 +239,23 @@
   cursor: pointer;
 }
 
+.reducedMotion .content > *,
+.reducedMotion .imgBox img {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content > *,
+  .imgBox img,
+  .btnPrimary,
+  .btnSecondary,
+  .card {
+    transition: none !important;
+  }
+}
+
 .btnPrimary {
   background-image: linear-gradient(147deg, #f5b400 0%, #ffc70b 74%);
   color: #0b1c2d;

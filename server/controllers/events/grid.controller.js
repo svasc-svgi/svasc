@@ -19,6 +19,19 @@ const sanitizeUrl = (raw) => {
 };
 
 const VALID_SECTIONS = new Set(['campus', 'marutham', 'featured']);
+const VALID_PUB_STATUSES = new Set(['draft', 'published', 'unpublished']);
+
+const resolvePublicationState = ({ publicationStatus, isPublished }, fallbackPublished = true) => {
+    if (publicationStatus && VALID_PUB_STATUSES.has(String(publicationStatus).trim().toLowerCase())) {
+        const s = String(publicationStatus).trim().toLowerCase();
+        return { publicationStatus: s, isPublished: s === 'published' };
+    }
+    const boolVal = parseBool(isPublished, fallbackPublished);
+    return {
+        publicationStatus: boolVal ? 'published' : 'unpublished',
+        isPublished: boolVal,
+    };
+};
 
 const getAllEventsGrid = async (req, res) => {
     try {
@@ -85,11 +98,14 @@ const createEventGrid = async (req, res) => {
             subtitle,
             slug,
             date,
+            time,
             venue,
+            shortDescription,
             description,
             spanTwoCols,
             image: textImage,
             status,
+            publicationStatus,
             eventSection,
             featuredOnHome,
             isUpcoming,
@@ -115,20 +131,24 @@ const createEventGrid = async (req, res) => {
 
         const currentCount = await EventsGridService.getEventGridCount();
         const sectionVal = VALID_SECTIONS.has(eventSection) ? eventSection : 'campus';
+        const pubState = resolvePublicationState({ publicationStatus, isPublished }, true);
 
         const event = await EventsGridService.createEventGrid({
             title: String(title).trim(),
             subtitle: subtitle !== undefined ? String(subtitle).trim() : '',
             slug: slug ? EventsGridService.toSlug(slug) : EventsGridService.toSlug(title),
             date: date !== undefined ? String(date).trim() : '',
+            time: time !== undefined ? String(time).trim() : '',
             venue: venue !== undefined ? String(venue).trim() : '',
-            description: description || '',
+            shortDescription: shortDescription !== undefined ? String(shortDescription) : '',
+            description: description || shortDescription || '',
             image: imageUrl,
             status: status !== undefined && String(status).trim() ? String(status).trim() : 'Upcoming',
+            publicationStatus: pubState.publicationStatus,
             eventSection: sectionVal,
             featuredOnHome: parseBool(featuredOnHome, false),
             isUpcoming: parseBool(isUpcoming, true),
-            isPublished: parseBool(isPublished, true),
+            isPublished: pubState.isPublished,
             exploreUrl: sanitizeUrl(exploreUrl || ''),
             registrationUrl: sanitizeUrl(registrationUrl || ''),
             spanTwoCols: parseBool(spanTwoCols, false),
@@ -153,11 +173,14 @@ const updateEventGrid = async (req, res) => {
             subtitle,
             slug,
             date,
+            time,
             venue,
+            shortDescription,
             description,
             spanTwoCols,
             image: textImage,
             status,
+            publicationStatus,
             eventSection,
             featuredOnHome,
             isUpcoming,
@@ -172,7 +195,9 @@ const updateEventGrid = async (req, res) => {
         if (subtitle !== undefined) updateData.subtitle = String(subtitle).trim();
         if (slug !== undefined) updateData.slug = EventsGridService.toSlug(slug);
         if (date !== undefined) updateData.date = String(date).trim();
+        if (time !== undefined) updateData.time = String(time).trim();
         if (venue !== undefined) updateData.venue = String(venue).trim();
+        if (shortDescription !== undefined) updateData.shortDescription = String(shortDescription);
         if (description !== undefined) updateData.description = description;
         if (status !== undefined) updateData.status = String(status).trim() || 'Upcoming';
         if (eventSection !== undefined && VALID_SECTIONS.has(eventSection)) {
@@ -180,7 +205,11 @@ const updateEventGrid = async (req, res) => {
         }
         if (featuredOnHome !== undefined) updateData.featuredOnHome = parseBool(featuredOnHome, false);
         if (isUpcoming !== undefined) updateData.isUpcoming = parseBool(isUpcoming, true);
-        if (isPublished !== undefined) updateData.isPublished = parseBool(isPublished, true);
+        if (publicationStatus !== undefined || isPublished !== undefined) {
+            const pubState = resolvePublicationState({ publicationStatus, isPublished }, true);
+            updateData.publicationStatus = pubState.publicationStatus;
+            updateData.isPublished = pubState.isPublished;
+        }
         if (exploreUrl !== undefined) updateData.exploreUrl = sanitizeUrl(exploreUrl);
         if (registrationUrl !== undefined) updateData.registrationUrl = sanitizeUrl(registrationUrl);
         if (spanTwoCols !== undefined) updateData.spanTwoCols = parseBool(spanTwoCols, false);
@@ -213,12 +242,20 @@ const updateEventGrid = async (req, res) => {
 const setEventGridPublishStatus = async (req, res) => {
     try {
         const { id } = req.params;
-        const isPublished = parseBool(req.body?.isPublished, undefined);
+        const explicitStatus = req.body?.publicationStatus
+            ? String(req.body.publicationStatus).trim().toLowerCase()
+            : null;
+        if (explicitStatus && !VALID_PUB_STATUSES.has(explicitStatus)) {
+            return res.status(400).json({ success: false, message: 'Invalid publicationStatus.' });
+        }
+        const isPublished = explicitStatus
+            ? explicitStatus === 'published'
+            : parseBool(req.body?.isPublished, undefined);
         if (typeof isPublished !== 'boolean') {
-            return res.status(400).json({ success: false, message: 'isPublished boolean is required.' });
+            return res.status(400).json({ success: false, message: 'isPublished boolean or publicationStatus is required.' });
         }
 
-        const updated = await EventsGridService.setEventGridPublishStatus(id, isPublished);
+        const updated = await EventsGridService.setEventGridPublishStatus(id, isPublished, explicitStatus);
         if (!updated) {
             return res.status(404).json({ success: false, message: 'Event not found' });
         }
@@ -226,7 +263,11 @@ const setEventGridPublishStatus = async (req, res) => {
         res.status(200).json({
             success: true,
             data: updated,
-            message: isPublished ? 'Event published successfully' : 'Event unpublished (moved to draft)',
+            message: updated.publicationStatus === 'published'
+                ? 'Event published successfully'
+                : updated.publicationStatus === 'draft'
+                    ? 'Event saved as draft'
+                    : 'Event unpublished successfully',
         });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });

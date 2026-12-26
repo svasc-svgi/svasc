@@ -21,6 +21,7 @@ const ExamsTab = lazy(() => import('../components/Admin/Tabs/ExamsTab'));
 const ActivitiesTab = lazy(() => import('../components/Admin/Tabs/ActivitiesTab'));
 const BlogsTab = lazy(() => import('../components/Admin/Tabs/BlogsTab'));
 const EventsTab = lazy(() => import('../components/Admin/Tabs/EventsTab'));
+const UpcomingEventsTab = lazy(() => import('../components/Admin/Tabs/UpcomingEventsTab'));
 const AboutTab = lazy(() => import('../components/Admin/Tabs/AboutTab'));
 const NewsletterTab = lazy(() => import('../components/Admin/Tabs/NewsletterTab'));
 const AwardsGalleryTab = lazy(() => import('../components/Admin/Tabs/AwardsGalleryTab'));
@@ -33,7 +34,7 @@ const MaruthamAdminTab = lazy(() => import('../components/Admin/Tabs/MaruthamAdm
 
 const TAB_LABELS = [
   'Home', 'Admissions', 'MARUTHAM EVENT MANAGEMENT', 'Chatbot & Knowledge', 'Faculty & Staff', 'Programmes', 'Why SVASC', 'Alumni', 'Sports', 'Campus Life', 'Exams',
-  'Activities', 'Blogs', 'Events', 'About SVASC', 'Newsletter',
+  'Activities', 'Blogs', 'Upcoming Events', 'Events', 'About SVASC', 'Newsletter',
   'Awards & Achievements', 'Library Activities', 'Library Awards',
 ];
 
@@ -50,6 +51,7 @@ const STATIC_TAB_COMPONENTS = {
   'Exams': <ExamsTab />,
   'Activities': <ActivitiesTab />,
   'Blogs': <BlogsTab />,
+  'Upcoming Events': <UpcomingEventsTab />,
   'Events': <EventsTab />,
   'About SVASC': <AboutTab />,
   'Newsletter': <NewsletterTab />,

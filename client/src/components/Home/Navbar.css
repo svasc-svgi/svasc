@@ -657,12 +657,16 @@
 
 /* DESKTOP (> 1024px) */
 @media (min-width: 1025px) {
+    .header-spacer {
+        height: 112px;
+    }
+
     .header-wrap {
         width: 100%;
-        max-width: 1600px;
+        max-width: 1840px;
         margin: 0 auto;
-        padding: 10px 14px 10px 20px;
-        gap: clamp(22px, 2.2vw, 44px);
+        padding: 12px 26px;
+        gap: 28px;
     }
 
     .header-wrap > a,
@@ -671,7 +675,7 @@
     }
 
     .header .left {
-        gap: 10px;
+        gap: 12px;
     }
 
     .header .left img {
@@ -681,12 +685,12 @@
 
     .header .college-text h1,
     .header .college-text .nav-college-name {
-        font-size: 24px;
+        font-size: 25px;
     }
 
     .header .college-text h2,
     .header .college-text .nav-college-subtitle {
-        font-size: 12px;
+        font-size: 12.5px;
         margin-left: 1px;
     }
 
@@ -699,44 +703,243 @@
         flex: 1 1 auto;
         min-width: 0;
         align-items: flex-end;
+        gap: 12px;
     }
 
     .header .top-nav {
-        gap: clamp(12px, 1.3vw, 22px);
+        gap: 20px;
         flex-wrap: nowrap;
+        align-items: center;
     }
 
     .header .top-nav a {
-        font-size: clamp(13px, 0.96vw, 15px);
+        font-size: 15.5px;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.25;
         white-space: nowrap;
+        transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .header .top-nav a:not(.top-pill):hover {
+        color: #d49b00;
     }
 
     .header .top-pill {
-        padding: 7px 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 18px;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        line-height: 1.2;
     }
 
     .header .bottom-nav {
-        gap: clamp(10px, 1.15vw, 18px);
+        gap: 22px;
         justify-content: flex-end;
+        align-items: center;
         flex-wrap: nowrap;
     }
 
     .header .bottom-nav .nav-link {
-        font-size: clamp(13px, 0.96vw, 15px);
+        font-size: 15.5px;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.25;
         white-space: nowrap;
+        padding: 6px 0;
+        gap: 5px;
+    }
+
+    .header .dropdown {
+        gap: 5px;
+        line-height: 1.25;
+    }
+
+    .header .dropdown span {
+        font-size: 11px;
+        margin-top: 1px;
     }
 
     .header .cta {
-        margin-left: clamp(6px, 0.9vw, 18px);
-        gap: 10px;
+        margin-left: 18px;
+        gap: 12px;
         flex-shrink: 0;
+        align-items: center;
     }
 
     .header .btn-outline,
     .header .btn-fill {
-        padding: 7px 14px;
-        font-size: clamp(12.5px, 0.9vw, 14px);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 20px;
+        font-size: 14.5px;
+        font-weight: 700;
+        line-height: 1.2;
         white-space: nowrap;
+    }
+}
+
+/* WIDE DESKTOP (1600px+) */
+@media (min-width: 1600px) {
+    .header-spacer {
+        height: 118px;
+    }
+
+    .header-wrap {
+        max-width: 1880px;
+        padding: 13px 40px;
+        gap: 36px;
+    }
+
+    .header .left img {
+        height: 94px;
+    }
+
+    .header .college-text h1,
+    .header .college-text .nav-college-name {
+        font-size: 27px;
+    }
+
+    .header .college-text h2,
+    .header .college-text .nav-college-subtitle {
+        font-size: 13px;
+    }
+
+    .header .college-text .college-affiliation {
+        font-size: 11.2px;
+    }
+
+    .header .college-text .college-recognition {
+        font-size: 10.8px;
+    }
+
+    .header .top-nav {
+        gap: 26px;
+    }
+
+    .header .top-nav a {
+        font-size: 16.5px;
+    }
+
+    .header .top-pill {
+        padding: 9px 22px;
+        font-size: 15.5px !important;
+    }
+
+    .header .bottom-nav {
+        gap: 26px;
+    }
+
+    .header .bottom-nav .nav-link {
+        font-size: 16.5px;
+    }
+
+    .header .cta {
+        margin-left: 24px;
+        gap: 14px;
+    }
+
+    .header .btn-outline,
+    .header .btn-fill {
+        padding: 10px 24px;
+        font-size: 15.5px;
+    }
+}
+
+/* 1366px - 1419px DESKTOP (prevent tagline sitting close to Explore SVASC) */
+@media (min-width: 1366px) and (max-width: 1419px) {
+    .header-wrap {
+        padding: 12px 20px;
+        gap: 22px;
+    }
+
+    .header .college-text h1,
+    .header .college-text .nav-college-name {
+        font-size: 24px;
+    }
+
+    .header .top-nav {
+        gap: 16px;
+    }
+
+    .header .top-nav a {
+        font-size: 14.5px;
+    }
+
+    .header .top-pill {
+        padding: 7px 15px;
+        font-size: 14px !important;
+    }
+
+    .header .bottom-nav {
+        gap: 16px;
+    }
+
+    .header .bottom-nav .nav-link {
+        font-size: 14.5px;
+    }
+
+    .header .cta {
+        margin-left: 12px;
+        gap: 10px;
+    }
+
+    .header .btn-outline,
+    .header .btn-fill {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+}
+
+/* STANDARD LAPTOP (1280px - 1365px) */
+@media (min-width: 1280px) and (max-width: 1365px) {
+    .header-wrap {
+        padding: 11px 18px;
+        gap: 18px;
+    }
+
+    .header .left img {
+        height: 84px;
+    }
+
+    .header .college-text h1,
+    .header .college-text .nav-college-name {
+        font-size: 22.5px;
+    }
+
+    .header .top-nav {
+        gap: 14px;
+    }
+
+    .header .top-nav a {
+        font-size: 14px;
+    }
+
+    .header .top-pill {
+        padding: 7px 14px;
+        font-size: 13.5px !important;
+    }
+
+    .header .bottom-nav {
+        gap: 14px;
+    }
+
+    .header .bottom-nav .nav-link {
+        font-size: 14px;
+    }
+
+    .header .cta {
+        margin-left: 10px;
+        gap: 9px;
+    }
+
+    .header .btn-outline,
+    .header .btn-fill {
+        padding: 8px 15px;
+        font-size: 13.5px;
     }
 }
 
@@ -782,6 +985,7 @@
 
     .header .top-pill {
         padding: 5px 10px;
+        font-size: 12px !important;
     }
 
     .header .bottom-nav {

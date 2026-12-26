@@ -21,10 +21,19 @@ const eventsGridSchema = new mongoose.Schema({
         default: '',
         trim: true
     },
+    time: {
+        type: String,
+        default: '',
+        trim: true
+    },
     venue: {
         type: String,
         default: '',
         trim: true
+    },
+    shortDescription: {
+        type: String,
+        default: ''
     },
     description: {
         type: String,
@@ -38,6 +47,11 @@ const eventsGridSchema = new mongoose.Schema({
         type: String,
         trim: true,
         default: 'Upcoming'
+    },
+    publicationStatus: {
+        type: String,
+        enum: ['draft', 'published', 'unpublished'],
+        default: 'published'
     },
     eventSection: {
         type: String,
