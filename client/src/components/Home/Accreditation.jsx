@@ -41,13 +41,13 @@ const Accreditation = () => {
                 <div className="card">
                     <img
                         src={svgiLogo}
-                        alt="Shree Vengadeshwara Group of Institutions"
+                        alt="Shree Venkateshwara Group of Institutions"
                         loading="lazy"
                         decoding="async"
                     />
                     <div className="card-content">
-                        <h3>Shree Vengadeshwara Group of Institutions</h3>
-                        <p>SVASC is under the Shree Vengadeshwara Group of Institutions, dedicated to academic excellence and holistic student development.</p>
+                        <h3>Shree Venkateshwara Group of Institutions</h3>
+                        <p>SVASC is under the Shree Venkateshwara Group of Institutions, dedicated to academic excellence and holistic student development.</p>
                     </div>
                 </div>
             </div>

@@ -34,6 +34,15 @@ const blogsSchema = new mongoose.Schema({
         trim: true,
         default: ''
     },
+    publishedDate: {
+        type: String,
+        trim: true,
+        default: ''
+    },
+    publishedAt: {
+        type: Date,
+        default: null
+    },
     readTime: {
         type: String,
         trim: true,

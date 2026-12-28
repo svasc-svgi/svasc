@@ -55,7 +55,7 @@ export const defaultBlogs = [
         "description": "<p>The training session also focused on the process of honey production. Students observed various stages involved in honey extraction, processing, filtering and packaging under hygienic conditions. The resource persons explained the nutritional and medicinal values of pure honey and discussed entrepreneurial opportunities in the beekeeping and agro-based products sector.</p><p>The PG and Research Department of Commerce (Kautilya Association) organised a one-day field visit and practical training at Manjari Honey Bee Farm (Sri Murugan Bee Keepers), Kolappalur on 11.08.2026.</p>",
         "copy": "<p>The training session also focused on the process of honey production. Students observed various stages involved in honey extraction, processing, filtering and packaging under hygienic conditions. The resource persons explained the nutritional and medicinal values of pure honey and discussed entrepreneurial opportunities in the beekeeping and agro-based products sector.</p><p>The PG and Research Department of Commerce (Kautilya Association) organised a one-day field visit and practical training at Manjari Honey Bee Farm (Sri Murugan Bee Keepers), Kolappalur on 11.08.2026.</p>",
         "author": "SVASC Editorial",
-        "date": "25 May, 2026",
+        "date": "11 Aug, 2026",
         "readTime": "4 min read",
         "order": 3
     },

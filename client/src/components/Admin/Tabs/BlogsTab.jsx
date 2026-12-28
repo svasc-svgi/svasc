@@ -11,6 +11,7 @@ import {
   seedDefaultBlogs,
 } from '../../../services/blogService';
 import { defaultBlogs } from '../../../data/blogsData';
+import { parseDateParts, formatDisplayDate } from '../../../utils/dateUtils';
 import styles from '../CrudManager.module.css';
 import { RefreshCw, CheckCircle2, Filter } from 'lucide-react';
 
@@ -137,6 +138,7 @@ const BlogsTab = () => {
         description: formData.description || '',
         author: (formData.author || 'SVASC Editorial').trim(),
         date: (formData.date || '').trim(),
+        publishedDate: (formData.date || '').trim(),
         readTime: (formData.readTime || '4 min read').trim(),
         order: formData.order !== undefined ? Number(formData.order) : 0
       };
@@ -379,10 +381,24 @@ const BlogsTab = () => {
                 onChange={(e) => setFormData({ ...formData, author: e.target.value })}
               />
               <FormInput
-                label="Publication Date (e.g. 25 May 2026 or 2026-05-25)"
+                label="Publication Date (pick or type)"
+                type="date"
+                value={(() => {
+                  const p = parseDateParts(formData.date || formData.publishedDate);
+                  if (!p || !p.year) return '';
+                  return `${p.year}-${String(p.monthIndex + 1).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+                })()}
+                onChange={(e) => {
+                  const iso = e.target.value;
+                  const formatted = iso ? formatDisplayDate(iso) : '';
+                  setFormData({ ...formData, date: formatted, publishedDate: formatted });
+                }}
+              />
+              <FormInput
+                label="Publication Date Text (optional)"
                 placeholder="DD Month YYYY"
                 value={formData.date || ''}
-                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value, publishedDate: e.target.value })}
               />
               <FormInput
                 label="Read Time"

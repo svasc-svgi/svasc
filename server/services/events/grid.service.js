@@ -134,15 +134,18 @@ const deleteEventGrid = async (id) => {
 };
 
 const CANONICAL_MARUTHAM_EVENT = {
-    title: 'MARUTHAM – National Level Inter-College Meet',
-    subtitle: 'Vibrance 27',
+    title: 'MARUTHAM – Vibrance 2K27',
+    subtitle: 'National Level Intercollegiate Meet',
     slug: 'marutham-national-level-inter-college-meet',
     date: '29 January 2027',
+    time: '9:00 AM',
     venue: 'Shree Venkateshwara Arts and Science (Co-Education) College, Othakuthirai, Gobi – 638455',
+    shortDescription: 'National Level Intercollegiate Meet at Shree Venkateshwara Arts and Science (Co-Education) College.',
     description:
-        'Marutham – Vibrance 27 is a national-level inter-collegiate cultural fest organised by Shree Venkateshwara Arts and Science (Co-Education) College, bringing together students across institutions for competitions, performances and recognition.',
-    image: '/marutham/poster.jpg?v=2k27',
+        'Marutham – Vibrance 27 is a fun-filled inter-collegiate cultural fest organised by Shree Venkateshwara Arts and Science (Co-Education) College on 29 January 2027.',
+    image: '/marutham/marutham-vibrance-2k27-banner-poster.jpg',
     status: 'Upcoming',
+    publicationStatus: 'published',
     eventSection: 'marutham',
     featuredOnHome: true,
     isUpcoming: true,

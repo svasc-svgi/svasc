@@ -17,7 +17,7 @@ const fallbackSlides = [
         type: 'video',
         src: '/hero.mp4',
         title: 'Welcome to SVASC <br />Arts and Science College',
-        description: 'Transforming knowledge into real-world impact, Shree Vengadeshwara empowers you with skills for a thriving career. Your future-ready education starts here..',
+        description: 'Transforming knowledge into real-world impact, Shree Venkateshwara empowers you with skills for a thriving career. Your future-ready education starts here..',
         link: '#',
         linkLabel: 'Explore'
     },

@@ -8,7 +8,8 @@ const { parseDateParts } = require('../utils/dateUtils');
 const syncToHomeBlog = async (blogDoc) => {
     try {
         if (!blogDoc) return;
-        const parsed = parseDateParts(blogDoc.date);
+        const authoritativeDate = (blogDoc.publishedDate || blogDoc.date || (blogDoc.publishedAt ? blogDoc.publishedAt.toISOString() : '') || '').trim();
+        const parsed = parseDateParts(authoritativeDate);
         const plainDesc = (blogDoc.description || '')
             .replace(/<[^>]+>/g, ' ')
             .replace(/\s+/g, ' ')
@@ -28,7 +29,7 @@ const syncToHomeBlog = async (blogDoc) => {
                 category: blogDoc.category || '',
                 description: plainDesc || 'Discover insightful articles and updates from SVASC.',
                 image: img,
-                date: typeof blogDoc.date === 'string' ? blogDoc.date.trim() : '',
+                date: parsed ? parsed.display : authoritativeDate,
                 day: parsed ? parsed.day : null,
                 month: parsed ? parsed.monthShort : '',
                 year: parsed ? parsed.year : null,
@@ -38,6 +39,26 @@ const syncToHomeBlog = async (blogDoc) => {
     } catch (e) {
         console.warn('Sync to home blog notice:', e.message);
     }
+};
+
+const toUtcDateOrNull = (parsed) => {
+    if (!parsed || !parsed.year) return null;
+    return new Date(Date.UTC(parsed.year, parsed.monthIndex, parsed.day));
+};
+
+const serializeBlog = (doc) => {
+    if (!doc) return doc;
+    const plain = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
+    const authRaw = plain.publishedDate || (plain.publishedAt instanceof Date ? plain.publishedAt.toISOString() : plain.publishedAt) || plain.date || '';
+    const parsed = parseDateParts(authRaw);
+    return {
+        ...plain,
+        date: parsed ? parsed.display : (typeof plain.date === 'string' ? plain.date.trim() : ''),
+        publishedDate: parsed ? parsed.display : (typeof plain.publishedDate === 'string' ? plain.publishedDate.trim() : ''),
+        day: parsed ? parsed.day : null,
+        month: parsed ? parsed.monthShort : '',
+        year: parsed ? parsed.year : null,
+    };
 };
 
 const getAllBlogs = async (req, res) => {
@@ -53,7 +74,7 @@ const getAllBlogs = async (req, res) => {
             const { items, pagination } = await BlogsService.getPaginatedBlogs(req.query);
             return res.status(200).json({
                 success: true,
-                data: items,
+                data: items.map(serializeBlog),
                 pagination,
                 message: "Blogs fetched successfully"
             });
@@ -62,7 +83,7 @@ const getAllBlogs = async (req, res) => {
         const blogs = await BlogsService.getAllBlogs();
         res.status(200).json({
             success: true,
-            data: blogs,
+            data: blogs.map(serializeBlog),
             message: "Blogs fetched successfully"
         });
     } catch (error) {
@@ -138,8 +159,12 @@ const createBlog = async (req, res) => {
             imageUrl = uploadResult.secure_url;
         }
 
-        const normalizedDate = typeof date === 'string' ? date.trim() : '';
-        if (normalizedDate && !parseDateParts(normalizedDate)) {
+        const rawPubDate = req.body.publishedDate !== undefined
+            ? req.body.publishedDate
+            : (req.body.publishedAt !== undefined ? req.body.publishedAt : date);
+        const normalizedDate = typeof rawPubDate === 'string' ? rawPubDate.trim() : (rawPubDate instanceof Date ? rawPubDate.toISOString() : '');
+        const parsedDate = normalizedDate ? parseDateParts(normalizedDate) : null;
+        if (normalizedDate && !parsedDate) {
             return res.status(400).json({
                 success: false,
                 message: `Invalid publication date "${normalizedDate}". Use a format like "25 May 2026" or "2026-05-25".`
@@ -155,7 +180,9 @@ const createBlog = async (req, res) => {
             image: imageUrl,
             bannerImage: imageUrl,
             author: author || 'SVASC Editorial',
-            date: normalizedDate,
+            date: parsedDate ? parsedDate.display : '',
+            publishedDate: parsedDate ? parsedDate.display : '',
+            publishedAt: toUtcDateOrNull(parsedDate),
             readTime: readTime || '4 min read',
             order: order !== undefined ? Number(order) : currentCount
         });
@@ -163,7 +190,7 @@ const createBlog = async (req, res) => {
         // Automatically sync to Home Page "SVASC Insightful Blogs"
         await syncToHomeBlog(blog);
 
-        res.status(201).json({ success: true, data: blog, message: "Blog card created successfully" });
+        res.status(201).json({ success: true, data: serializeBlog(blog), message: "Blog card created successfully" });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
@@ -194,15 +221,21 @@ const updateBlog = async (req, res) => {
         if (title !== undefined) updateData.title = title;
         if (description !== undefined) updateData.description = description;
         if (author !== undefined) updateData.author = author;
-        if (date !== undefined) {
-            const normalizedDate = typeof date === 'string' ? date.trim() : '';
-            if (normalizedDate && !parseDateParts(normalizedDate)) {
+        if (date !== undefined || req.body.publishedDate !== undefined || req.body.publishedAt !== undefined) {
+            const rawPubDate = req.body.publishedDate !== undefined
+                ? req.body.publishedDate
+                : (req.body.publishedAt !== undefined ? req.body.publishedAt : date);
+            const normalizedDate = typeof rawPubDate === 'string' ? rawPubDate.trim() : (rawPubDate instanceof Date ? rawPubDate.toISOString() : '');
+            const parsedDate = normalizedDate ? parseDateParts(normalizedDate) : null;
+            if (normalizedDate && !parsedDate) {
                 return res.status(400).json({
                     success: false,
                     message: `Invalid publication date "${normalizedDate}". Use a format like "25 May 2026" or "2026-05-25".`
                 });
             }
-            updateData.date = normalizedDate;
+            updateData.date = parsedDate ? parsedDate.display : '';
+            updateData.publishedDate = parsedDate ? parsedDate.display : '';
+            updateData.publishedAt = toUtcDateOrNull(parsedDate);
         }
         if (readTime !== undefined) updateData.readTime = readTime;
         if (order !== undefined) updateData.order = Number(order);

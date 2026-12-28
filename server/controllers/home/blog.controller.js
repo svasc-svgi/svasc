@@ -7,7 +7,11 @@ const fs = require('fs');
 
 const normalizeBlogRecord = (doc, source) => {
     const title = (doc.title || '').trim();
-    const rawDate = typeof doc.date === 'string' ? doc.date.trim() : '';
+    const rawDate = (
+        doc.publishedDate ||
+        (doc.publishedAt instanceof Date ? doc.publishedAt.toISOString() : doc.publishedAt) ||
+        (typeof doc.date === 'string' ? doc.date.trim() : '')
+    ) || '';
     const parsedFromDate = parseDateParts(rawDate);
 
     // Never substitute createdAt or Date.now() for publication date.

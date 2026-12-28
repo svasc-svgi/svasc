@@ -24,7 +24,7 @@ const resolveImageUrl = (img) => {
 
 const cleanCommaBeforeAnd = (str) => (typeof str === 'string' ? str.replace(/,\s+and\b/gi, ' and') : str);
 
-const CACHE_KEY = 'svasc_cached_home_blogs_v2';
+const CACHE_KEY = 'svasc_cached_home_blogs_v3';
 
 const fallbackBlogs = [
     {
@@ -84,6 +84,7 @@ const BlogSection = () => {
         try {
             // Clear legacy v1 cache that stored polluted "10 Nov" dates derived from createdAt
             localStorage.removeItem('svasc_cached_home_blogs');
+            localStorage.removeItem('svasc_cached_home_blogs_v2');
             const cached = localStorage.getItem(CACHE_KEY);
             if (cached) {
                 const parsed = JSON.parse(cached);
@@ -129,17 +130,17 @@ const BlogSection = () => {
                         .trim())
                         .slice(0, 140);
 
-                    // Strictly use actual publication date (`date`/`publishedDate`), never `createdAt` or `Date.now()`.
+                    // Strictly use actual publication date (`publishedDate`/`publishedAt`/`date`), never `createdAt` or `Date.now()`.
                     const dateInfo = extractBlogDateFields(
                         source === 'main'
-                            ? { date: item.date, publishedDate: item.publishedDate }
-                            : item
+                            ? { date: item.date, publishedDate: item.publishedDate || item.publishedAt }
+                            : { date: item.date, publishedDate: item.publishedDate || item.publishedAt, day: item.day, month: item.month, year: item.year }
                     );
 
                     merged.push({
                         _id: item._id || item.ID || normTitle,
-                        date: item.date || dateInfo.dateDisplay || '',
-                        publishedDate: dateInfo.dateDisplay,
+                        date: dateInfo.dateDisplay || '',
+                        publishedDate: dateInfo.dateDisplay || '',
                         day: dateInfo.day,
                         month: dateInfo.month,
                         year: dateInfo.year,
@@ -197,6 +198,7 @@ const BlogSection = () => {
                 {/* Slider */}
                 <div className="news-slider">
                     <Swiper
+                        key={`home-blogs-${blogs.length}-${blogs[0]?._id || ''}-${blogs[0]?.publishedDate || ''}-${blogs[1]?.publishedDate || ''}`}
                         modules={[EffectCoverflow, Pagination, Autoplay]}
                         effect={'coverflow'}
                         grabCursor={true}

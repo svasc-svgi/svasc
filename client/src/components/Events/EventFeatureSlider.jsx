@@ -56,8 +56,12 @@ const ActionButton = ({ to, className, children }) => {
   );
 };
 
-const SlideContent = ({ ev, eager = false }) => {
+const isKnownLandscape = (src = '') =>
+  /marutham-vibrance-2k27-banner-poster/i.test(src);
+
+const SlideContent = ({ ev, eager = false, onOrientation }) => {
   const posterSrc = resolveEventPosterUrl(ev.image);
+  const [landscape, setLandscape] = useState(() => isKnownLandscape(posterSrc));
   const summaryText = (ev.shortDescription && ev.shortDescription.trim())
     ? ev.shortDescription.trim()
     : (ev.description || '').trim();
@@ -65,14 +69,28 @@ const SlideContent = ({ ev, eager = false }) => {
   const registerLink = (ev.registrationUrl || '').trim();
   const hasImage = Boolean(posterSrc);
 
+  useEffect(() => {
+    const known = isKnownLandscape(posterSrc);
+    setLandscape(known);
+    onOrientation?.(known);
+  }, [posterSrc, onOrientation]);
+
   return (
     <>
-      <div className={styles.imgBox}>
+      <div className={`${styles.imgBox} ${landscape ? styles.imgBoxLandscape : ''}`}>
         {hasImage ? (
           <img
             src={posterSrc}
             alt={ev.title || 'Event Poster'}
             loading={eager ? 'eager' : 'lazy'}
+            onLoad={(e) => {
+              const { naturalWidth, naturalHeight } = e.currentTarget;
+              if (naturalWidth > 0 && naturalHeight > 0) {
+                const isWide = naturalWidth > naturalHeight * 1.08;
+                setLandscape(isWide);
+                onOrientation?.(isWide);
+              }
+            }}
             onError={(e) => {
               e.currentTarget.onerror = null;
               e.currentTarget.src = FALLBACK_POSTER;
@@ -141,17 +159,30 @@ const SlideContent = ({ ev, eager = false }) => {
 
 const EventFeatureSlider = ({ events = [], eager = false }) => {
   const [paginationEl, setPaginationEl] = useState(null);
+  const [hasLandscape, setHasLandscape] = useState(() =>
+    events.some((e) => isKnownLandscape(e?.image || ''))
+  );
   const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    setHasLandscape(events.some((e) => isKnownLandscape(e?.image || '')));
+  }, [events]);
+
   if (!events.length) return null;
 
   const isMulti = events.length > 1;
+  const cardCls = `${styles.card} ${hasLandscape ? styles.cardLandscape : ''} ${isMulti ? styles.cardWithDots : ''}`;
 
   if (!isMulti) {
     return (
       <div className={styles.stage}>
-        <article className={styles.card}>
+        <article className={cardCls}>
           <div className={`${styles.slideItem} ${styles.isSingle} ${reducedMotion ? styles.reducedMotion : ''}`}>
-            <SlideContent ev={events[0]} eager={eager} />
+            <SlideContent
+              ev={events[0]}
+              eager={eager}
+              onOrientation={(isWide) => setHasLandscape(isWide)}
+            />
           </div>
         </article>
       </div>
@@ -160,7 +191,7 @@ const EventFeatureSlider = ({ events = [], eager = false }) => {
 
   return (
     <div className={styles.stage}>
-      <div className={`${styles.card} ${styles.cardWithDots}`}>
+      <div className={cardCls}>
         {paginationEl && (
           <Swiper
             key={`evt-slider-${events.length}-${reducedMotion ? 'rm' : 'anim'}`}
@@ -191,7 +222,13 @@ const EventFeatureSlider = ({ events = [], eager = false }) => {
                 key={ev._id || ev.slug || ev.title || idx}
                 className={`${styles.slideItem} ${reducedMotion ? styles.reducedMotion : ''}`}
               >
-                <SlideContent ev={ev} eager={eager && idx === 0} />
+                <SlideContent
+                  ev={ev}
+                  eager={eager && idx === 0}
+                  onOrientation={(isWide) => {
+                    if (isWide) setHasLandscape(true);
+                  }}
+                />
               </SwiperSlide>
             ))}
           </Swiper>
