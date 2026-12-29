@@ -24,6 +24,8 @@ import {
   verifyMaruthamPayment,
   recordMaruthamPaymentFailure,
   getMaruthamPaymentStatus,
+  initiateIobPayPayment,
+  verifyIobPayPayment,
 } from '../../services/maruthamService';
 import MaruthamSuccessScreen from './MaruthamSuccessScreen';
 
@@ -411,7 +413,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
         currentReg = await persistRegistration();
       }
 
-      // Always create or retrieve authoritative server ₹250 order
+      // Always create or retrieve authoritative server order
       const orderRes = await createMaruthamPaymentOrder(
         currentReg.registrationId,
         generateIdempotencyKey()
@@ -419,15 +421,68 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
       const order = orderRes?.data?.order || currentReg.paymentOrder;
       if (order) setPaymentOrder(order);
 
+      // Legacy Razorpay path (strictly if server explicitly runs provider=razorpay with keys)
       if (order?.checkoutEnabled && order?.gateway === 'razorpay' && order?.keyId) {
         await openRazorpayCheckout(currentReg, order);
         return;
       }
 
-      // Fail closed honestly when Razorpay credentials are not yet configured on server
+      // Primary Indian Overseas Bank (IOBPAY) path — fails closed honestly until spec & creds ready
+      const isIobOrder =
+        order?.provider === 'iobpay' || String(order?.gateway || '').startsWith('iobpay');
+      if (isIobOrder) {
+        try {
+          const initRes = await initiateIobPayPayment(
+            currentReg.registrationId,
+            generateIdempotencyKey()
+          );
+          const handoff = initRes?.data?.handoff;
+          if (handoff?.redirectUrl && String(handoff.redirectUrl).startsWith('https://')) {
+            window.location.assign(handoff.redirectUrl);
+            return;
+          }
+          if (
+            handoff?.formPost?.action &&
+            String(handoff.formPost.action).startsWith('https://') &&
+            handoff.formPost.fields &&
+            typeof handoff.formPost.fields === 'object'
+          ) {
+            const formEl = document.createElement('form');
+            formEl.method = 'POST';
+            formEl.action = handoff.formPost.action;
+            Object.entries(handoff.formPost.fields).forEach(([k, v]) => {
+              const input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = k;
+              input.value = String(v ?? '');
+              formEl.appendChild(input);
+            });
+            document.body.appendChild(formEl);
+            formEl.submit();
+            return;
+          }
+          setBusyStage('');
+          setPayNotice(
+            `Registration saved as PENDING PAYMENT (${currentReg.registrationId}). Bank handoff did not return a valid HTTPS redirect.`
+          );
+          return;
+        } catch (initErr) {
+          setBusyStage('');
+          const backendMsg = initErr?.response?.data?.message;
+          setPayNotice(
+            `Registration saved as PENDING PAYMENT (${currentReg.registrationId}). ${
+              backendMsg ||
+              'Indian Overseas Bank (IOBPAY) checkout is awaiting the official bank API specification kit and server-side credentials.'
+            }`
+          );
+          return;
+        }
+      }
+
+      // Fail closed honestly when gateway credentials are not yet configured on server
       setBusyStage('');
       setPayNotice(
-        `Registration saved as PENDING PAYMENT (${currentReg.registrationId}). Live/Test Razorpay checkout will launch automatically once RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET are configured on the server.`
+        `Registration saved as PENDING PAYMENT (${currentReg.registrationId}). Online payment checkout will activate once bank API specification and server credentials are configured.`
       );
     } catch (err) {
       setBusyStage('');
@@ -448,8 +503,16 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
     setPayNotice('');
     setGlobalError('');
     try {
+      const isIob =
+        paymentOrder?.provider === 'iobpay' ||
+        String(paymentOrder?.gateway || '').startsWith('iobpay');
       const ref = paymentOrder?.orderId || savedRegistration.registrationId;
-      const res = await getMaruthamPaymentStatus(ref);
+      const res = isIob
+        ? await verifyIobPayPayment({
+            orderId: paymentOrder?.orderId || '',
+            registrationId: savedRegistration.registrationId,
+          })
+        : await getMaruthamPaymentStatus(ref);
       const d = res?.data;
       if (d) {
         if (d.registrationStatus === 'CONFIRMED' && d.paymentStatus === 'SUCCESS' && d.eventId) {
@@ -473,7 +536,10 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
           paymentStatus: d.paymentStatus,
           registrationStatus: d.registrationStatus,
         }));
-        setPayNotice(`Verified backend status: ${d.paymentStatus} (${d.registrationStatus}).`);
+        setPayNotice(
+          res?.message ||
+            `Verified backend status: ${d.paymentStatus} (${d.registrationStatus}).`
+        );
       }
     } catch (err) {
       setPayNotice(`Status check error: ${err?.response?.data?.message || err.message}`);
@@ -875,7 +941,7 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
 
           <div className="mv-single-amount-box">
             <div>
-              <small className="mv-single-amount-box__label">Registration Fee (Razorpay Secure Checkout)</small>
+              <small className="mv-single-amount-box__label">Registration Fee (Secure Online Payment)</small>
               <div className="mv-single-amount-box__row">
                 <strong className="mv-single-amount-box__price">₹{fee}</strong>
                 <span className="mv-single-amount-box__tag">Default Fee: ₹{fee}</span>
@@ -944,11 +1010,24 @@ const MaruthamRegistrationForm = ({ events = [], preselectedEventId = '' }) => {
                 )}
               </div>
 
+              {paymentOrder &&
+                String(paymentOrder.gatewayMode || '').startsWith('iobpay_pending') && (
+                  <div className="mv-info-banner" role="note" style={{ marginTop: 12, marginBottom: 10 }}>
+                    <Info size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>
+                      <strong>IOBPAY Gateway Pending Activation:</strong> Configured for MID{' '}
+                      <code>{paymentOrder.merchantId || '14229'}</code> (
+                      <code>{paymentOrder.merchantName || 'SVSERO'}</code>, official{' '}
+                      <code>.bank.in</code> endpoints). Awaiting official bank API specification kit and server-side credentials. No simulated payment is permitted.
+                    </span>
+                  </div>
+                )}
+
               {paymentOrder && paymentOrder.gatewayMode === 'pending_credentials' && (
                 <div className="mv-info-banner" role="note" style={{ marginTop: 12, marginBottom: 10 }}>
                   <Info size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>
-                    <strong>Razorpay Credentials Pending:</strong> Configure <code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, and <code>RAZORPAY_WEBHOOK_SECRET</code> on the server to activate Test/Live checkout. No simulated payment is permitted.
+                    <strong>Gateway Credentials Pending:</strong> Configure server-side payment gateway credentials to activate online checkout. No simulated payment is permitted.
                   </span>
                 </div>
               )}

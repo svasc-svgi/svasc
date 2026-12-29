@@ -49,15 +49,18 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
-// Middleware (capture rawBody bytes strictly for payment webhook HMAC verification)
-app.use(express.json({
-    verify: (req, res, buf) => {
-        if (req.originalUrl && req.originalUrl.includes('/marutham/payments/webhook')) {
-            req.rawBody = buf.toString('utf8');
-        }
-    },
-}));
-app.use(express.urlencoded({ extended: true }));
+// Middleware (capture rawBody bytes strictly for payment webhook/callback verification)
+const capturePaymentRawBody = (req, res, buf) => {
+    if (
+        req.originalUrl &&
+        (req.originalUrl.includes('/marutham/payments/webhook') ||
+            req.originalUrl.includes('/marutham/payments/iobpay/callback'))
+    ) {
+        req.rawBody = buf.toString('utf8');
+    }
+};
+app.use(express.json({ verify: capturePaymentRawBody }));
+app.use(express.urlencoded({ extended: true, verify: capturePaymentRawBody }));
 
 // ─── Static Assets with long-term caching ───────────────────────────────────
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {

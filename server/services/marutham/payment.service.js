@@ -1,20 +1,54 @@
 const crypto = require('crypto');
+const {
+    getIobPayConfig,
+    getIobPayReadiness,
+    getPublicIobPaySummary,
+    buildInternalOrderRef,
+} = require('./iobpay');
 
 const RAZORPAY_API_BASE = 'https://api.razorpay.com/v1';
 
 /**
- * Payment Gateway Adapter for Marutham – Intelligent Farming (Vibrance 27).
+ * Payment Gateway Orchestrator for Marutham – Intelligent Farming (Vibrance 27).
  *
- * Supports Razorpay Standard Checkout in both Test Mode (`rzp_test_*`) and
- * Live Mode (`rzp_live_*`) using Node's built-in `fetch` and `crypto`.
+ * Primary Provider: Indian Overseas Bank (IOBPAY) via `MARUTHAM_PAYMENT_PROVIDER=iobpay` (default).
+ * Legacy / Optional Provider: Razorpay Standard Checkout when `MARUTHAM_PAYMENT_PROVIDER=razorpay`
+ *   AND valid Razorpay credentials are explicitly configured.
  *
  * SECURITY RULES:
- * - Default mode fails closed (`pending_credentials`) when keys are missing.
- * - Never simulates/mocks a successful payment or returns `keySecret` / `webhookSecret`.
- * - Every successful payment MUST be verified server-side via HMAC-SHA256 signature
- *   and Razorpay server-to-server order/payment lookup (or HMAC-verified webhook).
+ * - Default mode fails closed (`iobpay_pending_spec_and_credentials`) when bank API spec
+ *   or merchant credentials are missing.
+ * - Never simulates/mocks a successful payment or returns secrets/tokens.
+ * - Every successful payment MUST be verified server-side before issuing an Event ID.
  */
+const getActiveProvider = () => {
+    const raw = String(process.env.MARUTHAM_PAYMENT_PROVIDER || 'iobpay').trim().toLowerCase();
+    if (raw === 'razorpay') return 'razorpay';
+    return 'iobpay';
+};
+
 const getGatewayConfig = () => {
+    const provider = getActiveProvider();
+    if (provider === 'iobpay') {
+        const iobCfg = getIobPayConfig();
+        const readiness = getIobPayReadiness(iobCfg);
+        return {
+            provider: 'iobpay',
+            mode: readiness.mode,
+            gatewayName: readiness.ready ? 'iobpay' : readiness.mode,
+            merchantId: iobCfg.merchantId,
+            merchantName: iobCfg.merchantName,
+            environment: iobCfg.env,
+            ready: readiness.ready,
+            currency: iobCfg.currency,
+            callbackUrl: iobCfg.callbackUrl,
+            returnUrl: iobCfg.returnUrl,
+            keyId: '',
+            keySecret: '',
+            webhookSecret: '',
+        };
+    }
+
     const keyId = (
         process.env.RAZORPAY_KEY_ID ||
         process.env.MARUTHAM_GATEWAY_KEY_ID ||
@@ -41,6 +75,7 @@ const getGatewayConfig = () => {
                 : 'pending_credentials';
 
     return {
+        provider: 'razorpay',
         mode: inferredMode,
         gatewayName:
             keyId && keySecret
@@ -51,17 +86,20 @@ const getGatewayConfig = () => {
         webhookSecret,
         callbackUrl: (process.env.MARUTHAM_CALLBACK_URL || '').trim(),
         currency: 'INR',
+        ready: Boolean(keyId && keySecret && inferredMode !== 'pending_credentials' && inferredMode !== 'disabled'),
     };
 };
 
 const isGatewayConfigured = () => {
     const cfg = getGatewayConfig();
+    if (cfg.provider === 'iobpay') return Boolean(cfg.ready);
     if (!cfg.keyId || !cfg.keySecret) return false;
     return cfg.mode !== 'pending_credentials' && cfg.mode !== 'disabled';
 };
 
 const getPublicModeLabel = () => {
     const cfg = getGatewayConfig();
+    if (cfg.provider === 'iobpay') return cfg.mode;
     if (!isGatewayConfigured()) return 'pending_credentials';
     return cfg.keyId.startsWith('rzp_test_') ? 'razorpay_test' : 'razorpay_live';
 };
@@ -73,6 +111,34 @@ const createPaymentOrder = async ({ registrationId, amount, idempotencyKey }) =>
     const cfg = getGatewayConfig();
     const numericAmount = Number(amount);
     const amountPaise = Math.round(numericAmount * 100);
+
+    if (cfg.provider === 'iobpay') {
+        const iobCfg = getIobPayConfig();
+        const readiness = getIobPayReadiness(iobCfg);
+        const orderId = buildInternalOrderRef(registrationId);
+        return {
+            provider: 'iobpay',
+            orderId,
+            idempotencyKey: idempotencyKey || undefined,
+            amount: numericAmount,
+            amountPaise,
+            currency: iobCfg.currency,
+            status: 'PENDING',
+            gateway: readiness.ready ? 'iobpay' : readiness.mode,
+            gatewayMode: readiness.mode,
+            merchantId: iobCfg.merchantId,
+            merchantName: iobCfg.merchantName,
+            environment: iobCfg.env,
+            returnUrl: iobCfg.returnUrl || '',
+            keyId: null,
+            checkoutEnabled: false,
+            checkoutUrl: null,
+            readinessCode: readiness.code,
+            notes: readiness.ready
+                ? `IOBPAY order prepared for MID ${iobCfg.merchantId} (${iobCfg.merchantName}). Call /api/marutham/payments/iobpay/initiate to start bank handoff.`
+                : readiness.message,
+        };
+    }
 
     if (!isGatewayConfigured()) {
         const orderSuffix = crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -265,7 +331,9 @@ const verifyServerToServerPayment = async ({ orderId, paymentId, expectedAmount 
 };
 
 module.exports = {
+    getActiveProvider,
     getGatewayConfig,
+    getPublicIobPaySummary,
     isGatewayConfigured,
     getPublicModeLabel,
     createPaymentOrder,

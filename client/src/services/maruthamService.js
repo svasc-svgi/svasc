@@ -34,6 +34,17 @@ export const recordMaruthamPaymentFailure = (payload) =>
 export const getMaruthamPaymentStatus = (ref) =>
   apiClient.get(`/marutham/payments/status/${encodeURIComponent(ref)}?t=${Date.now()}`);
 
+// Indian Overseas Bank (IOBPAY) endpoints
+export const initiateIobPayPayment = (registrationId, idempotencyKey) =>
+  apiClient.post(
+    '/marutham/payments/iobpay/initiate',
+    { registrationId, idempotencyKey },
+    { headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {} }
+  );
+
+export const verifyIobPayPayment = ({ orderId = '', registrationId = '' } = {}) =>
+  apiClient.post('/marutham/payments/iobpay/verify', { orderId, registrationId });
+
 export const getMaruthamReceipt = (id, contact = '') =>
   apiClient.get(`/marutham/receipt/${encodeURIComponent(id)}`, {
     params: { t: Date.now(), ...(contact ? { contact } : {}) },
@@ -45,6 +56,12 @@ export const lookupMaruthamRegistration = (referenceId, contact) =>
 // Protected Admin endpoints (reuses existing Bearer token via apiClient interceptor)
 export const getMaruthamAdminStats = () =>
   apiClient.get(`/marutham/admin/stats?t=${Date.now()}`);
+
+export const getMaruthamAdminPaymentConfig = () =>
+  apiClient.get(`/marutham/admin/payments/config?t=${Date.now()}`);
+
+export const recheckMaruthamAdminPayment = (orderId) =>
+  apiClient.post(`/marutham/admin/payments/${encodeURIComponent(orderId)}/recheck`);
 
 export const getMaruthamAdminRegistrations = (params = {}) =>
   apiClient.get('/marutham/admin/registrations', { params: { ...params, t: Date.now() } });

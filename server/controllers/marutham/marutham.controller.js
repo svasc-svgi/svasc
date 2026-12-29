@@ -12,13 +12,24 @@ const {
     updateCelebritySettings,
 } = require('../../services/marutham/settings.service');
 const {
+    getActiveProvider,
     createPaymentOrder,
     isGatewayConfigured,
     verifyRazorpayPaymentSignature,
     verifyWebhookSignature,
     verifyServerToServerPayment,
     getGatewayConfig,
+    getPublicIobPaySummary,
 } = require('../../services/marutham/payment.service');
+const {
+    getIobPayConfig,
+    getIobPayReadiness,
+    initiateIobPayTransaction,
+    verifyIobPayTransactionStatus,
+    verifyIobPayCallbackSignature,
+    redactSensitiveData,
+    recordIobPayAudit,
+} = require('../../services/marutham/iobpay');
 const {
     sendRegistrationConfirmationEmail,
     sendRegistrationConfirmationSms,
@@ -192,6 +203,7 @@ const getEvents = async (req, res) => {
                 events: EVENTS_DATA,
                 feePerParticipant: FEE_PER_PARTICIPANT,
                 maxEventsPerParticipant: MAX_EVENTS_PER_PARTICIPANT,
+                paymentProvider: getActiveProvider(),
                 paymentGatewayMode: getGatewayConfig().mode,
                 celebrity: safeCelebrity,
             },
@@ -704,6 +716,10 @@ const createRegistration = async (req, res) => {
             status: order.status,
             gateway: order.gateway,
             gatewayMode: order.gatewayMode,
+            merchantId: order.merchantId || '',
+            merchantName: order.merchantName || '',
+            environment: order.environment || '',
+            returnUrl: order.returnUrl || '',
             notes: order.notes,
         };
         if (idempotencyKey) paymentDoc.idempotencyKey = idempotencyKey;
@@ -865,8 +881,9 @@ const createPaymentOrderEndpoint = async (req, res) => {
             });
         }
 
+        const activeProvider = getActiveProvider();
         const cfg = getGatewayConfig();
-        const razorpayReady = isGatewayConfigured();
+        const razorpayReady = activeProvider === 'razorpay' && isGatewayConfigured();
         const existingPending = await MaruthamPayment.findOne({
             registrationId,
             status: 'PENDING',
@@ -874,24 +891,37 @@ const createPaymentOrderEndpoint = async (req, res) => {
             .sort({ createdAt: -1 })
             .lean();
 
-        // Reuse existing PENDING order if it matches the active gateway mode (avoid duplicate Razorpay orders)
-        const canReusePending =
+        // Reuse existing PENDING order if it matches the active provider (avoid duplicate orders)
+        const existingMatchesProvider =
             existingPending &&
-            (!razorpayReady || existingPending.gateway === 'razorpay');
+            (activeProvider === 'iobpay'
+                ? String(existingPending.gateway || '').startsWith('iobpay')
+                : !razorpayReady || existingPending.gateway === 'razorpay');
 
-        if (canReusePending) {
+        if (existingMatchesProvider) {
             const enrichedOrder = {
                 ...existingPending,
+                provider: activeProvider,
                 amountPaise: Math.round(Number(existingPending.amount) * 100),
                 keyId: razorpayReady ? cfg.keyId : null,
                 checkoutEnabled: Boolean(razorpayReady && existingPending.gateway === 'razorpay'),
+                ...(activeProvider === 'iobpay'
+                    ? {
+                          merchantId: existingPending.merchantId || cfg.merchantId,
+                          merchantName: existingPending.merchantName || cfg.merchantName,
+                          environment: existingPending.environment || cfg.environment,
+                          readinessCode: getIobPayReadiness().code,
+                      }
+                    : {}),
             };
             return res.status(200).json({
                 success: true,
                 idempotentReplay: true,
                 message: enrichedOrder.checkoutEnabled
                     ? 'Existing Razorpay payment order returned.'
-                    : 'Payment order is ready in PENDING state. Razorpay credentials are not yet configured on the server.',
+                    : activeProvider === 'iobpay'
+                        ? getIobPayReadiness().message
+                        : 'Payment order is ready in PENDING state. Payment gateway credentials are not yet configured on the server.',
                 data: {
                     order: enrichedOrder,
                     registrationId: reg.registrationId,
@@ -901,7 +931,7 @@ const createPaymentOrderEndpoint = async (req, res) => {
             });
         }
 
-        // Create a fresh order (supports retry after FAILED/CANCELLED or upgrade from pending_credentials)
+        // Create a fresh order (supports retry after FAILED/CANCELLED or provider upgrade)
         const retryIdemKey =
             idempotencyKey && !(await MaruthamPayment.exists({ idempotencyKey }))
                 ? idempotencyKey
@@ -922,6 +952,10 @@ const createPaymentOrderEndpoint = async (req, res) => {
             status: order.status,
             gateway: order.gateway,
             gatewayMode: order.gatewayMode,
+            merchantId: order.merchantId || '',
+            merchantName: order.merchantName || '',
+            environment: order.environment || '',
+            returnUrl: order.returnUrl || '',
             notes: order.notes,
         });
 
@@ -952,7 +986,7 @@ const createPaymentOrderEndpoint = async (req, res) => {
             idempotentReplay: false,
             message: order.checkoutEnabled
                 ? 'Razorpay payment order created.'
-                : 'Payment gateway credentials are not yet configured on the server.',
+                : order.notes || 'Payment gateway credentials are not yet configured on the server.',
             data: {
                 order,
                 registrationId,
@@ -1219,15 +1253,22 @@ const getPaymentStatusEndpoint = async (req, res) => {
             return res.status(200).json({
                 success: true,
                 data: {
+                    provider: String(payment.gateway || '').startsWith('iobpay') ? 'iobpay' : getActiveProvider(),
                     orderId: payment.orderId,
                     registrationId: payment.registrationId,
                     eventId: reg?.eventId || null,
                     amount: payment.amount,
                     currency: payment.currency || 'INR',
+                    merchantId: payment.merchantId || '',
+                    merchantName: payment.merchantName || '',
+                    bankTransactionRef: payment.bankTransactionRef || payment.transactionId || '',
+                    paymentMode: payment.paymentMode || '',
+                    lastStatusCheckAt: payment.lastStatusCheckAt || null,
+                    statusCheckCount: payment.statusCheckCount || 0,
                     paymentStatus: normalizePaymentStatus(payment.status) || 'PENDING',
                     registrationStatus: reg?.registrationStatus || 'PENDING_PAYMENT',
-                    gatewayMode: payment.gatewayMode || 'pending_credentials',
-                    verified: Boolean(payment.webhookVerified),
+                    gatewayMode: payment.gatewayMode || 'iobpay_pending_spec_and_credentials',
+                    verified: Boolean(payment.webhookVerified || normalizePaymentStatus(payment.status) === 'SUCCESS'),
                 },
             });
         }
@@ -1238,14 +1279,16 @@ const getPaymentStatusEndpoint = async (req, res) => {
         return res.status(200).json({
             success: true,
             data: {
+                provider: getActiveProvider(),
                 orderId: reg.paymentOrderId || '',
                 registrationId: reg.registrationId,
                 eventId: reg.eventId || null,
                 amount: reg.amount,
                 currency: 'INR',
+                bankTransactionRef: reg.transactionId || '',
                 paymentStatus: normalizePaymentStatus(reg.paymentStatus) || 'PENDING',
                 registrationStatus: reg.registrationStatus || 'PENDING_PAYMENT',
-                gatewayMode: reg.paymentGatewayMode || 'pending_credentials',
+                gatewayMode: reg.paymentGatewayMode || 'iobpay_pending_spec_and_credentials',
                 verified: normalizePaymentStatus(reg.paymentStatus) === 'SUCCESS',
             },
         });
@@ -1647,7 +1690,9 @@ const getAdminStats = async (req, res) => {
                 nonVegCount,
                 eventCounts,
                 collegeCounts,
+                paymentProvider: getActiveProvider(),
                 paymentGatewayMode: getGatewayConfig().mode,
+                iobpayConfig: getPublicIobPaySummary(),
             },
         });
     } catch (error) {
@@ -1758,14 +1803,19 @@ const getAdminRegistrationDetail = async (req, res) => {
             MaruthamEventEntry.find({ registrationId: registration.registrationId }).lean(),
             MaruthamPayment.find({ registrationId: registration.registrationId })
                 .sort({ createdAt: -1 })
+                .select('-webhookPayload')
                 .lean(),
             MaruthamAuditLog.find({ registrationId: registration.registrationId })
                 .sort({ createdAt: -1 })
                 .lean(),
         ]);
+        const safeAuditLogs = auditLogs.map((log) => ({
+            ...log,
+            meta: log.meta ? redactSensitiveData(log.meta) : null,
+        }));
         return res.status(200).json({
             success: true,
-            data: { registration, participants, eventEntries, payments, auditLogs },
+            data: { registration, participants, eventEntries, payments, auditLogs: safeAuditLogs },
         });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
@@ -2072,6 +2122,535 @@ const getAdminCelebrity = async (req, res) => {
     }
 };
 
+// Shared helper: executes IOBPAY server-to-server status verification & updates records safely
+const runIobPayVerificationForPayment = async ({
+    payment,
+    actor = 'status_check',
+    source = 'api_verify',
+}) => {
+    const reg = await MaruthamRegistration.findOne({ registrationId: payment.registrationId }).lean();
+    if (!reg) {
+        return { notFound: true, status: 'PENDING', verified: false, message: 'Registration not found.' };
+    }
+
+    // Idempotent shortcut if already confirmed & paid
+    if (payment.status === 'SUCCESS' && reg.registrationStatus === 'CONFIRMED' && reg.eventId) {
+        return {
+            verified: true,
+            idempotent: true,
+            status: 'SUCCESS',
+            eventId: reg.eventId,
+            registration: reg,
+            message: 'Payment already verified and registration confirmed.',
+        };
+    }
+
+    const result = await verifyIobPayTransactionStatus({
+        orderId: payment.orderId,
+        registrationId: payment.registrationId,
+        expectedAmount: payment.amount,
+        bankTransactionRef: payment.bankTransactionRef || payment.transactionId || '',
+        actor,
+    });
+
+    const historyEntry = {
+        checkedAt: new Date(),
+        source,
+        status: result.status || 'PENDING',
+        code: result.code || '',
+        reason: String(result.reason || '').slice(0, 260),
+        bankRef: result.bankTransactionRef || '',
+    };
+
+    if (result.verified && result.status === 'SUCCESS') {
+        const cleanTxnId = result.transactionId || result.bankTransactionRef || '';
+        // Prevent duplicate bank ref reuse across separate orders
+        const collision = cleanTxnId
+            ? await MaruthamPayment.findOne({
+                  transactionId: cleanTxnId,
+                  orderId: { $ne: payment.orderId },
+              }).lean()
+            : null;
+        if (collision) {
+            await recordIobPayAudit({
+                registrationId: payment.registrationId,
+                orderId: payment.orderId,
+                action: 'IOBPAY_DUPLICATE_BANK_REF_BLOCKED',
+                actor,
+                message: 'Bank transaction reference is already assigned to another payment order.',
+                meta: { bankRef: cleanTxnId },
+            });
+            return {
+                verified: false,
+                status: 'PENDING',
+                code: 'IOBPAY_DUPLICATE_BANK_REF',
+                conflict: true,
+                message: 'Bank transaction reference is already associated with another order.',
+            };
+        }
+
+        await MaruthamPayment.findOneAndUpdate(
+            { orderId: payment.orderId },
+            {
+                $set: {
+                    status: 'SUCCESS',
+                    transactionId: cleanTxnId,
+                    bankTransactionRef: cleanTxnId,
+                    gatewayReferenceId: result.gatewayReferenceId || cleanTxnId,
+                    paymentMode: result.paymentMode || '',
+                    webhookVerified: true,
+                    verificationMethod: 'iobpay_server_status_enquiry',
+                    verifiedAt: new Date(),
+                    lastStatusCheckAt: new Date(),
+                    failureReason: '',
+                    webhookPayload: result.rawRedacted ? redactSensitiveData(result.rawRedacted) : null,
+                    notes: 'Verified via IOBPAY server-to-server status enquiry.',
+                },
+                $inc: { statusCheckCount: 1 },
+                $push: { statusCheckHistory: { $each: [historyEntry], $slice: -20 } },
+            }
+        );
+
+        const ensured = await ensureConfirmedWithEventId({
+            registrationId: payment.registrationId,
+            orderId: payment.orderId,
+            transactionId: cleanTxnId,
+            gatewayReferenceId: result.gatewayReferenceId || cleanTxnId,
+            actor,
+            verificationLabel: 'IOBPAY server-to-server status enquiry',
+        });
+
+        return {
+            verified: true,
+            idempotent: !ensured.newlyAssigned,
+            status: 'SUCCESS',
+            eventId: ensured.eventId,
+            bankTransactionRef: cleanTxnId,
+            paymentMode: result.paymentMode || '',
+            registration: ensured.registration,
+            message: 'Payment verified with IOBPAY and registration confirmed.',
+        };
+    }
+
+    // Verified negative status — never downgrade already-SUCCESS payments
+    if (
+        result.verified &&
+        ['FAILED', 'CANCELLED', 'REFUNDED'].includes(result.status) &&
+        payment.status !== 'SUCCESS'
+    ) {
+        const nextRegStatus = result.status === 'FAILED' ? 'FAILED' : 'CANCELLED';
+        await MaruthamPayment.findOneAndUpdate(
+            { orderId: payment.orderId, status: { $ne: 'SUCCESS' } },
+            {
+                $set: {
+                    status: result.status,
+                    bankTransactionRef: result.bankTransactionRef || payment.bankTransactionRef || '',
+                    paymentMode: result.paymentMode || payment.paymentMode || '',
+                    failureReason: String(result.reason || '').slice(0, 260),
+                    lastStatusCheckAt: new Date(),
+                    webhookPayload: result.rawRedacted ? redactSensitiveData(result.rawRedacted) : null,
+                },
+                $inc: { statusCheckCount: 1 },
+                $push: { statusCheckHistory: { $each: [historyEntry], $slice: -20 } },
+            }
+        );
+        await MaruthamRegistration.updateOne(
+            { registrationId: payment.registrationId, registrationStatus: { $ne: 'CONFIRMED' } },
+            {
+                $set: {
+                    registrationStatus: nextRegStatus,
+                    paymentStatus: result.status,
+                    transactionId: result.bankTransactionRef || reg.transactionId || '',
+                },
+            }
+        );
+        await recordIobPayAudit({
+            registrationId: payment.registrationId,
+            orderId: payment.orderId,
+            action: `IOBPAY_STATUS_${result.status}`,
+            previousStatus: payment.status,
+            newStatus: result.status,
+            actor,
+            message: result.reason,
+        });
+        return {
+            verified: true,
+            status: result.status,
+            registrationStatus: nextRegStatus,
+            bankTransactionRef: result.bankTransactionRef || '',
+            message: result.reason,
+        };
+    }
+
+    // Ambiguous / timeout / spec pending -> strictly preserve PENDING status!
+    await MaruthamPayment.updateOne(
+        { orderId: payment.orderId },
+        {
+            $set: { lastStatusCheckAt: new Date() },
+            $inc: { statusCheckCount: 1 },
+            $push: { statusCheckHistory: { $each: [historyEntry], $slice: -20 } },
+        }
+    );
+
+    return {
+        verified: false,
+        status: payment.status === 'SUCCESS' ? 'SUCCESS' : 'PENDING',
+        registrationStatus: reg.registrationStatus || 'PENDING_PAYMENT',
+        code: result.code || 'IOBPAY_STATUS_PENDING',
+        message: result.reason || 'Payment status is still PENDING verification.',
+    };
+};
+
+// PUBLIC: Initiate Indian Overseas Bank (IOBPAY) payment handoff (fail-closed until spec & creds ready)
+const initiateIobPayEndpoint = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const registrationId = String(req.body?.registrationId || '').trim().toUpperCase();
+        const idempotencyKey = String(
+            req.headers['x-idempotency-key'] || req.body?.idempotencyKey || ''
+        ).trim();
+
+        if (!registrationId) {
+            return res.status(400).json({ success: false, message: 'registrationId is required.' });
+        }
+
+        const reg = await MaruthamRegistration.findOne({ registrationId }).lean();
+        if (!reg) {
+            return res.status(404).json({ success: false, message: 'Registration not found.' });
+        }
+
+        if (reg.registrationStatus === 'CONFIRMED' || normalizePaymentStatus(reg.paymentStatus) === 'SUCCESS') {
+            return res.status(409).json({
+                success: false,
+                message: `Registration ${registrationId} is already paid and confirmed (Event ID: ${reg.eventId || 'Issued'}).`,
+            });
+        }
+
+        // Reuse active PENDING IOBPAY order to prevent duplicate payment orders
+        let paymentDoc = await MaruthamPayment.findOne({
+            registrationId,
+            status: 'PENDING',
+            gateway: /^iobpay/i,
+        })
+            .sort({ createdAt: -1 })
+            .lean();
+
+        const iobCfg = getIobPayConfig();
+        const readiness = getIobPayReadiness(iobCfg);
+
+        if (!paymentDoc) {
+            const retryIdemKey =
+                idempotencyKey && !(await MaruthamPayment.exists({ idempotencyKey }))
+                    ? idempotencyKey
+                    : undefined;
+            const order = await createPaymentOrder({
+                registrationId,
+                amount: reg.amount,
+                idempotencyKey: retryIdemKey,
+            });
+            const created = await MaruthamPayment.create({
+                registrationRef: reg._id,
+                registrationId,
+                orderId: order.orderId,
+                ...(retryIdemKey ? { idempotencyKey: retryIdemKey } : {}),
+                amount: reg.amount,
+                currency: iobCfg.currency,
+                status: 'PENDING',
+                gateway: readiness.ready ? 'iobpay' : readiness.mode,
+                gatewayMode: readiness.mode,
+                merchantId: iobCfg.merchantId,
+                merchantName: iobCfg.merchantName,
+                environment: iobCfg.env,
+                returnUrl: iobCfg.returnUrl || '',
+                notes: readiness.message,
+            });
+            paymentDoc = created.toObject ? created.toObject() : created;
+
+            await MaruthamRegistration.updateOne(
+                { registrationId },
+                {
+                    $set: {
+                        registrationStatus: 'PENDING_PAYMENT',
+                        paymentStatus: 'PENDING',
+                        paymentOrderId: paymentDoc.orderId,
+                        paymentGatewayMode: readiness.mode,
+                    },
+                }
+            );
+        }
+
+        const handoff = await initiateIobPayTransaction({
+            registration: reg,
+            orderId: paymentDoc.orderId,
+            idempotencyKey,
+            actor: 'iobpay_initiate',
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                provider: 'iobpay',
+                orderId: paymentDoc.orderId,
+                registrationId,
+                merchantId: iobCfg.merchantId,
+                merchantName: iobCfg.merchantName,
+                amount: reg.amount,
+                currency: iobCfg.currency,
+                handoff,
+            },
+        });
+    } catch (error) {
+        const statusCode = error?.status || 500;
+        return res.status(statusCode).json({
+            success: false,
+            code: error?.code || 'IOBPAY_INIT_FAILED',
+            message: error?.message || 'Unable to initiate IOBPAY transaction.',
+            ...(error?.readiness
+                ? {
+                      gatewaySummary: {
+                          provider: 'iobpay',
+                          mode: error.readiness.mode,
+                          ready: error.readiness.ready,
+                          code: error.readiness.code,
+                          missingEnvVars: error.readiness.missingEnvVars,
+                      },
+                  }
+                : {}),
+        });
+    }
+};
+
+// PUBLIC: Explicit IOBPAY server-to-server status verification endpoint
+const verifyIobPayEndpoint = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const orderId = String(req.body?.orderId || '').trim();
+        const registrationId = String(req.body?.registrationId || '').trim().toUpperCase();
+
+        if (!orderId && !registrationId) {
+            return res.status(400).json({
+                success: false,
+                message: 'orderId or registrationId is required.',
+            });
+        }
+
+        const payment = orderId
+            ? await MaruthamPayment.findOne({ orderId }).lean()
+            : await MaruthamPayment.findOne({ registrationId }).sort({ createdAt: -1 }).lean();
+
+        if (!payment) {
+            return res.status(404).json({ success: false, message: 'Payment record not found.' });
+        }
+
+        const outcome = await runIobPayVerificationForPayment({
+            payment,
+            actor: 'iobpay_verify_endpoint',
+            source: 'public_verify',
+        });
+
+        if (outcome.conflict) {
+            return res.status(409).json({
+                success: false,
+                code: outcome.code,
+                message: outcome.message,
+            });
+        }
+
+        return res.status(200).json({
+            success: outcome.verified,
+            idempotent: Boolean(outcome.idempotent),
+            message: outcome.message,
+            data: {
+                orderId: payment.orderId,
+                registrationId: payment.registrationId,
+                eventId: outcome.eventId || null,
+                paymentStatus: outcome.status || 'PENDING',
+                registrationStatus:
+                    outcome.status === 'SUCCESS'
+                        ? 'CONFIRMED'
+                        : outcome.registrationStatus || 'PENDING_PAYMENT',
+                bankTransactionRef: outcome.bankTransactionRef || '',
+                paymentMode: outcome.paymentMode || '',
+                code: outcome.code || '',
+                verified: Boolean(outcome.verified),
+            },
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// PUBLIC: IOBPAY server-to-server callback endpoint (rejects unverified payloads!)
+const handleIobPayCallback = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const sigCheck = verifyIobPayCallbackSignature({
+            rawBody: req.rawBody || '',
+            headers: req.headers || {},
+            parsedBody: req.body || {},
+        });
+
+        if (!sigCheck.valid) {
+            await recordIobPayAudit({
+                action: 'IOBPAY_CALLBACK_REJECTED',
+                actor: 'iobpay_callback',
+                message: sigCheck.reason,
+                meta: {
+                    code: sigCheck.code,
+                    receivedKeys: Object.keys(req.body || {}),
+                },
+            });
+            const status = sigCheck.code === 'IOBPAY_SPEC_REQUIRED' ||
+                sigCheck.code === 'IOBPAY_SPEC_AND_CREDENTIALS_PENDING' ||
+                sigCheck.code === 'IOBPAY_CREDENTIALS_MISSING'
+                ? 503
+                : 401;
+            return res.status(status).json({
+                success: false,
+                code: sigCheck.code,
+                message: sigCheck.reason,
+            });
+        }
+
+        const orderId = String(sigCheck.orderId || '').trim();
+        if (!orderId) {
+            return res.status(400).json({
+                success: false,
+                message: 'Verified callback did not contain a valid orderId.',
+            });
+        }
+
+        const payment = await MaruthamPayment.findOne({ orderId }).lean();
+        if (!payment) {
+            return res.status(404).json({ success: false, message: 'Payment order not found.' });
+        }
+
+        await MaruthamPayment.updateOne(
+            { orderId },
+            {
+                $set: {
+                    callbackReceivedAt: new Date(),
+                    webhookPayload: redactSensitiveData(req.body || {}),
+                },
+            }
+        );
+
+        // Always confirm independently via server-to-server status enquiry
+        const outcome = await runIobPayVerificationForPayment({
+            payment,
+            actor: 'iobpay_callback',
+            source: 'bank_callback',
+        });
+
+        return res.status(outcome.conflict ? 409 : 200).json({
+            success: outcome.verified || outcome.status === 'PENDING',
+            eventId: outcome.eventId || null,
+            status: outcome.status,
+            message: outcome.message,
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// PUBLIC: Browser return endpoint (NEVER trusts query params; redirects cleanly to receipt page)
+const handleIobPayReturn = async (req, res) => {
+    const iobCfg = getIobPayConfig();
+    const base = iobCfg.clientReceiptBaseUrl || 'https://svasc.ac.in';
+    try {
+        // Only read an order reference hint to locate our stored record; NEVER trust any status/paid/amount param!
+        const candidateOrder = String(req.query?.orderId || req.query?.ref || '').trim();
+        let targetRegistrationId = '';
+
+        if (candidateOrder) {
+            const payment = await MaruthamPayment.findOne({ orderId: candidateOrder }).lean();
+            if (payment) {
+                targetRegistrationId = payment.registrationId;
+                // Trigger non-destructive server-side status check (keeps PENDING if unverified)
+                await runIobPayVerificationForPayment({
+                    payment,
+                    actor: 'iobpay_return',
+                    source: 'browser_return',
+                }).catch(() => {});
+            } else if (REG_ID_RE.test(candidateOrder.toUpperCase())) {
+                targetRegistrationId = candidateOrder.toUpperCase();
+            }
+        }
+
+        if (targetRegistrationId && REG_ID_RE.test(targetRegistrationId)) {
+            return res.redirect(
+                302,
+                `${base}/marutham/receipt/${encodeURIComponent(targetRegistrationId)}`
+            );
+        }
+        return res.redirect(302, `${base}/marutham/register`);
+    } catch {
+        return res.redirect(302, `${base}/marutham/register`);
+    }
+};
+
+// ADMIN: Non-secret IOBPAY gateway configuration & readiness status
+const getAdminPaymentConfig = async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return res.status(200).json({
+        success: true,
+        data: {
+            activeProvider: getActiveProvider(),
+            activeMode: getGatewayConfig().mode,
+            iobpay: getPublicIobPaySummary(),
+        },
+    });
+};
+
+// ADMIN: Trigger auditable server-side status recheck (NO blind manual "Mark as Paid"!)
+const recheckAdminPaymentStatus = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const orderId = String(req.params.orderId || '').trim();
+        if (!orderId) {
+            return res.status(400).json({ success: false, message: 'orderId is required.' });
+        }
+
+        const payment = await MaruthamPayment.findOne({ orderId }).lean();
+        if (!payment) {
+            return res.status(404).json({ success: false, message: 'Payment order not found.' });
+        }
+
+        const adminActor = req.admin?.email || req.admin?.sub || req.user?.email || 'admin';
+        await recordIobPayAudit({
+            registrationId: payment.registrationId,
+            orderId: payment.orderId,
+            action: 'ADMIN_PAYMENT_RECHECK_REQUESTED',
+            previousStatus: payment.status,
+            newStatus: payment.status,
+            actor: adminActor,
+            message: `Admin requested server-side status recheck for order ${payment.orderId}.`,
+        });
+
+        const outcome = await runIobPayVerificationForPayment({
+            payment,
+            actor: adminActor,
+            source: 'admin_recheck',
+        });
+
+        return res.status(outcome.conflict ? 409 : 200).json({
+            success: true,
+            message: outcome.message,
+            data: {
+                orderId: payment.orderId,
+                registrationId: payment.registrationId,
+                verified: Boolean(outcome.verified),
+                paymentStatus: outcome.status || payment.status,
+                registrationStatus: outcome.registrationStatus || '',
+                eventId: outcome.eventId || null,
+                code: outcome.code || '',
+            },
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 module.exports = {
     getEvents,
     getCelebrity,
@@ -2081,9 +2660,15 @@ module.exports = {
     recordPaymentFailureEndpoint,
     getPaymentStatusEndpoint,
     handlePaymentWebhook,
+    initiateIobPayEndpoint,
+    verifyIobPayEndpoint,
+    handleIobPayCallback,
+    handleIobPayReturn,
     getReceipt,
     lookupRegistration,
     getAdminStats,
+    getAdminPaymentConfig,
+    recheckAdminPaymentStatus,
     listAdminRegistrations,
     getAdminRegistrationDetail,
     exportAdminRegistrations,

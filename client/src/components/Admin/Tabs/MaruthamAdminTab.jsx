@@ -18,6 +18,8 @@ import {
   getMaruthamAdminCelebrity,
   updateMaruthamAdminCelebrity,
   downloadMaruthamExport,
+  getMaruthamAdminPaymentConfig,
+  recheckMaruthamAdminPayment,
 } from '../../../services/maruthamService';
 import defaultEvents from '../../../data/maruthamEvents.json';
 
@@ -69,6 +71,9 @@ const MaruthamAdminTab = () => {
   // Detail modal
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [gatewayConfig, setGatewayConfig] = useState(null);
+  const [recheckingOrderId, setRecheckingOrderId] = useState('');
+  const [recheckMsg, setRecheckMsg] = useState('');
 
   // Celebrity Mystery Reveal editor
   const [celebrity, setCelebrity] = useState({
@@ -88,12 +93,14 @@ const MaruthamAdminTab = () => {
 
   const loadStatsAndCelebrity = useCallback(async () => {
     try {
-      const [sRes, cRes] = await Promise.all([
+      const [sRes, cRes, gRes] = await Promise.all([
         getMaruthamAdminStats(),
         getMaruthamAdminCelebrity(),
+        getMaruthamAdminPaymentConfig().catch(() => null),
       ]);
       if (sRes?.data) setStats(sRes.data);
       if (cRes?.data) setCelebrity(cRes.data);
+      if (gRes?.data) setGatewayConfig(gRes.data);
     } catch (err) {
       setError(err.message || 'Could not load Marutham statistics.');
     }
@@ -147,12 +154,32 @@ const MaruthamAdminTab = () => {
   const handleOpenDetail = async (id) => {
     try {
       setDetailLoading(true);
+      setRecheckMsg('');
       const res = await getMaruthamAdminRegistrationDetail(id);
       if (res?.data) setDetail(res.data);
     } catch (err) {
       setError(err.message || 'Could not load registration detail.');
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleRecheckPayment = async (orderId, registrationId) => {
+    if (!orderId || recheckingOrderId) return;
+    try {
+      setRecheckingOrderId(orderId);
+      setRecheckMsg('');
+      const res = await recheckMaruthamAdminPayment(orderId);
+      setRecheckMsg(res?.message || 'Status check completed.');
+      await Promise.all([
+        handleOpenDetail(registrationId),
+        loadStatsAndCelebrity(),
+        loadRegistrations(),
+      ]);
+    } catch (err) {
+      setRecheckMsg(`Recheck failed: ${err?.response?.data?.message || err.message}`);
+    } finally {
+      setRecheckingOrderId('');
     }
   };
 
@@ -263,6 +290,50 @@ const MaruthamAdminTab = () => {
 
       {folderOpen && (
         <>
+          {/* Non-secret IOBPAY Gateway Readiness Summary */}
+          {gatewayConfig?.iobpay && (
+            <div
+              style={{
+                ...cardStyle,
+                borderLeft: `4px solid ${gatewayConfig.iobpay.ready ? '#15803d' : '#f5b400'}`,
+                background: '#f8fafc',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <strong style={{ color: '#0b1c2d', fontSize: '0.96rem' }}>
+                    IOBPAY Gateway Status — MID {gatewayConfig.iobpay.merchantId} ({gatewayConfig.iobpay.merchantName})
+                  </strong>
+                  <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: 4 }}>
+                    {gatewayConfig.iobpay.organisation} · Env: <strong>{gatewayConfig.iobpay.environment}</strong> · Provider: <strong>{gatewayConfig.activeProvider}</strong>
+                  </div>
+                </div>
+                <span
+                  style={{
+                    ...badgeStyle(gatewayConfig.iobpay.ready ? 'SUCCESS' : 'PENDING'),
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  {gatewayConfig.iobpay.ready ? 'READY' : gatewayConfig.iobpay.mode}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 8, fontSize: '0.8rem', color: '#334155' }}>
+                <span>Endpoints (.bank.in): <strong>{gatewayConfig.iobpay.endpointsValid ? 'Valid HTTPS' : 'Check Needed'}</strong></span>
+                <span>API Spec Verified: <strong>{gatewayConfig.iobpay.specVerified ? 'Yes' : 'Pending Bank Kit'}</strong></span>
+                <span>Credentials Set: <strong>{gatewayConfig.iobpay.credentialsConfigured ? 'Yes' : 'Pending'}</strong></span>
+                <span>Bank IPs (verify direction): <code>{(gatewayConfig.iobpay.bankIpAddresses || []).join(', ')}</code></span>
+              </div>
+              {!gatewayConfig.iobpay.ready && (
+                <p style={{ margin: '8px 0 0', fontSize: '0.8rem', color: '#92400e' }}>
+                  {gatewayConfig.iobpay.message} Support: {(gatewayConfig.iobpay.supportEmails || []).join(' / ')} · {gatewayConfig.iobpay.supportPhone}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Summary Stats */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
             {[
@@ -848,24 +919,75 @@ const MaruthamAdminTab = () => {
             <h4 style={{ margin: '16px 0 8px', color: '#003366' }}>
               Payment Transactions ({detail.payments?.length || 0})
             </h4>
+            {recheckMsg && (
+              <div style={{ marginBottom: 10, padding: '8px 12px', borderRadius: 6, background: '#f1f5f9', color: '#0b1c2d', fontSize: '0.82rem', fontWeight: 600 }}>
+                {recheckMsg}
+              </div>
+            )}
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', marginBottom: 14 }}>
               <thead>
                 <tr style={{ background: '#f8fafc', textAlign: 'left' }}>
                   <th style={{ padding: 8 }}>Order ID</th>
                   <th style={{ padding: 8 }}>Amount</th>
                   <th style={{ padding: 8 }}>Status</th>
-                  <th style={{ padding: 8 }}>Txn Ref</th>
+                  <th style={{ padding: 8 }}>Txn / Bank Ref</th>
+                  <th style={{ padding: 8 }}>Mode</th>
                   <th style={{ padding: 8 }}>Verified</th>
+                  <th style={{ padding: 8 }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {(detail.payments || []).map((pay) => (
                   <tr key={pay._id || pay.orderId} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                    <td style={{ padding: 8, fontFamily: 'monospace' }}>{pay.orderId}</td>
+                    <td style={{ padding: 8, fontFamily: 'monospace' }}>
+                      {pay.orderId}
+                      {pay.merchantId && (
+                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                          MID {pay.merchantId} ({pay.merchantName || '—'})
+                        </div>
+                      )}
+                    </td>
                     <td style={{ padding: 8 }}>₹{pay.amount}</td>
-                    <td style={{ padding: 8 }}>{pay.status}</td>
-                    <td style={{ padding: 8, fontFamily: 'monospace' }}>{pay.transactionId || '—'}</td>
-                    <td style={{ padding: 8 }}>{pay.webhookVerified ? `Yes (${pay.verificationMethod || 'hmac'})` : 'No'}</td>
+                    <td style={{ padding: 8 }}>
+                      <span style={{ ...badgeStyle(pay.status), padding: '2px 7px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700 }}>
+                        {pay.status}
+                      </span>
+                    </td>
+                    <td style={{ padding: 8, fontFamily: 'monospace' }}>
+                      {pay.bankTransactionRef || pay.transactionId || '—'}
+                    </td>
+                    <td style={{ padding: 8 }}>{pay.paymentMode || pay.gatewayMode || '—'}</td>
+                    <td style={{ padding: 8 }}>
+                      {pay.webhookVerified ? `Yes (${pay.verificationMethod || 'verified'})` : 'No'}
+                      {pay.lastStatusCheckAt && (
+                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                          Checked {pay.statusCheckCount || 1}× · {formatDate(pay.lastStatusCheckAt)}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: 8 }}>
+                      <button
+                        type="button"
+                        disabled={recheckingOrderId === pay.orderId}
+                        onClick={() => handleRecheckPayment(pay.orderId, detail.registration.registrationId)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          padding: '4px 8px',
+                          borderRadius: 6,
+                          border: '1px solid #003366',
+                          background: '#fff',
+                          color: '#003366',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <RefreshCw size={12} />
+                        {recheckingOrderId === pay.orderId ? 'Checking...' : 'Recheck Status'}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

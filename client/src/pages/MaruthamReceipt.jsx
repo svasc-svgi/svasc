@@ -10,8 +10,9 @@ import {
   CheckCircle2,
   XCircle,
   CreditCard,
+  RefreshCw,
 } from 'lucide-react';
-import { getMaruthamReceipt } from '../services/maruthamService';
+import { getMaruthamReceipt, verifyIobPayPayment } from '../services/maruthamService';
 import { MARUTHAM_CONFIG } from '../config/maruthamConfig';
 import MaruthamSuccessScreen from '../components/Marutham/MaruthamSuccessScreen';
 import svascLogo from '../components/Home/SVCAS-Logo.jpg';
@@ -39,6 +40,8 @@ const MaruthamReceipt = () => {
   const [verifyInput, setVerifyInput] = useState('');
   const [verifyErr, setVerifyErr] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [statusChecking, setStatusChecking] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
 
   const loadRecord = useCallback(async (contactValue = '') => {
     try {
@@ -101,6 +104,39 @@ const MaruthamReceipt = () => {
       );
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const handleVerifyStatus = async () => {
+    const regObj = data?.registration;
+    if (!regObj?.registrationId || statusChecking) return;
+    try {
+      setStatusChecking(true);
+      setStatusMessage('');
+      const res = await verifyIobPayPayment({
+        orderId: regObj.paymentOrderId || '',
+        registrationId: regObj.registrationId,
+      });
+      setStatusMessage(
+        res?.message ||
+          `Server payment status: ${res?.data?.paymentStatus || regObj.paymentStatus}`
+      );
+      let savedContact = '';
+      try {
+        savedContact =
+          sessionStorage.getItem(`mv_contact_${String(id || '').toUpperCase()}`) ||
+          sessionStorage.getItem(`mv_contact_${id}`) ||
+          '';
+      } catch {}
+      await loadRecord(savedContact);
+    } catch (err) {
+      setStatusMessage(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Unable to verify payment status right now. Status remains unchanged.'
+      );
+    } finally {
+      setStatusChecking(false);
     }
   };
 
@@ -202,12 +238,26 @@ const MaruthamReceipt = () => {
                     ? 'Your payment was not completed. Please return to the registration page to retry or contact the coordinators if money was debited.'
                     : 'Your unique confirmed Registration ID (e.g., MAR-2026-000001) and confirmation certificate will be generated automatically only after verified server-side payment confirmation.'}
                 </p>
-                <div className="no-print" style={{ marginTop: 14 }}>
+                <div className="no-print" style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="mv-btn mv-btn--outline-navy"
+                    disabled={statusChecking}
+                    onClick={handleVerifyStatus}
+                  >
+                    <RefreshCw size={16} aria-hidden="true" />
+                    {statusChecking ? 'Checking...' : 'Check Payment Status'}
+                  </button>
                   <Link to="/marutham/register" className="mv-btn mv-btn--primary">
                     <CreditCard size={17} aria-hidden="true" />
                     Return to Registration Page
                   </Link>
                 </div>
+                {statusMessage && (
+                  <p style={{ margin: '10px 0 0', fontSize: 13.5, fontWeight: 600, color: '#003366' }}>
+                    {statusMessage}
+                  </p>
+                )}
               </div>
             )}
 
@@ -279,8 +329,19 @@ const MaruthamReceipt = () => {
                   </div>
                   <div className="mv-detail-item">
                     <small>Payment Reference</small>
-                    <strong>{reg.transactionId || reg.paymentOrderId || 'Pending'}</strong>
+                    <strong>
+                      {reg.transactionId ||
+                        data?.payments?.[0]?.bankTransactionRef ||
+                        reg.paymentOrderId ||
+                        'Pending'}
+                    </strong>
                   </div>
+                  {data?.payments?.[0]?.paymentMode && (
+                    <div className="mv-detail-item">
+                      <small>Payment Mode</small>
+                      <strong>{data.payments[0].paymentMode}</strong>
+                    </div>
+                  )}
                   <div className="mv-detail-item">
                     <small>Registered On</small>
                     <strong>{formatDateTime(reg.createdAt)}</strong>
